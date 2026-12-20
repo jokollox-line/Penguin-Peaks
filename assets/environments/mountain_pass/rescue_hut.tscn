@@ -1,0 +1,151 @@
+[gd_scene load_steps=22 format=3]
+
+[sub_resource type="StandardMaterial3D" id="res_1"]
+albedo_color = Color(0.34, 0.21, 0.14, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_2"]
+albedo_color = Color(0.65, 0.42, 0.24, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_3"]
+albedo_color = Color(0.22, 0.38, 0.48, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_4"]
+albedo_color = Color(0.93, 0.98, 1, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_5"]
+albedo_color = Color(0.18, 0.66, 0.8, 1)
+roughness = 0.25
+
+[sub_resource type="StandardMaterial3D" id="res_6"]
+albedo_color = Color(0.08, 0.16, 0.22, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+size = Vector3(3.5, 2.5, 3)
+
+[sub_resource type="BoxMesh" id="mesh_8"]
+size = Vector3(3.52, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_9"]
+size = Vector3(3.52, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_10"]
+size = Vector3(3.52, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_11"]
+size = Vector3(3.52, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_12"]
+size = Vector3(3.52, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_13"]
+size = Vector3(3.52, 0.045, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_14"]
+size = Vector3(0.8, 1.6, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_15"]
+size = Vector3(0.68, 0.65, 0.09)
+
+[sub_resource type="BoxMesh" id="mesh_16"]
+size = Vector3(0.68, 0.65, 0.09)
+
+[sub_resource type="BoxMesh" id="mesh_17"]
+size = Vector3(2.14, 0.2, 3.55)
+
+[sub_resource type="BoxMesh" id="mesh_18"]
+size = Vector3(2.13, 0.14, 3.5)
+
+[sub_resource type="BoxMesh" id="mesh_19"]
+size = Vector3(2.14, 0.2, 3.55)
+
+[sub_resource type="BoxMesh" id="mesh_20"]
+size = Vector3(2.13, 0.14, 3.5)
+
+[sub_resource type="BoxMesh" id="mesh_21"]
+size = Vector3(0.44, 1, 0.44)
+
+[node name="RescueHut" type="Node3D"]
+
+[node name="Cabin" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.25, 0)
+mesh = SubResource("mesh_7")
+material_override = SubResource("res_1")
+
+[node name="Plank0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, -1.52)
+mesh = SubResource("mesh_8")
+material_override = SubResource("res_2")
+
+[node name="Plank1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.6, -1.52)
+mesh = SubResource("mesh_9")
+material_override = SubResource("res_2")
+
+[node name="Plank2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1, -1.52)
+mesh = SubResource("mesh_10")
+material_override = SubResource("res_2")
+
+[node name="Plank3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.4, -1.52)
+mesh = SubResource("mesh_11")
+material_override = SubResource("res_2")
+
+[node name="Plank4" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.8, -1.52)
+mesh = SubResource("mesh_12")
+material_override = SubResource("res_2")
+
+[node name="Plank5" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.2, -1.52)
+mesh = SubResource("mesh_13")
+material_override = SubResource("res_2")
+
+[node name="Door" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.8, -1.55)
+mesh = SubResource("mesh_14")
+material_override = SubResource("res_6")
+
+[node name="Windowm1.12" type="MeshInstance3D" parent="."]
+position = Vector3(-1.12, 1.45, -1.55)
+mesh = SubResource("mesh_15")
+material_override = SubResource("res_5")
+
+[node name="Window1.12" type="MeshInstance3D" parent="."]
+position = Vector3(1.12, 1.45, -1.55)
+mesh = SubResource("mesh_16")
+material_override = SubResource("res_5")
+
+[node name="Roofm1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.92, 2.9, 0)
+rotation_degrees = Vector3(0, 0, 30)
+mesh = SubResource("mesh_17")
+material_override = SubResource("res_3")
+
+[node name="SnowRoofm1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.92, 3.03, 0)
+rotation_degrees = Vector3(0, 0, 30)
+mesh = SubResource("mesh_18")
+material_override = SubResource("res_4")
+
+[node name="Roof1" type="MeshInstance3D" parent="."]
+position = Vector3(0.92, 2.9, 0)
+rotation_degrees = Vector3(0, 0, -30)
+mesh = SubResource("mesh_19")
+material_override = SubResource("res_3")
+
+[node name="SnowRoof1" type="MeshInstance3D" parent="."]
+position = Vector3(0.92, 3.03, 0)
+rotation_degrees = Vector3(0, 0, -30)
+mesh = SubResource("mesh_20")
+material_override = SubResource("res_4")
+
+[node name="Chimney" type="MeshInstance3D" parent="."]
+position = Vector3(0.75, 3.34, 0.65)
+mesh = SubResource("mesh_21")
+material_override = SubResource("res_2")

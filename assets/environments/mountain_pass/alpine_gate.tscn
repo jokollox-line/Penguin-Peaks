@@ -1,0 +1,71 @@
+[gd_scene load_steps=10 format=3]
+
+[sub_resource type="StandardMaterial3D" id="res_1"]
+albedo_color = Color(0.055, 0.16, 0.24, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_2"]
+albedo_color = Color(0.98, 0.38, 0.09, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_3"]
+albedo_color = Color(0.95, 0.98, 1, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+size = Vector3(0.55, 4, 0.65)
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+size = Vector3(0.57, 0.45, 0.67)
+
+[sub_resource type="BoxMesh" id="mesh_6"]
+size = Vector3(0.55, 4, 0.65)
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+size = Vector3(0.57, 0.45, 0.67)
+
+[sub_resource type="BoxMesh" id="mesh_8"]
+size = Vector3(10.55, 0.8, 0.65)
+
+[sub_resource type="BoxMesh" id="mesh_9"]
+size = Vector3(10.5, 0.15, 0.035)
+
+[node name="AlpineGate" type="Node3D"]
+
+[node name="LeftPost" type="MeshInstance3D" parent="."]
+position = Vector3(-5, 2, 0)
+mesh = SubResource("mesh_4")
+material_override = SubResource("res_1")
+
+[node name="LeftStripe" type="MeshInstance3D" parent="."]
+position = Vector3(-5, 0.6, 0)
+mesh = SubResource("mesh_5")
+material_override = SubResource("res_2")
+
+[node name="RightPost" type="MeshInstance3D" parent="."]
+position = Vector3(5, 2, 0)
+mesh = SubResource("mesh_6")
+material_override = SubResource("res_1")
+
+[node name="RightStripe" type="MeshInstance3D" parent="."]
+position = Vector3(5, 0.6, 0)
+mesh = SubResource("mesh_7")
+material_override = SubResource("res_2")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.9, 0)
+mesh = SubResource("mesh_8")
+material_override = SubResource("res_1")
+
+[node name="Stripe" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.55, 0.34)
+mesh = SubResource("mesh_9")
+material_override = SubResource("res_2")
+
+[node name="Sign" type="Label3D" parent="."]
+position = Vector3(0, 3.95, 0.36)
+text = "MOUNTAIN PASS"
+font_size = 100
+pixel_size = 0.012
+modulate = Color(1,1,1,1)
+outline_size = 0

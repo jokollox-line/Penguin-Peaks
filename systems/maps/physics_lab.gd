@@ -103,6 +103,10 @@ func _build_lab_geometry() -> void:
 		_add_static_box("FinishPost", Vector3(x, 2.5, -46), Vector3.ZERO, Vector3(0.5, 5, 0.5), Color(0.95, 0.44, 0.16))
 	_add_static_box("FinishBanner", Vector3(0, 5, -46), Vector3.ZERO, Vector3(10.5, 0.5, 0.5), Color(0.95, 0.44, 0.16))
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_4:
+		get_tree().change_scene_to_file("res://scenes/maps/course_04_mountain_pass.tscn")
+
 func _process(delta: float) -> void:
 	_frame_update_fps(delta)
 	_update_debug_label()
@@ -156,6 +160,6 @@ func _update_debug_label() -> void:
 	text += "Physics FPS: %.0f / %.0f\n" % [fps, physics_fps]
 	text += "FPS:         %.1f\n" % [Engine.get_frames_per_second()]
 	text += "\n"
-	text += "WASD = move   Space = jump   R = restart\n"
+	text += "WASD = move   Space = jump   R = restart   4 = Mountain Pass\n"
 	text += "P = camera mode   Mouse = look   Esc = release cursor\n"
 	debug_label.text = text

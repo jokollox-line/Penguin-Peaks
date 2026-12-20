@@ -75,6 +75,8 @@ func invalidate_run() -> void:
 	run_valid = false
 
 func get_run_time() -> float:
+	if run_state == RunState.ACTIVE:
+		return Time.get_ticks_msec() / 1000.0 - start_time
 	return run_time
 
 func _apply_course_tuning(def: CourseDefinition) -> void:

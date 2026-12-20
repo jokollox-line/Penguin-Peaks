@@ -82,7 +82,6 @@ target = NodePath("../Penguin")
 mode = 0
 position = Vector3(0, 2, 0)
 
-# --- Base snow terrain ---
 [node name="SnowTerrain" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
@@ -95,7 +94,6 @@ position = Vector3(0, -0.5, 0)
 shape = SubResource("BoxShape3D_2")
 position = Vector3(0, -0.5, 0)
 
-# --- Start pad (flat, jump-enabled surface) ---
 [node name="StartPad" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
@@ -107,7 +105,6 @@ mesh = SubResource("BoxMesh_3")
 [node name="StartPadCollision" type="CollisionShape3D" parent="StartPad"]
 shape = SubResource("BoxShape3D_4")
 
-# --- Main line: steep ice descent with transfer ramps ---
 [node name="GlacierRamp1" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
@@ -135,7 +132,6 @@ mesh = SubResource("BoxMesh_7")
 [node name="GlacierRamp2Collision" type="CollisionShape3D" parent="GlacierRamp2"]
 shape = SubResource("BoxShape3D_8")
 
-# --- Slalom line: narrow platforms on icy cliff edge ---
 [node name="IceSlalom1" parent="." instance = ExtResource("8")]
 position = Vector3(-5, 16, -6)
 
@@ -151,7 +147,6 @@ position = Vector3(6, 7, 9)
 [node name="IceSlalom5" parent="." instance = ExtResource("8")]
 position = Vector3(-7, 4, 14)
 
-# --- Finish platform ---
 [node name="FinishPlatform" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
@@ -163,14 +158,12 @@ mesh = SubResource("BoxMesh_11")
 [node name="FinishPlatformCollision" type="CollisionShape3D" parent="FinishPlatform"]
 shape = SubResource("BoxShape3D_12")
 
-# --- Gates ---
 [node name="StartGate" parent="." instance = ExtResource("9")]
 position = Vector3(0, 16, -13)
 
 [node name="FinishGate" parent="." instance = ExtResource("10")]
 position = Vector3(0, 2, 21)
 
-# --- Background ice cliffs ---
 [node name="BackCliff" parent="." instance = ExtResource("6")]
 position = Vector3(0, 25, -35)
 
@@ -182,7 +175,6 @@ rotation_degrees = Vector3(0, 20, 0)
 position = Vector3(26, 14, -15)
 rotation_degrees = Vector3(0, -20, 0)
 
-# --- Triggers ---
 [node name="StartTrigger" type="Area3D" parent="."]
 script = ExtResource("3")
 trigger_type = 0

@@ -54,7 +54,7 @@ func _load_leaderboard(course_index: int) -> void:
 		return
 
 	var course_id: String = course_ids[course_index]
-	var difficulty: String = course_difficulties.has(course_id) ? course_difficulties[course_id] : ""
+	var difficulty: String = course_difficulties[course_id] if course_difficulties.has(course_id) else ""
 
 	var best: float = gm.get_best_time(course_id, difficulty)
 	var medal: String = gm.get_medal(course_id, difficulty)
@@ -83,7 +83,7 @@ func _add_entry(list: VBoxContainer, course_id: String, difficulty: String, time
 	hbox.add_child(pos_label)
 
 	var name_label: Label = Label.new()
-	name_label.text = "%s — %s" % [course_id, difficulty.upper()]
+	name_label.text = "%s — %s" % [course_id, difficulty.to_upper()]
 	name_label.theme_overrides.custom_fonts.font_size = 18
 	name_label.theme_overrides.custom_colors.font_color = Color(0.93, 0.93, 0.93, 1.0)
 	hbox.add_child(name_label)

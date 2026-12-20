@@ -1,0 +1,92 @@
+[gd_scene load_steps=11 format=3]
+
+[sub_resource type="StandardMaterial3D" id="res_1"]
+albedo_color = Color(0.3, 0.19, 0.12, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_2"]
+albedo_color = Color(0.075, 0.26, 0.23, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="res_3"]
+albedo_color = Color(0.87, 0.96, 1, 1)
+roughness = 0.8
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+top_radius = 0.13
+bottom_radius = 0.21
+height = 1.6
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="mesh_5"]
+top_radius = 0
+bottom_radius = 1.1
+height = 1.6
+radial_segments = 9
+
+[sub_resource type="CylinderMesh" id="mesh_6"]
+top_radius = 0
+bottom_radius = 0.9460000000000001
+height = 1.3920000000000001
+radial_segments = 9
+
+[sub_resource type="CylinderMesh" id="mesh_7"]
+top_radius = 0
+bottom_radius = 0.88
+height = 1.55
+radial_segments = 9
+
+[sub_resource type="CylinderMesh" id="mesh_8"]
+top_radius = 0
+bottom_radius = 0.7568
+height = 1.3485
+radial_segments = 9
+
+[sub_resource type="CylinderMesh" id="mesh_9"]
+top_radius = 0
+bottom_radius = 0.6
+height = 1.4
+radial_segments = 9
+
+[sub_resource type="CylinderMesh" id="mesh_10"]
+top_radius = 0
+bottom_radius = 0.516
+height = 1.218
+radial_segments = 9
+
+[node name="SnowPine" type="Node3D"]
+
+[node name="TreeTrunk" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.8, 0)
+mesh = SubResource("mesh_4")
+material_override = SubResource("res_1")
+
+[node name="PineTier0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.6, 0)
+mesh = SubResource("mesh_5")
+material_override = SubResource("res_2")
+
+[node name="SnowTier0" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.8, 0)
+mesh = SubResource("mesh_6")
+material_override = SubResource("res_3")
+
+[node name="PineTier1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.55, 0)
+mesh = SubResource("mesh_7")
+material_override = SubResource("res_2")
+
+[node name="SnowTier1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.75, 0)
+mesh = SubResource("mesh_8")
+material_override = SubResource("res_3")
+
+[node name="PineTier2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.4, 0)
+mesh = SubResource("mesh_9")
+material_override = SubResource("res_2")
+
+[node name="SnowTier2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.6, 0)
+mesh = SubResource("mesh_10")
+material_override = SubResource("res_3")

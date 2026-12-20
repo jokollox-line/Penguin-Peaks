@@ -36,7 +36,7 @@ func _ready() -> void:
 
 	# Reduced motion
 	if game_camera != null:
-		reduced_motion_check.pressed = game_camera.reduced_motion
+		reduced_motion_check.button_pressed = game_camera.reduced_motion
 	reduced_motion_check.toggled.connect(func(enabled: bool): _on_reduced_motion_toggled(enabled))
 
 func _find_game_camera() -> GameCamera:

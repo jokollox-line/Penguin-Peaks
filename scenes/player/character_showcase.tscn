@@ -33,12 +33,12 @@ material_override = ExtResource("2")
 shape = SubResource("CylinderShape3D_2")
 
 [node name="Spotlight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(45, -30, 0)
+rotation_degrees = Vector3(-45, -30, 0)
 light_energy = 1.0
 light_color = Color(1.0, 0.95, 0.85, 1.0)
 
 [node name="AmbientLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(45, 150, 0)
+rotation_degrees = Vector3(-45, 150, 0)
 light_energy = 0.4
 light_color = Color(0.7, 0.8, 1.0, 1.0)
 
@@ -56,13 +56,13 @@ anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 0.1
 horizontal_alignment = 1
-theme_overrides/fonts/font_size = 24
+theme_override_font_sizes/font_size = 24
 
 [node name="InstructionsLabel" type="Label" parent="CanvasLayer/UI"]
-text = "1=Idle  2=Waddle  3=Run  4=Jump  5=Belly Slide  6=Surf Left  7=Surf Right\n8=Air Flap  9=Air Strafe  0=Falling  -=Landing  +=Perfect Landing  C=Crash  X=Celebrate  G=Goggles\nSpace=Trigger Jump  R=Reset to Idle"
+text = "1 Idle  ·  2 Waddle  ·  3 Backwards  ·  4 Static Jump  ·  5 Belly Dive\n6 Slide  ·  7 Falling  ·  8 Recover  ·  9 Surf Left  ·  0 Surf Right"
 anchor_left = 0.0
 anchor_top = 0.1
 anchor_right = 1.0
 anchor_bottom = 0.2
 horizontal_alignment = 1
-theme_overrides/fonts/font_size = 16
+theme_override_font_sizes/font_size = 16

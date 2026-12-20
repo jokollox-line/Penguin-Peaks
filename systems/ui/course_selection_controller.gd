@@ -64,13 +64,13 @@ func _ready() -> void:
 
 func _update_title_and_buttons() -> void:
 	var mountain_id: String = ui_manager.current_mountain_id if ui_manager != null else ""
-	var mountain_name: String = mountain_names.has(mountain_id) ? mountain_names[mountain_id] : "Courses"
+	var mountain_name: String = mountain_names[mountain_id] if mountain_names.has(mountain_id) else "Courses"
 	mountain_title_label.text = mountain_name
 
 	var gm: Node = get_tree().get_root().get_node_or_null("GameManager")
 	for course_id in course_buttons.keys():
 		var btn: Button = course_buttons[course_id]
-		var mtn: String = course_mountain.has(course_id) ? course_mountain[course_id] : ""
+		var mtn: String = course_mountain[course_id] if course_mountain.has(course_id) else ""
 		var unlocked: bool = true
 		if mtn != "" and gm != null and gm.has_method("is_mountain_unlocked"):
 			unlocked = gm.is_mountain_unlocked(mtn)

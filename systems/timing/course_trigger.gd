@@ -13,13 +13,15 @@ signal trigger_activated(trigger_type: TriggerType, checkpoint_id: String)
 
 func _ready() -> void:
 	if course_runner == null:
-		course_runner = get_node_or_null("/root/CourseRunner")
-		if course_runner == null:
-			var root: Node = get_tree().get_root()
-			course_runner = root.get_node_or_null("CourseRunner")
+		var parent_node := get_parent()
+		while parent_node != null and course_runner == null:
+			course_runner = parent_node.get_node_or_null("CourseRunner") as CourseRunner
+			parent_node = parent_node.get_parent()
+	if not body_entered.is_connected(_body_entered):
+		body_entered.connect(_body_entered)
 
 func _body_entered(body: Node) -> void:
-	if not (body is SurfMovementController):
+	if not (body is SurfMovementController) or course_runner == null:
 		return
 	match trigger_type:
 		TriggerType.START:
@@ -36,7 +38,8 @@ func _body_entered(body: Node) -> void:
 
 func _start_run() -> void:
 	if course_runner.run_state == CourseRunner.RunState.IDLE:
-		course_runner.start_run(course_definition_from_scene())
+		if course_runner.course_def != null:
+			course_runner.start_run(course_runner.course_def)
 
 func course_definition_from_scene() -> CourseDefinition:
 	var scene_path: String = get_tree().current_scene.scene_file_path

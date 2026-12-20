@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("extra_1")
 course_id = "course_04"
-version = 1
+version = 2
 name = "Mountain Pass"
 mountain = "Crown Peak"
 difficulty = "Medium"
-description = "A real mountain setting with open lines. Take the wide main descent for speed, or pick the scenic tree route through the pines. Flat start pad lets you jump off cleanly."
+description = "An alpine downhill run through Crown Peak, with a wide blue-ice descent, two banked surf lines, pine-framed cliffs and a precision finish."
 scene_path = "res://scenes/maps/course_04_mountain_pass.tscn"
 environment_preset = "res://assets/environments/lighting/sunny_alpine.tscn"
-start_position = Vector3(0, 15, -10)
+start_position = Vector3(0, 25, 12)
 start_rotation = Vector3(0, 0, 0)
 par_bronze = 90.0
 par_silver = 60.0
