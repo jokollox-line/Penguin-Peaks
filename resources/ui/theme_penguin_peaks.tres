@@ -1,0 +1,67 @@
+[gd_resource type="Theme" load_steps=2 format=3 uid="ui_theme_penguin_peaks"]
+
+[resource]
+
+# --- Fonts ---
+default_font = ExtResource("res://builtin/fonts/default.tres")
+
+# --- Colors ---
+color_bg = Color(0.15, 0.20, 0.22, 1.0)
+color_panel = Color(0.20, 0.26, 0.29, 0.95)
+color_primary = Color(0.0, 0.67, 0.76, 1.0)
+color_accent = Color(1.0, 0.72, 0.5, 1.0)
+color_success = Color(0.4, 0.73, 0.42, 1.0)
+color_warning = Color(1.0, 0.44, 0.27, 1.0)
+color_text = Color(0.93, 0.93, 0.93, 1.0)
+color_text_dim = Color(0.6, 0.65, 0.7, 1.0)
+color_medal_bronze = Color(0.8, 0.5, 0.2, 1.0)
+color_medal_silver = Color(0.75, 0.75, 0.75, 1.0)
+color_medal_gold = Color(1.0, 0.85, 0.0, 1.0)
+color_medal_platinum = Color(0.89, 0.89, 0.88, 1.0)
+
+# --- Theme overrides ---
+Button/font_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+Button/font_colors/font_hover_color = Color(1.0, 1.0, 1.0, 1.0)
+Button/font_colors/font_pressed_color = Color(1.0, 1.0, 1.0, 1.0)
+Button/font_colors/font_focused_color = Color(1.0, 1.0, 1.0, 1.0)
+Button/font_colors/font_disabled_color = Color(0.5, 0.5, 0.5, 1.0)
+Button/styles/normal = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+Button/styles/hover = ExtResource("res://resources/ui/stylebox_panel_hover.tres")
+Button/styles/pressed = ExtResource("res://resources/ui/stylebox_panel_pressed.tres")
+Button/styles/focused = ExtResource("res://resources/ui/stylebox_panel_focused.tres")
+Button/styles/disabled = ExtResource("res://resources/ui/stylebox_panel_disabled.tres")
+Button/custom_fonts/font = ExtResource("res://builtin/fonts/default.tres")
+Button/custom_fonts/font_size = 20
+Button/custom_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+
+Label/custom_fonts/font = ExtResource("res://builtin/fonts/default.tres")
+Label/custom_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+Label/custom_colors/font_shadow_color = Color(0.0, 0.0, 0.0, 0.5)
+Label/custom_constants/shadow_offset_as_vector = Vector2(1, 1)
+
+Panel/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+
+ProgressBar/styles/bg = ExtResource("res://resources/ui/stylebox_progress_bg.tres")
+ProgressBar/styles/filled = ExtResource("res://resources/ui/stylebox_progress_filled.tres")
+
+CheckBox/styles/unchecked = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+CheckBox/styles/checked = ExtResource("res://resources/ui/stylebox_panel_focused.tres")
+OptionButton/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+OptionButton/styles/focused = ExtResource("res://resources/ui/stylebox_panel_focused.tres")
+
+Slider/styles/grabber = ExtResource("res://resources/ui/stylebox_panel_focused.tres")
+Slider/styles/grabber_focused = ExtResource("res://resources/ui/stylebox_panel_focused.tres")
+Slider/styles/bg = ExtResource("res://resources/ui/stylebox_progress_bg.tres")
+Slider/styles/fill = ExtResource("res://resources/ui/stylebox_progress_filled.tres")
+
+HSeparator/styles/separator = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+VSeparator/styles/separator = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+
+[ExtResource path="res://builtin/fonts/default.tres" type="Font" id="1"]
+[ExtResource path="res://resources/ui/stylebox_panel_normal.tres" type="StyleBoxFlat" id="2"]
+[ExtResource path="res://resources/ui/stylebox_panel_hover.tres" type="StyleBoxFlat" id="3"]
+[ExtResource path="res://resources/ui/stylebox_panel_pressed.tres" type="StyleBoxFlat" id="4"]
+[ExtResource path="res://resources/ui/stylebox_panel_focused.tres" type="StyleBoxFlat" id="5"]
+[ExtResource path="res://resources/ui/stylebox_panel_disabled.tres" type="StyleBoxFlat" id="6"]
+[ExtResource path="res://resources/ui/stylebox_progress_bg.tres" type="StyleBoxFlat" id="7"]
+[ExtResource path="res://resources/ui/stylebox_progress_filled.tres" type="StyleBoxFlat" id="8"]

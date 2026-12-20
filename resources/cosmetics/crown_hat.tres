@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_crown_hat"]
+
+[resource]
+id = "crown_hat"
+display_name = "Snow Crown"
+description = "A crown carved from pure summit ice. Legendary."
+slot = "hat"
+rarity = "Legendary"
+unlock_cost = 2500
+scene_path = ""

@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_velvet_hat"]
+
+[resource]
+id = "velvet_hat"
+display_name = "Velvet Beret"
+description = "A soft velvet beret for artistic penguins."
+slot = "hat"
+rarity = "Rare"
+unlock_cost = 450
+scene_path = ""

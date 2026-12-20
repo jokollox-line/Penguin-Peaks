@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3 uid="ramp_triangular_001"]
+
+[ExtResource path="res://assets/environments/materials/env_ice_deep.tres" type="StandardMaterial3D" id="1"]
+
+[Node name="TriangularRamp" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 1
+
+[Node name="Visual" type="MeshInstance3D" parent="."]
+mesh = BoxMesh.new()
+mesh/size = Vector3(5, 0.4, 10)
+rotation_degrees = Vector3(-38, 0, 0)
+position = Vector3(0, 0.2, -2.5)
+material_override = ExtResource("1")
+
+[Node name="Collision" type="CollisionShape3D" parent="."]
+shape = BoxShape3D.new()
+shape/size = Vector3(5, 0.4, 10)
+rotation_degrees = Vector3(-38, 0, 0)
+position = Vector3(0, 0.2, -2.5)

@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_knit_scarf"]
+
+[resource]
+id = "knit_scarf"
+display_name = "Knit Scarf"
+description = "A chunky knit scarf in team colors."
+slot = "scarf"
+rarity = "Uncommon"
+unlock_cost = 275
+scene_path = ""

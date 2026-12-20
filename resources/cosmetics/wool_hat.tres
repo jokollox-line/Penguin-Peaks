@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_wool_hat"]
+
+[resource]
+id = "wool_hat"
+display_name = "Wool Beanie"
+description = "A knitted wool beanie for cold mornings."
+slot = "hat"
+rarity = "Common"
+unlock_cost = 100
+scene_path = ""

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="runner_scene"]
+
+[ExtResource path="res://tests/movement_validation.gd" type="Script" id="1"]
+
+[Node name="TestRunner" type="Node"]
+script = ExtResource("1")

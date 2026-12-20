@@ -1,0 +1,22 @@
+[gd_resource type="CourseDefinition" load_steps=2 format=3 uid="course_03_against_gravity"]
+
+[resource]
+course_id = "course_03"
+version = 1
+name = "Against Gravity"
+mountain = "Absolute Zero"
+difficulty = "Insane"
+description = "A high-skill surf course with narrow ramps, large aerial gaps, and precise landings. Requires advanced air-strafing and momentum preservation across multiple linked technical sections."
+scene_path = "res://scenes/maps/course_03_against_gravity.tscn"
+environment_preset = "res://assets/environments/lighting/cosmic_aurora.tscn"
+start_position = Vector3(0, 12, -15)
+start_rotation = Vector3(0, 0, 0)
+par_bronze = 120.0
+par_silver = 90.0
+par_gold = 60.0
+par_platinum = 40.0
+target_completion_min = 60.0
+target_completion_max = 120.0
+out_of_bounds_y = -40.0
+requires_interrupted_run = true
+practice_checkpoints = []

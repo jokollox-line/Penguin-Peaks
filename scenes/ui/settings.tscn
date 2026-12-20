@@ -1,0 +1,125 @@
+[gd_scene load_steps=5 format=3 uid="settings_scene"]
+
+[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+[ExtResource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
+[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+
+[Node name="Settings" type="Control"]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[Node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.15, 0.20, 0.22, 0.95)
+
+[Node name="RootPanel" type="PanelContainer" parent="."]
+anchors_preset = 7
+size_flags_horizontal = 1
+size_flags_vertical = 1
+theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+
+[Node name="VBoxContainer" type="VBoxContainer" parent="RootPanel"]
+anchors_preset = 7
+size_flags_horizontal = 1
+size_flags_vertical = 1
+alignment = 1
+custom_constants/separation = 24
+
+[Node name="SettingsTitle" type="Label" parent="VBoxContainer"]
+text = "Settings"
+theme_overrides/custom_fonts/font_size = 32
+theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+theme_overrides/custom_constants/align = 1
+
+[Node name="VolumeSection" type="VBoxContainer" parent="VBoxContainer"]
+size_flags_horizontal = 3
+custom_constants/separation = 16
+
+[Node name="VolumeSectionTitle" type="Label" parent="VolumeSection"]
+text = "Audio Volume"
+theme_overrides/custom_fonts/font_size = 22
+theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+
+[Node name="MusicVolumeRow" type="HBoxContainer" parent="VolumeSection"]
+custom_constants/separation = 16
+
+[Node name="MusicVolumeLabel" type="Label" parent="MusicVolumeRow"]
+text = "Music"
+theme_overrides/custom_fonts/font_size = 18
+size_flags_horizontal = 1
+
+[Node name="MusicVolumeSlider" type="HSlider" parent="MusicVolumeRow"]
+min_value = 0.0
+max_value = 1.0
+value = 0.7
+step = 0.05
+size_flags_horizontal = 3
+
+[Node name="SFXVolumeRow" type="HBoxContainer" parent="VolumeSection"]
+custom_constants/separation = 16
+
+[Node name="SFXVolumeLabel" type="Label" parent="SFXVolumeRow"]
+text = "Sound Effects"
+theme_overrides/custom_fonts/font_size = 18
+size_flags_horizontal = 1
+
+[Node name="SFXVolumeSlider" type="HSlider" parent="SFXVolumeRow"]
+min_value = 0.0
+max_value = 1.0
+value = 0.8
+step = 0.05
+size_flags_horizontal = 3
+
+[Node name="AmbienceVolumeRow" type="HBoxContainer" parent="VolumeSection"]
+custom_constants/separation = 16
+
+[Node name="AmbienceVolumeLabel" type="Label" parent="AmbienceVolumeRow"]
+text = "Ambience"
+theme_overrides/custom_fonts/font_size = 18
+size_flags_horizontal = 1
+
+[Node name="AmbienceVolumeSlider" type="HSlider" parent="AmbienceVolumeRow"]
+min_value = 0.0
+max_value = 1.0
+value = 0.5
+step = 0.05
+size_flags_horizontal = 3
+
+[Node name="UIVolumeRow" type="HBoxContainer" parent="VolumeSection"]
+custom_constants/separation = 16
+
+[Node name="UIVolumeLabel" type="Label" parent="UIVolumeRow"]
+text = "UI Sounds"
+theme_overrides/custom_fonts/font_size = 18
+size_flags_horizontal = 1
+
+[Node name="UIVolumeSlider" type="HSlider" parent="UIVolumeRow"]
+min_value = 0.0
+max_value = 1.0
+value = 0.6
+step = 0.05
+size_flags_horizontal = 3
+
+[Node name="ReducedMotionRow" type="HBoxContainer" parent="VolumeSection"]
+custom_constants/separation = 16
+
+[Node name="ReducedMotionLabel" type="Label" parent="ReducedMotionRow"]
+text = "Reduced Motion"
+theme_overrides/custom_fonts/font_size = 18
+size_flags_horizontal = 1
+
+[Node name="ReducedMotionCheck" type="CheckButton" parent="ReducedMotionRow"]
+text = "Enable"
+size_flags_horizontal = 1
+
+[Node name="Separator" type="HSeparator" parent="VolumeSection"]
+size_flags_horizontal = 3
+
+[Node name="BtnBack" type="Button" parent="VBoxContainer"]
+text = "Back"
+theme_overrides/custom_fonts/font_size = 20
+theme_overrides/custom_minimum_size = Vector2(160, 48)
+size_flags_horizontal = 1

@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_sunglasses"]
+
+[resource]
+id = "sunglasses"
+display_name = "Surf Shades"
+description = "Dark shades for bright sunny slopes."
+slot = "goggles"
+rarity = "Common"
+unlock_cost = 125
+scene_path = ""

@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_goggle_gold"]
+
+[resource]
+id = "goggle_gold"
+display_name = "Gold Goggles"
+description = "Polished gold aviator goggles."
+slot = "goggles"
+rarity = "Uncommon"
+unlock_cost = 300
+scene_path = ""

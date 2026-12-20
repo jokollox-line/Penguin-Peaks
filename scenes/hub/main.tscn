@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3 uid="main_scene_v2"]
+
+[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="1"]
+[ExtResource path="res://scenes/hub/main.gd" type="Script" id="2"]
+
+[Node name="Main" type="Node"]
+script = ExtResource("2")
+
+[Node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[Node name="UI" type="Control" parent="CanvasLayer"]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[Node name="TitleLabel" type="Label" parent="UI"]
+text = "Penguin Peaks"
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_overrides/fonts/font = ExtResource("res://builtin/fonts/default.tres")

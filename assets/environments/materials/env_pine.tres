@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="mat_env_pine_001"]
+
+[resource]
+name = "Env Pine"
+albedo_color = Color(0.2, 0.6, 0.35, 1.0)
+metallic = 0.0
+roughness = 0.95
+specular_shininess = 16.0

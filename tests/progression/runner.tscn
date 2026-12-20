@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="progression_runner_scene"]
+
+[ExtResource path="res://tests/progression/progression_test.gd" type="Script" id="1"]
+
+[Node name="ProgressionTestRunner" type="Node"]
+script = ExtResource("1")

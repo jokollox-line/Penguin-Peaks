@@ -1,0 +1,16 @@
+[gd_resource type="CrateDefinition" load_steps=2 format=3 uid="crate_glacier"]
+
+[resource]
+crate_id = "glacier_crate"
+display_name = "Glacier Crate"
+description = "A rare crate with premium cosmetics. Earned through advanced gameplay."
+common_chance = 40.0
+uncommon_chance = 30.0
+rare_chance = 20.0
+epic_chance = 9.0
+legendary_chance = 1.0
+common_cosmetics = ["wool_hat", "sunglasses", "neck_scarf", "flat_cap"]
+uncommon_cosmetics = ["goggle_gold", "knit_scarf", "velvet_hat"]
+rare_cosmetics = ["ice_skin", "rainbow_scarf"]
+epic_cosmetics = ["crown_hat"]
+legendary_cosmetics = []

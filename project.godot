@@ -1,0 +1,273 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+engine_build_hash="6b1d9928d"
+config_name="Penguin Peaks"
+
+[application]
+
+run/main_scene="res://scenes/hub/main.tscn"
+config/features=PackedStringArray("4.8")
+config_name="Penguin Peaks"
+name="Penguin Peaks"
+main_scene="res://scenes/hub/main.tscn"
+
+[audio]
+
+audio/driver/mix_rate=48000
+audio/driver/mix_block_size=512
+audio/driver/output_latency=16
+audio/buses/master/volume_db=0.0
+audio/buses/master/mute=false
+audio/buses/master/solo=false
+audio/buses/master/bypass_effects=false
+audio/buses/master/bypass_capture_effects=false
+audio/buses/master/bypass_listener_effects=false
+audio/buses/music/volume_db=-6.0
+audio/buses/music/mute=false
+audio/buses/music/solo=false
+audio/buses/music/bypass_effects=false
+audio/buses/music/bypass_capture_effects=false
+audio/buses/music/bypass_listener_effects=false
+audio/buses/music/send_0=0.0
+audio/buses/music/send_0_bus="Master"
+audio/buses/sfx/volume_db=-3.0
+audio/buses/sfx/mute=false
+audio/buses/sfx/solo=false
+audio/buses/sfx/bypass_effects=false
+audio/buses/sfx/bypass_capture_effects=false
+audio/buses/sfx/bypass_listener_effects=false
+audio/buses/sfx/send_0=0.0
+audio/buses/sfx/send_0_bus="Master"
+audio/buses/ambience/volume_db=-9.0
+audio/buses/ambience/mute=false
+audio/buses/ambience/solo=false
+audio/buses/ambience/bypass_effects=false
+audio/buses/ambience/bypass_capture_effects=false
+audio/buses/ambience/bypass_listener_effects=false
+audio/buses/ambience/send_0=0.0
+audio/buses/ambience/send_0_bus="Master"
+audio/buses/ui/volume_db=-12.0
+audio/buses/ui/mute=false
+audio/buses/ui/solo=false
+audio/buses/ui/bypass_effects=false
+audio/buses/ui/bypass_capture_effects=false
+audio/buses/ui/bypass_listener_effects=false
+audio/buses/ui/send_0=0.0
+audio/buses/ui/send_0_bus="Master"
+
+[debug]
+
+settings/stdout/verbose_output=true
+settings/stdout/print_all_to_stdout=false
+
+[input]
+
+mouse_emulate_touch_from_touchscreen=true
+mouse_emulate_touch_from_mouse=true
+input/move_forward={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 87,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/move_backward={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 83,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/move_left={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 65,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/move_right={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 68,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/jump={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 32,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/flap={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 70,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/restart={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 82,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+input/pause={
+"deadzone": 0.0,
+"events": [Object(InputEventKey,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"window_id": 0,
+"alt_pressed": false,
+"shift_pressed": false,
+"ctrl_pressed": false,
+"meta_pressed": false,
+"pressed": true,
+"keycode": 253,
+"physical_keycode": 0,
+"key_label": 0,
+"unicode": 0,
+"location": 0,
+"echo": false,
+"script": null
+)]
+}
+
+[physics]
+
+physics/2d/default_gravity=Vector2(0, 980)
+physics/3d/default_gravity=Vector3(0, -980, 0)
+physics/2d/body_max_contacts_reported=0
+physics/3d/body_max_contacts_reported=0
+physics/common/physics_fps=60
+physics/common/max_physics_steps_per_frame=8
+
+[rendering]
+
+renderer/rendering_method="compatibility"
+renderer/render_quality/default_tessellation_culling_threshold=0.3
+renderer/render_quality/frame_times_count=60
+renderer/limits/viewport/default_size=Vector2(1280, 720)
+renderer/quality/drivers/opengl/animated_large_textures=true
+
+[window]
+
+title="Penguin Peaks"
+size=Vector2(1280, 720)
+position=Vector2(100, 100)
+resizable=true
+borderless=false
+fullscreen=false
+maximized=false
+vsync_enabled=true
+vsync_use_via_compositor=false
+allow_hidpi=true
+allow_transparency=false

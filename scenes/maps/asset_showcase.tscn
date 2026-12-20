@@ -1,0 +1,88 @@
+[gd_scene load_steps=34 format=3 uid="asset_showcase_001"]
+
+[ExtResource path="res://assets/environments/lighting/sunny_alpine.tscn" type="PackedScene" id="1"]
+[ExtResource path="res://assets/environments/meshes/terrain/snow_terrain.tscn" type="PackedScene" id="2"]
+[ExtResource path="res://assets/environments/meshes/ramps/straight_ramp.tscn" type="PackedScene" id="3"]
+[ExtResource path="res://assets/environments/meshes/ramps/triangular_ramp.tscn" type="PackedScene" id="4"]
+[ExtResource path="res://assets/environments/meshes/ramps/curved_ramp.tscn" type="PackedScene" id="5"]
+[ExtResource path="res://assets/environments/meshes/ramps/halfpipes.tscn" type="PackedScene" id="6"]
+[ExtResource path="res://assets/environments/meshes/ramps/transfer_ramp.tscn" type="PackedScene" id="7"]
+[ExtResource path="res://assets/environments/meshes/terrain/narrow_platform.tscn" type="PackedScene" id="8"]
+[ExtResource path="res://assets/environments/meshes/terrain/mountain_formation.tscn" type="PackedScene" id="9"]
+[ExtResource path="res://assets/environments/meshes/terrain/ice_cliff.tscn" type="PackedScene" id="10"]
+[ExtResource path="res://assets/environments/meshes/terrain/frozen_waterfall.tscn" type="PackedScene" id="11"]
+[ExtResource path="res://assets/environments/meshes/decoration/ice_crystals.tscn" type="PackedScene" id="12"]
+[ExtResource path="res://assets/environments/meshes/decoration/pine_tree.tscn" type="PackedScene" id="13"]
+[ExtResource path="res://assets/environments/meshes/decoration/wooden_cabin.tscn" type="PackedScene" id="14"]
+[ExtResource path="res://assets/environments/meshes/decoration/flags_and_signs.tscn" type="PackedScene" id="15"]
+[ExtResource path="res://assets/environments/meshes/decoration/starting_gate.tscn" type="PackedScene" id="16"]
+[ExtResource path="res://assets/environments/meshes/decoration/finish_gate.tscn" type="PackedScene" id="17"]
+
+[Node name="AssetShowcase" type="Node3D"]
+
+[Node name="Lighting" type="Node3D" parent="."]
+instance = ExtResource("1")
+
+[Node name="SnowTerrain" type="Node3D" parent="."]
+instance = ExtResource("2")
+
+[Node name="StraightRamp" type="Node3D" parent="."]
+instance = ExtResource("3")
+position = Vector3(-14, 0, -6)
+
+[Node name="TriangularRamp" type="Node3D" parent="."]
+instance = ExtResource("4")
+position = Vector3(-7, 0, -4)
+rotation_degrees = Vector3(0, 45, 0)
+
+[Node name="CurvedRamp" type="Node3D" parent="."]
+instance = ExtResource("5")
+position = Vector3(0, 0, -5)
+
+[Node name="Halfpipe" type="Node3D" parent="."]
+instance = ExtResource("6")
+position = Vector3(10, 0, -4)
+
+[Node name="TransferRamp" type="Node3D" parent="."]
+instance = ExtResource("7")
+position = Vector3(16, 0, -2)
+
+[Node name="NarrowPlatform" type="Node3D" parent="."]
+instance = ExtResource("8")
+position = Vector3(22, 2, 0)
+
+[Node name="MountainFormation" type="Node3D" parent="."]
+instance = ExtResource("9")
+position = Vector3(-28, 0, 20)
+
+[Node name="IceCliff" type="Node3D" parent="."]
+instance = ExtResource("10")
+position = Vector3(28, 0, 20)
+
+[Node name="FrozenWaterfall" type="Node3D" parent="."]
+instance = ExtResource("11")
+position = Vector3(36, 0, 0)
+
+[Node name="IceCrystals" type="Node3D" parent="."]
+instance = ExtResource("12")
+position = Vector3(-22, 0, 26)
+
+[Node name="PineTree" type="Node3D" parent="."]
+instance = ExtResource("13")
+position = Vector3(-18, 0, 24)
+
+[Node name="WoodenCabin" type="Node3D" parent="."]
+instance = ExtResource("14")
+position = Vector3(-12, 0, 24)
+
+[Node name="FlagsAndSigns" type="Node3D" parent="."]
+instance = ExtResource("15")
+position = Vector3(-6, 0, 26)
+
+[Node name="StartingGate" type="Node3D" parent="."]
+instance = ExtResource("16")
+position = Vector3(-20, 0, -12)
+
+[Node name="FinishGate" type="Node3D" parent="."]
+instance = ExtResource("17")
+position = Vector3(22, 2, 2)

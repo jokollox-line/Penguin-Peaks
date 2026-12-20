@@ -1,0 +1,11 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_aviator_goggles"]
+
+[resource]
+id = "aviator_goggles"
+display_name = "Aviator Goggles"
+description = "Classic aviator goggles. The Rookie's signature look."
+slot = "goggles"
+rarity = "Common"
+unlock_cost = 50
+scene_path = "res://assets/characters/cosmetics/goggles.tscn"
+is_unlocked_by_default = true

@@ -1,0 +1,119 @@
+[gd_scene load_steps=25 format=3 uid="rookie_visuals_root"]
+
+[ExtResource path="res://assets/characters/materials/penguin_black.tres" type="StandardMaterial3D" id="1"]
+[ExtResource path="res://assets/characters/materials/penguin_white.tres" type="StandardMaterial3D" id="2"]
+[ExtResource path="res://assets/characters/materials/penguin_orange.tres" type="StandardMaterial3D" id="3"]
+[ExtResource path="res://assets/characters/materials/penguin_scarf.tres" type="StandardMaterial3D" id="4"]
+[ExtResource path="res://assets/characters/materials/penguin_goggle.tres" type="StandardMaterial3D" id="5"]
+[ExtResource path="res://assets/characters/materials/penguin_eye.tres" type="StandardMaterial3D" id="6"]
+
+[Node name="RookieVisuals" type="Node3D"]
+
+[Node name="BodyRoot" type="Node3D" parent="."]
+position = Vector3(0, 0.05, 0)
+
+[Node name="Body" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.34
+mesh/height = 0.34
+material_override = ExtResource("1")
+scale = Vector3(1.0, 0.75, 1.15)
+position = Vector3(0, 0, 0)
+
+[Node name="Belly" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.28
+mesh/height = 0.28
+material_override = ExtResource("2")
+scale = Vector3(0.95, 0.7, 0.55)
+position = Vector3(0, 0, 0.18)
+
+[Node name="Head" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.26
+mesh/height = 0.26
+material_override = ExtResource("2")
+position = Vector3(0, 0.28, 0.12)
+
+[Node name="HeadCap" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.26
+mesh/height = 0.26
+material_override = ExtResource("1")
+scale = Vector3(1.0, 0.6, 1.0)
+position = Vector3(0, 0.42, 0.06)
+
+[Node name="Beak" type="MeshInstance3D" parent="BodyRoot"]
+mesh = ConeMesh.new()
+mesh/height = 0.16
+mesh/radius = 0.09
+mesh/sides = 8
+material_override = ExtResource("3")
+rotation_degrees = Vector3(-90, 0, 0)
+position = Vector3(0, 0.26, 0.34)
+
+[Node name="EyeL" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.055
+mesh/height = 0.055
+material_override = ExtResource("6")
+position = Vector3(-0.12, 0.34, 0.28)
+
+[Node name="EyeR" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.055
+mesh/height = 0.055
+material_override = ExtResource("6")
+position = Vector3(0.12, 0.34, 0.28)
+
+[Node name="EyeLWhite" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.04
+mesh/height = 0.04
+material_override = ExtResource("2")
+position = Vector3(-0.12, 0.345, 0.29)
+
+[Node name="EyeRWhite" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.04
+mesh/height = 0.04
+material_override = ExtResource("2")
+position = Vector3(0.12, 0.345, 0.29)
+
+[Node name="FlipperL" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.14
+mesh/height = 0.14
+material_override = ExtResource("1")
+scale = Vector3(0.45, 1.0, 0.9)
+rotation_degrees = Vector3(0, 0, 25)
+position = Vector3(-0.3, 0.02, 0.0)
+
+[Node name="FlipperR" type="MeshInstance3D" parent="BodyRoot"]
+mesh = SphereMesh.new()
+mesh/radius = 0.14
+mesh/height = 0.14
+material_override = ExtResource("1")
+scale = Vector3(0.45, 1.0, 0.9)
+rotation_degrees = Vector3(0, 0, -25)
+position = Vector3(0.3, 0.02, 0.0)
+
+[Node name="FootL" type="MeshInstance3D" parent="BodyRoot"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(0.16, 0.07, 0.28)
+material_override = ExtResource("3")
+position = Vector3(-0.11, -0.26, 0.0)
+
+[Node name="FootR" type="MeshInstance3D" parent="BodyRoot"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(0.16, 0.07, 0.28)
+material_override = ExtResource("3")
+position = Vector3(0.11, -0.26, 0.0)
+
+[Node name="GoggleAttach" type="Node3D" parent="BodyRoot"]
+position = Vector3(0, 0.36, 0.18)
+
+[Node name="ScarfAttach" type="Node3D" parent="BodyRoot"]
+position = Vector3(0, 0.12, -0.02)
+
+[Node name="AnimationPlayer" type="AnimationPlayer" parent="BodyRoot"]

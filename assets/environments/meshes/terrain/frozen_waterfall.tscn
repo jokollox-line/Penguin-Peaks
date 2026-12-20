@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3 uid="terrain_frozen_waterfall_001"]
+
+[ExtResource path="res://assets/environments/materials/env_ice.tres" type="StandardMaterial3D" id="1"]
+[ExtResource path="res://assets/environments/materials/env_glow.tres" type="StandardMaterial3D" id="2"]
+
+[Node name="FrozenWaterfall" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 1
+
+[Node name="Visual" type="MeshInstance3D" parent="."]
+mesh = BoxMesh.new()
+mesh/size = Vector3(3, 20, 2)
+position = Vector3(0, 10, 0)
+material_override = ExtResource("1")
+
+[Node name="Glow" type="MeshInstance3D" parent="."]
+mesh = BoxMesh.new()
+mesh/size = Vector3(2.2, 21, 1.2)
+position = Vector3(0, 10, 0)
+material_override = ExtResource("2")
+
+[Node name="Collision" type="CollisionShape3D" parent="."]
+shape = BoxShape3D.new()
+shape/size = Vector3(3, 20, 2)
+position = Vector3(0, 10, 0)

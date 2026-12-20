@@ -1,0 +1,14 @@
+[gd_scene load_steps=1 format=3 uid="lighting_stormy_001"]
+
+[Node name="LightingPreset" type="Node3D"]
+
+[Node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("1")
+
+[Node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(60, 10, 0)
+light/energy = 0.5
+light/color = Color(1.0, 0.8, 0.6)
+light/negative_energy = 0.3
+
+[ExtResource path="res://assets/environments/lighting/env_stormy_pass.tres" type="Environment" id="1"]

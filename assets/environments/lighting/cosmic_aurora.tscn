@@ -1,0 +1,14 @@
+[gd_scene load_steps=1 format=3 uid="lighting_aurora_001"]
+
+[Node name="LightingPreset" type="Node3D"]
+
+[Node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("1")
+
+[Node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(20, 60, 0)
+light/energy = 0.15
+light/color = Color(0.5, 0.6, 0.8)
+light/negative_energy = 0.8
+
+[ExtResource path="res://assets/environments/lighting/env_cosmic_aurora.tres" type="Environment" id="1"]

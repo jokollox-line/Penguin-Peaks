@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_flat_cap"]
+
+[resource]
+id = "flat_cap"
+display_name = "Flat Cap"
+description = "A vintage flat cap for the stylish penguin."
+slot = "hat"
+rarity = "Uncommon"
+unlock_cost = 250
+scene_path = ""

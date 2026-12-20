@@ -1,0 +1,16 @@
+[gd_resource type="CrateDefinition" load_steps=2 format=3 uid="crate_snow"]
+
+[resource]
+crate_id = "snow_crate"
+display_name = "Snow Crate"
+description = "A common crate filled with alpine-themed cosmetics. Earned through early gameplay."
+common_chance = 50.0
+uncommon_chance = 27.0
+rare_chance = 15.0
+epic_chance = 7.0
+legendary_chance = 1.0
+common_cosmetics = ["wool_hat", "sunglasses", "neck_scarf"]
+uncommon_cosmetics = ["flat_cap", "goggle_gold", "knit_scarf"]
+rare_cosmetics = ["ice_skin", "velvet_hat"]
+epic_cosmetics = ["rainbow_scarf"]
+legendary_cosmetics = ["crown_hat"]

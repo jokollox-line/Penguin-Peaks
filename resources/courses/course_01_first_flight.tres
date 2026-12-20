@@ -1,0 +1,22 @@
+[gd_resource type="CourseDefinition" load_steps=2 format=3 uid="course_01_first_flight"]
+
+[resource]
+course_id = "course_01"
+version = 1
+name = "First Flight"
+mountain = "Rookie Ridge"
+difficulty = "Easy"
+description = "A gentle introductory surf course. Wide ramps, forgiving landings, and a single simple aerial transfer teach the fundamentals of belly-slide and air movement."
+scene_path = "res://scenes/maps/course_01_first_flight.tscn"
+environment_preset = "res://assets/environments/lighting/sunny_alpine.tscn"
+start_position = Vector3(0, 6, -10)
+start_rotation = Vector3(0, 0, 0)
+par_bronze = 60.0
+par_silver = 45.0
+par_gold = 30.0
+par_platinum = 20.0
+target_completion_min = 30.0
+target_completion_max = 60.0
+out_of_bounds_y = -20.0
+requires_interrupted_run = true
+practice_checkpoints = []

@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_neck_scarf"]
+
+[resource]
+id = "neck_scarf"
+display_name = "Neck Gaiter"
+description = "A simple neck gaiter for wind protection."
+slot = "scarf"
+rarity = "Common"
+unlock_cost = 100
+scene_path = ""

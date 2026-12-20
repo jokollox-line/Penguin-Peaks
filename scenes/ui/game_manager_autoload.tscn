@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="gm_autoload"]
+
+[ExtResource path="res://systems/persistence/game_manager.gd" type="Script" id="1"]
+
+[Node name="GameManager" type="Node"]
+script = ExtResource("1")

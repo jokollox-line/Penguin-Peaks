@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_rainbow_scarf"]
+
+[resource]
+id = "rainbow_scarf"
+display_name = "Rainbow Scarf"
+description = "A vibrant scarf that stands out on any slope."
+slot = "scarf"
+rarity = "Epic"
+unlock_cost = 1000
+scene_path = ""

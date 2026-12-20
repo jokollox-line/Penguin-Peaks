@@ -1,0 +1,98 @@
+[gd_scene load_steps=5 format=3 uid="wardrobe_scene"]
+
+[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+[ExtResource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
+[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+
+[Node name="Wardrobe" type="Control"]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[Node name="Backdrop" type="ColorRect" parent="."]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.15, 0.20, 0.22, 0.95)
+
+[Node name="RootPanel" type="PanelContainer" parent="."]
+anchors_preset = 7
+size_flags_horizontal = 1
+size_flags_vertical = 1
+theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+
+[Node name="HBoxContainer" type="HBoxContainer" parent="RootPanel"]
+anchors_preset = 7
+size_flags_horizontal = 1
+size_flags_vertical = 1
+custom_constants/separation = 30
+
+[Node name="LeftPanel" type="VBoxContainer" parent="HBoxContainer"]
+size_flags_horizontal = 1
+size_flags_vertical = 3
+custom_constants/separation = 20
+
+[Node name="WardrobeTitle" type="Label" parent="LeftPanel"]
+text = "Wardrobe"
+theme_overrides/custom_fonts/font_size = 32
+theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+theme_overrides/custom_constants/align = 1
+
+[Node name="SlotTabs" type="TabContainer" parent="LeftPanel"]
+size_flags_horizontal = 1
+
+[Node name="SkinTab" type="Button" parent="SlotTabs"]
+text = "Skin"
+theme_overrides/custom_fonts/font_size = 16
+
+[Node name="GogglesTab" type="Button" parent="SlotTabs"]
+text = "Goggles"
+theme_overrides/custom_fonts/font_size = 16
+
+[Node name="ScarfTab" type="Button" parent="SlotTabs"]
+text = "Scarf"
+theme_overrides/custom_fonts/font_size = 16
+
+[Node name="HatTab" type="Button" parent="SlotTabs"]
+text = "Hat"
+theme_overrides/custom_fonts/font_size = 16
+
+[Node name="CosmeticList" type="ItemList" parent="LeftPanel"]
+size_flags_horizontal = 1
+size_flags_vertical = 3
+theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+
+[Node name="RightPanel" type="VBoxContainer" parent="HBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_constants/separation = 20
+
+[Node name="PreviewTitle" type="Label" parent="RightPanel"]
+text = "Preview"
+theme_overrides/custom_fonts/font_size = 24
+theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+theme_overrides/custom_constants/align = 1
+
+[Node name="PreviewContainer" type="PanelContainer" parent="RightPanel"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+
+[Node name="EquipBtn" type="Button" parent="RightPanel"]
+text = "Equip"
+theme_overrides/custom_fonts/font_size = 20
+theme_overrides/custom_minimum_size = Vector2(200, 50)
+size_flags_horizontal = 1
+disabled = true
+
+[Node name="FishLabel" type="Label" parent="RightPanel"]
+text = "Fish: 0"
+theme_overrides/custom_fonts/font_size = 20
+theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+theme_overrides/custom_constants/align = 1
+
+[Node name="BtnBack" type="Button" parent="RightPanel"]
+text = "Back to Main Menu"
+theme_overrides/custom_fonts/font_size = 20
+theme_overrides/custom_minimum_size = Vector2(200, 50)
+size_flags_horizontal = 1

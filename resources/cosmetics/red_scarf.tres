@@ -1,0 +1,11 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_red_scarf"]
+
+[resource]
+id = "red_scarf"
+display_name = "Red Scarf"
+description = "A warm red scarf for chilly alpine runs."
+slot = "scarf"
+rarity = "Common"
+unlock_cost = 75
+scene_path = "res://assets/characters/cosmetics/scarf.tscn"
+is_unlocked_by_default = true

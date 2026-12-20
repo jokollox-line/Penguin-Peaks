@@ -1,0 +1,32 @@
+# Godot engine project ignores
+.import/
+*.translation
+*.godot/
+
+# Builds / exports
+build/
+export/
+*.pck
+*.exe
+*.x86_64
+*.x86.x86_64
+*.app
+*.dmg
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local user data
+user_data/
+saves/
+
+# Temp
+*.tmp
+*.bak

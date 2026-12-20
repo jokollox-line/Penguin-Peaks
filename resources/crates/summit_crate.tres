@@ -1,0 +1,16 @@
+[gd_resource type="CrateDefinition" load_steps=2 format=3 uid="crate_summit"]
+
+[resource]
+crate_id = "summit_crate"
+display_name = "Summit Crate"
+description = "The rarest crate, containing legendary cosmetics. Earned only through mastery."
+common_chance = 30.0
+uncommon_chance = 25.0
+rare_chance = 25.0
+epic_chance = 15.0
+legendary_chance = 5.0
+common_cosmetics = ["flat_cap", "goggle_gold", "knit_scarf", "velvet_hat"]
+uncommon_cosmetics = ["ice_skin", "rainbow_scarf"]
+rare_cosmetics = ["crown_hat"]
+epic_cosmetics = ["crown_hat"]
+legendary_cosmetics = ["crown_hat"]

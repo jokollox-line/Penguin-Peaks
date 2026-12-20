@@ -1,0 +1,10 @@
+[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_ice_skin"]
+
+[resource]
+id = "ice_skin"
+display_name = "Ice Skin"
+description = "A frosty blue-white skin inspired by glacier ice."
+slot = "skin"
+rarity = "Rare"
+unlock_cost = 500
+scene_path = ""

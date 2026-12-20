@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3 uid="decoration_crystals_001"]
+
+[ExtResource path="res://assets/environments/materials/env_crystal.tres" type="StandardMaterial3D" id="1"]
+
+[Node name="IceCrystals" type="Node3D"]
+
+[Node name="Crystal1" type="MeshInstance3D" parent="."]
+mesh = ConeMesh.new()
+cone/height = 1.2
+cone/radius = 0.4
+cone/sides = 4
+rotation_degrees = Vector3(90, 0, 0)
+position = Vector3(0, 0.6, 0)
+material_override = ExtResource("1")
+
+[Node name="Crystal2" type="MeshInstance3D" parent="."]
+mesh = ConeMesh.new()
+cone/height = 1.6
+cone/radius = 0.5
+cone/sides = 4
+rotation_degrees = Vector3(90, 15, 0)
+position = Vector3(0.5, 0.8, -0.3)
+material_override = ExtResource("1")
+
+[Node name="Crystal3" type="MeshInstance3D" parent="."]
+mesh = ConeMesh.new()
+cone/height = 1.0
+cone/radius = 0.35
+cone/sides = 4
+rotation_degrees = Vector3(90, -15, 0)
+position = Vector3(-0.5, 0.5, 0.4)
+material_override = ExtResource("1")

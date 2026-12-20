@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="crate_opener_autoload"]
+
+
+[ExtResource path="res://systems/crates/crate_opener.gd" type="Script" id="1"]
+
+
+[Node name="CrateOpener" type="Node"]
+script = ExtResource("1")

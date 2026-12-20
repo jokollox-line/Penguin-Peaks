@@ -1,0 +1,92 @@
+[gd_scene load_steps=5 format=3 uid="in_game_hud_scene"]
+
+[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+
+[Node name="InGameHUD" type="CanvasLayer"]
+
+[Node name="HUDContainer" type="MarginContainer" parent="."]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_overrides/custom_constants/margin_left = 20
+theme_overrides/custom_constants/margin_top = 20
+theme_overrides/custom_constants/margin_right = 20
+theme_overrides/custom_constants/margin_bottom = 20
+
+[Node name="TopBar" type="HBoxContainer" parent="HUDContainer"]
+size_flags_horizontal = 3
+
+[Node name="CourseNameLabel" type="Label" parent="TopBar"]
+text = "First Flight"
+theme_overrides/custom_fonts/font_size = 20
+theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+size_flags_horizontal = 1
+
+[Node name="DifficultyLabel" type="Label" parent="TopBar"]
+text = "Easy"
+theme_overrides/custom_fonts/font_size = 18
+theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+size_flags_horizontal = 1
+
+[Node name="TimerContainer" type="HBoxContainer" parent="TopBar"]
+alignment = 2
+size_flags_horizontal = 3
+
+[Node name="TimerLabel" type="Label" parent="TimerContainer"]
+text = "0:00.00"
+theme_overrides/custom_fonts/font_size = 48
+theme_overrides/custom_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+
+[Node name="SpeedContainer" type="HBoxContainer" parent="TopBar"]
+alignment = 2
+size_flags_horizontal = 1
+
+[Node name="SpeedIcon" type="Label" parent="SpeedContainer"]
+text = "⚡"
+theme_overrides/custom_fonts/font_size = 24
+
+[Node name="SpeedLabel" type="Label" parent="SpeedContainer"]
+text = "0 km/h"
+theme_overrides/custom_fonts/font_size = 24
+theme_overrides/custom_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+
+[Node name="MidBar" type="HBoxContainer" parent="HUDContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 1
+
+[Node name="PersonalBestLabel" type="Label" parent="MidBar"]
+text = "PB: —"
+theme_overrides/custom_fonts/font_size = 16
+theme_overrides/custom_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+size_flags_horizontal = 1
+theme_overrides/custom_constants/align = 0
+
+[Node name="MedalIndicator" type="Label" parent="MidBar"]
+text = ""
+theme_overrides/custom_fonts/font_size = 16
+theme_overrides/custom_colors/font_color = Color(1.0, 0.85, 0.0, 1.0)
+size_flags_horizontal = 3
+theme_overrides/custom_constants/align = 2
+
+[Node name="BottomBar" type="HBoxContainer" parent="HUDContainer"]
+size_flags_horizontal = 3
+theme_overrides/custom_constants/margin_top = 10
+
+[Node name="RestartHint" type="Label" parent="BottomBar"]
+text = "R — Instant Restart   Esc — Pause"
+theme_overrides/custom_fonts/font_size = 14
+theme_overrides/custom_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+size_flags_horizontal = 1
+
+[Node name="FishCounter" type="HBoxContainer" parent="BottomBar"]
+alignment = 2
+size_flags_horizontal = 1
+
+[Node name="FishIcon" type="Label" parent="FishCounter"]
+text = "🐟"
+theme_overrides/custom_fonts/font_size = 20
+
+[Node name="FishLabel" type="Label" parent="FishCounter"]
+text = "0"
+theme_overrides/custom_fonts/font_size = 20
+theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)

@@ -1,0 +1,169 @@
+[gd_scene load_steps=9 format=3 uid="course_01_first_flight_v3"]
+
+[ExtResource path="res://assets/environments/lighting/sunny_alpine.tscn" type="PackedScene" id="1"]
+[ExtResource path="res://systems/timing/course_runner.gd" type="Script" id="2"]
+[ExtResource path="res://systems/timing/course_trigger.gd" type="Script" id="3"]
+[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="4"]
+[ExtResource path="res://scenes/player/penguin.tscn" type="PackedScene" id="5"]
+[ExtResource path="res://systems/camera/game_camera.gd" type="Script" id="6"]
+
+[Node name="CourseRoot" type="Node3D"]
+
+[Node name="Lighting" type="Node3D" parent="."]
+instance = ExtResource("1")
+
+[Node name="CourseRunner" type="CourseRunner" parent="."]
+script = ExtResource("2")
+course_definition_path = "res://resources/courses/course_01_first_flight.tres"
+
+[Node name="Penguin" parent="."]
+instance = ExtResource("5")
+position = Vector3(0, 6, -10)
+
+[Node name="GameCamera" type="Node3D" parent="."]
+script = ExtResource("6")
+target = NodePath("../Penguin")
+mode = 0
+position = Vector3(0, 2, 0)
+
+[Node name="SnowTerrain" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+
+[Node name="TerrainVisual" type="MeshInstance3D" parent="SnowTerrain"]
+mesh = PlaneMesh.new()
+mesh/size = Vector2(60, 60)
+rotation_degrees = Vector3(90, 0, 0)
+position = Vector3(0, -0.5, 0)
+
+[Node name="TerrainCollision" type="CollisionShape3D" parent="SnowTerrain"]
+shape = BoxShape3D.new()
+shape/size = Vector3(60, 1, 60)
+position = Vector3(0, -0.5, 0)
+
+[Node name="StartPad" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(0, 0.5, -12)
+
+[Node name="StartPadVisual" type="MeshInstance3D" parent="StartPad"]
+mesh = BoxMesh.new()
+mesh/size = Vector4(4, 0.2, 4)
+
+[Node name="StartPadCollision" type="CollisionShape3D" parent="StartPad"]
+shape = BoxShape3D.new()
+shape/size = Vector3(4, 0.2, 4)
+
+[Node name="Ramp1" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(0, 2.5, -4)
+rotation_degrees = Vector3(-35, 0, 0)
+
+[Node name="Ramp1Visual" type="MeshInstance3D" parent="Ramp1"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(8, 0.4, 10)
+
+[Node name="Ramp1Collision" type="CollisionShape3D" parent="Ramp1"]
+shape = BoxShape3D.new()
+shape/size = Vector3(8, 0.4, 10)
+
+[Node name="Ramp2" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(0, -0.5, 6)
+rotation_degrees = Vector3(-25, 0, 0)
+
+[Node name="Ramp2Visual" type="MeshInstance3D" parent="Ramp2"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(8, 0.4, 8)
+
+[Node name="Ramp2Collision" type="CollisionShape3D" parent="Ramp2"]
+shape = BoxShape3D.new()
+shape/size = Vector3(8, 0.4, 8)
+
+[Node name="FinishPad" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(0, 0.2, 14)
+
+[Node name="FinishPadVisual" type="MeshInstance3D" parent="FinishPad"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(4, 0.2, 4)
+
+[Node name="FinishPadCollision" type="CollisionShape3D" parent="FinishPad"]
+shape = BoxShape3D.new()
+shape/size = Vector3(4, 0.2, 4)
+
+[Node name="StartGate" type="StaticBody3D" parent="."]
+collision_layer = 3
+collision_mask = 0
+position = Vector3(0, 2, -11)
+
+[Node name="StartGatePillarL" type="MeshInstance3D" parent="StartGate"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(0.4, 3, 0.4)
+position = Vector3(-1.8, 1.5, 0)
+
+[Node name="StartGatePillarR" type="MeshInstance3D" parent="StartGate"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(0.4, 3, 0.4)
+position = Vector3(1.8, 1.5, 0)
+
+[Node name="StartGateBar" type="MeshInstance3D" parent="StartGate"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(4, 0.4, 0.4)
+position = Vector3(0, 3, 0)
+
+[Node name="StartTrigger" type="Area3D" parent="StartGate"]
+script = ExtResource("3")
+trigger_type = 0
+monitoring = true
+monitor_layers = 1
+
+[Node name="StartTriggerShape" type="CollisionShape3D" parent="StartTrigger"]
+shape = BoxShape3D.new()
+shape/size = Vector3(3, 3, 1)
+position = Vector3(0, 1.5, 0)
+
+[Node name="FinishGate" type="StaticBody3D" parent="."]
+collision_layer = 3
+collision_mask = 0
+position = Vector3(0, 2, 15)
+
+[Node name="FinishGatePillarL" type="MeshInstance3D" parent="FinishGate"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(0.4, 3, 0.4)
+position = Vector3(-1.8, 1.5, 0)
+
+[Node name="FinishGatePillarR" type="MeshInstance3D" parent="FinishGate"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(0.4, 3, 0.4)
+position = Vector3(1.8, 1.5, 0)
+
+[Node name="FinishGateBar" type="MeshInstance3D" parent="FinishGate"]
+mesh = BoxMesh.new()
+mesh/size = Vector3(4, 0.4, 0.4)
+position = Vector3(0, 3, 0)
+
+[Node name="FinishTrigger" type="Area3D" parent="FinishGate"]
+script = ExtResource("3")
+trigger_type = 1
+monitoring = true
+monitor_layers = 1
+
+[Node name="FinishTriggerShape" type="CollisionShape3D" parent="FinishTrigger"]
+shape = BoxShape3D.new()
+shape/size = Vector3(3, 3, 1)
+position = Vector3(0, 1.5, 0)
+
+[Node name="OutOfBounds" type="Area3D" parent="."]
+script = ExtResource("3")
+trigger_type = 3
+monitoring = true
+monitor_layers = 1
+position = Vector3(0, -12, 0)
+
+[Node name="OutOfBoundsShape" type="CollisionShape3D" parent="OutOfBounds"]
+shape = BoxShape3D.new()
+shape/size = Vector3(100, 4, 100)

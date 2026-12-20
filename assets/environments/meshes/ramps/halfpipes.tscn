@@ -1,0 +1,33 @@
+[gd_scene load_steps=7 format=3 uid="ramp_halfpipes_001"]
+
+[ExtResource path="res://assets/environments/materials/env_ice_deep.tres" type="StandardMaterial3D" id="1"]
+
+[Node name="Halfpipe" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 1
+
+[Node name="VisualL" type="MeshInstance3D" parent="."]
+mesh = BoxMesh.new()
+mesh/size = Vector3(6, 0.4, 10)
+rotation_degrees = Vector3(-30, 0, 0)
+position = Vector3(-4, 0.2, -2.5)
+material_override = ExtResource("1")
+
+[Node name="VisualR" type="MeshInstance3D" parent="."]
+mesh = BoxMesh.new()
+mesh/size = Vector3(6, 0.4, 10)
+rotation_degrees = Vector3(30, 0, 180)
+position = Vector3(4, 0.2, -2.5)
+material_override = ExtResource("1")
+
+[Node name="CollisionL" type="CollisionShape3D" parent="."]
+shape = BoxShape3D.new()
+shape/size = Vector3(6, 0.4, 10)
+rotation_degrees = Vector3(-30, 0, 0)
+position = Vector3(-4, 0.2, -2.5)
+
+[Node name="CollisionR" type="CollisionShape3D" parent="."]
+shape = BoxShape3D.new()
+shape/size = Vector3(6, 0.4, 10)
+rotation_degrees = Vector3(30, 0, 180)
+position = Vector3(4, 0.2, -2.5)
