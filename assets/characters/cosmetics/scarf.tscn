@@ -1,30 +1,38 @@
-[gd_scene load_steps=11 format=3 uid="scarf_001"]
+[gd_scene load_steps=6 format=3]
 
-[ExtResource path="res://assets/characters/materials/penguin_scarf.tres" type="StandardMaterial3D" id="1"]
+[ext_resource path="res://assets/characters/materials/penguin_scarf.tres" type="StandardMaterial3D" id="1"]
 
-[Node name="Scarf" type="Node3D"]
+[sub_resource type="SphereMesh" id="SphereMesh_1"]
+radius = 0.11
+height = 0.11
 
-[Node name="Knot" type="MeshInstance3D" parent="."]
-mesh = SphereMesh.new()
-mesh/radius = 0.11
-mesh/height = 0.11
+[sub_resource type="BoxMesh" id="BoxMesh_2"]
+size = Vector3(0.09, 0.3, 0.09)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+size = Vector3(0.09, 0.3, 0.09)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4"]
+size = Vector3(0.26, 0.11, 0.11)
+
+[node name="Scarf" type="Node3D"]
+
+[node name="Knot" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_1")
 material_override = ExtResource("1")
 position = Vector3(0, 0, -0.04)
 
-[Node name="EndL" type="MeshInstance3D" parent="."]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.09, 0.3, 0.09)
+[node name="EndL" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_2")
 material_override = ExtResource("1")
 position = Vector3(-0.095, -0.16, -0.02)
 
-[Node name="EndR" type="MeshInstance3D" parent="."]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.09, 0.3, 0.09)
+[node name="EndR" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_3")
 material_override = ExtResource("1")
 position = Vector3(0.095, -0.16, -0.02)
 
-[Node name="WrapL" type="MeshInstance3D" parent="."]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.26, 0.11, 0.11)
+[node name="WrapL" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_4")
 material_override = ExtResource("1")
 position = Vector3(0, -0.06, -0.08)

@@ -1,6 +1,9 @@
-[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_velvet_hat"]
+[gd_resource type="Resource" script_class="CosmeticItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/cosmetics/cosmetic_item.gd" id="extra_1"]
 
 [resource]
+script = ExtResource("extra_1")
 id = "velvet_hat"
 display_name = "Velvet Beret"
 description = "A soft velvet beret for artistic penguins."

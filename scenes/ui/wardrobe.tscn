@@ -1,98 +1,99 @@
-[gd_scene load_steps=5 format=3 uid="wardrobe_scene"]
+[gd_scene load_steps=5 format=3]
 
-[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
-[ExtResource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
-[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+[ext_resource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+[ext_resource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
+[ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/stylebox_panel_normal.tres" id="extra_4"]
 
-[Node name="Wardrobe" type="Control"]
+[node name="Wardrobe" type="Control"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[Node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="."]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
 color = Color(0.15, 0.20, 0.22, 0.95)
 
-[Node name="RootPanel" type="PanelContainer" parent="."]
+[node name="RootPanel" type="PanelContainer" parent="."]
 anchors_preset = 7
 size_flags_horizontal = 1
 size_flags_vertical = 1
-theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+theme_override_styles/panel = ExtResource("extra_4")
 
-[Node name="HBoxContainer" type="HBoxContainer" parent="RootPanel"]
+[node name="HBoxContainer" type="HBoxContainer" parent="RootPanel"]
 anchors_preset = 7
 size_flags_horizontal = 1
 size_flags_vertical = 1
-custom_constants/separation = 30
+theme_override_constants/separation = 30
 
-[Node name="LeftPanel" type="VBoxContainer" parent="HBoxContainer"]
+[node name="LeftPanel" type="VBoxContainer" parent="RootPanel/HBoxContainer"]
 size_flags_horizontal = 1
 size_flags_vertical = 3
-custom_constants/separation = 20
+theme_override_constants/separation = 20
 
-[Node name="WardrobeTitle" type="Label" parent="LeftPanel"]
+[node name="WardrobeTitle" type="Label" parent="RootPanel/HBoxContainer/LeftPanel"]
 text = "Wardrobe"
-theme_overrides/custom_fonts/font_size = 32
-theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+horizontal_alignment = 1
 
-[Node name="SlotTabs" type="TabContainer" parent="LeftPanel"]
+[node name="SlotTabs" type="TabContainer" parent="RootPanel/HBoxContainer/LeftPanel"]
 size_flags_horizontal = 1
 
-[Node name="SkinTab" type="Button" parent="SlotTabs"]
+[node name="SkinTab" type="Button" parent="RootPanel/HBoxContainer/LeftPanel/SlotTabs"]
 text = "Skin"
-theme_overrides/custom_fonts/font_size = 16
+theme_override_font_sizes/font_size = 16
 
-[Node name="GogglesTab" type="Button" parent="SlotTabs"]
+[node name="GogglesTab" type="Button" parent="RootPanel/HBoxContainer/LeftPanel/SlotTabs"]
 text = "Goggles"
-theme_overrides/custom_fonts/font_size = 16
+theme_override_font_sizes/font_size = 16
 
-[Node name="ScarfTab" type="Button" parent="SlotTabs"]
+[node name="ScarfTab" type="Button" parent="RootPanel/HBoxContainer/LeftPanel/SlotTabs"]
 text = "Scarf"
-theme_overrides/custom_fonts/font_size = 16
+theme_override_font_sizes/font_size = 16
 
-[Node name="HatTab" type="Button" parent="SlotTabs"]
+[node name="HatTab" type="Button" parent="RootPanel/HBoxContainer/LeftPanel/SlotTabs"]
 text = "Hat"
-theme_overrides/custom_fonts/font_size = 16
+theme_override_font_sizes/font_size = 16
 
-[Node name="CosmeticList" type="ItemList" parent="LeftPanel"]
+[node name="CosmeticList" type="ItemList" parent="RootPanel/HBoxContainer/LeftPanel"]
 size_flags_horizontal = 1
 size_flags_vertical = 3
-theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+theme_override_styles/panel = ExtResource("extra_4")
 
-[Node name="RightPanel" type="VBoxContainer" parent="HBoxContainer"]
+[node name="RightPanel" type="VBoxContainer" parent="RootPanel/HBoxContainer"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
-custom_constants/separation = 20
+theme_override_constants/separation = 20
 
-[Node name="PreviewTitle" type="Label" parent="RightPanel"]
+[node name="PreviewTitle" type="Label" parent="RootPanel/HBoxContainer/RightPanel"]
 text = "Preview"
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+horizontal_alignment = 1
 
-[Node name="PreviewContainer" type="PanelContainer" parent="RightPanel"]
+[node name="PreviewContainer" type="PanelContainer" parent="RootPanel/HBoxContainer/RightPanel"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+theme_override_styles/panel = ExtResource("extra_4")
 
-[Node name="EquipBtn" type="Button" parent="RightPanel"]
+[node name="EquipBtn" type="Button" parent="RootPanel/HBoxContainer/RightPanel"]
 text = "Equip"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(200, 50)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(200, 50)
 size_flags_horizontal = 1
 disabled = true
 
-[Node name="FishLabel" type="Label" parent="RightPanel"]
+[node name="FishLabel" type="Label" parent="RootPanel/HBoxContainer/RightPanel"]
 text = "Fish: 0"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+horizontal_alignment = 1
 
-[Node name="BtnBack" type="Button" parent="RightPanel"]
+[node name="BtnBack" type="Button" parent="RootPanel/HBoxContainer/RightPanel"]
 text = "Back to Main Menu"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(200, 50)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(200, 50)
 size_flags_horizontal = 1

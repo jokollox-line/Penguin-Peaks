@@ -1,6 +1,9 @@
-[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_goggle_gold"]
+[gd_resource type="Resource" script_class="CosmeticItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/cosmetics/cosmetic_item.gd" id="extra_1"]
 
 [resource]
+script = ExtResource("extra_1")
 id = "goggle_gold"
 display_name = "Gold Goggles"
 description = "Polished gold aviator goggles."

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="runner_scene"]
+[gd_scene load_steps=2 format=3]
 
-[ExtResource path="res://tests/movement_validation.gd" type="Script" id="1"]
+[ext_resource path="res://tests/movement_validation.gd" type="Script" id="1"]
 
-[Node name="TestRunner" type="Node"]
+[node name="TestRunner" type="Node"]
 script = ExtResource("1")

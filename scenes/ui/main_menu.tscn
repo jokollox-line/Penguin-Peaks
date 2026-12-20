@@ -1,89 +1,90 @@
-[gd_scene load_steps=5 format=3 uid="main_menu_scene"]
+[gd_scene load_steps=5 format=3]
 
-[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
-[ExtResource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
-[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+[ext_resource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+[ext_resource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
+[ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/stylebox_panel_normal.tres" id="extra_4"]
 
-[Node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[Node name="CanvasLayer" type="CanvasLayer" parent="."]
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
 
-[Node name="RootPanel" type="PanelContainer" parent="CanvasLayer"]
+[node name="RootPanel" type="PanelContainer" parent="CanvasLayer"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+theme_override_styles/panel = ExtResource("extra_4")
 
-[Node name="VBoxContainer" type="VBoxContainer" parent="RootPanel"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/RootPanel"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 1
-custom_constants/separation = 30
-theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+theme_override_constants/separation = 30
+theme_override_styles/panel = ExtResource("extra_4")
 
-[Node name="TitleLabel" type="Label" parent="VBoxContainer"]
+[node name="TitleLabel" type="Label" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "PENGUIN PEAKS"
-theme_overrides/custom_fonts/font_size = 48
-theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+horizontal_alignment = 1
 size_flags_horizontal = 1
-theme_overrides/custom_constants/min_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 60)
 
-[Node name="TaglineLabel" type="Label" parent="VBoxContainer"]
+[node name="TaglineLabel" type="Label" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "Flightless. Not Fearless."
-theme_overrides/custom_fonts/font_size = 18
-theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+horizontal_alignment = 1
 size_flags_horizontal = 1
 
-[Node name="MenuButtons" type="VBoxContainer" parent="VBoxContainer"]
+[node name="MenuButtons" type="VBoxContainer" parent="CanvasLayer/RootPanel/VBoxContainer"]
 alignment = 1
-custom_constants/separation = 16
+theme_override_constants/separation = 16
 size_flags_horizontal = 1
 
-[Node name="BtnStart" type="Button" parent="MenuButtons"]
+[node name="BtnStart" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MenuButtons"]
 text = "Start Run"
 size_flags_horizontal = 1
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(240, 50)
 
-[Node name="BtnWardrobe" type="Button" parent="MenuButtons"]
+[node name="BtnWardrobe" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MenuButtons"]
 text = "Wardrobe"
 size_flags_horizontal = 1
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(240, 50)
 
-[Node name="BtnCrates" type="Button" parent="MenuButtons"]
+[node name="BtnCrates" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MenuButtons"]
 text = "Ice Crates"
 size_flags_horizontal = 1
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(240, 50)
 
-[Node name="BtnLeaderboards" type="Button" parent="MenuButtons"]
+[node name="BtnLeaderboards" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MenuButtons"]
 text = "Leaderboards"
 size_flags_horizontal = 1
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(240, 50)
 
-[Node name="BtnSettings" type="Button" parent="MenuButtons"]
+[node name="BtnSettings" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MenuButtons"]
 text = "Settings"
 size_flags_horizontal = 1
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(240, 50)
 
-[Node name="BtnQuit" type="Button" parent="MenuButtons"]
+[node name="BtnQuit" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MenuButtons"]
 text = "Quit"
 size_flags_horizontal = 1
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 24
+custom_minimum_size = Vector2(240, 50)
 
-[Node name="FooterLabel" type="Label" parent="VBoxContainer"]
+[node name="FooterLabel" type="Label" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "Penguin Peaks — Retro Alpine Arcade"
-theme_overrides/custom_fonts/font_size = 14
-theme_overrides/custom_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+horizontal_alignment = 1
 size_flags_horizontal = 1

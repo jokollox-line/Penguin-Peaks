@@ -24,6 +24,8 @@ signal wall_hit(normal: Vector3)
 func _ready() -> void:
 	if config == null:
 		config = load("res://resources/physics/surf_physics_config.tres")
+	floor_snap_length = config.ground_snap_distance
+	safe_margin = config.collision_safety_margin
 	if aim_node == null:
 		aim_node = get_node_or_null("CameraPivot")
 

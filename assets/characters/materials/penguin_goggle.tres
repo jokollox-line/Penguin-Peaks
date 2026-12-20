@@ -1,8 +1,7 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="mat_penguin_goggle_001"]
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
 
 [resource]
-name = "Penguin Goggle"
+resource_name = "Penguin Goggle"
 albedo_color = Color(0.15, 0.15, 0.2, 1.0)
 metallic = 0.8
 roughness = 0.25
-specular_shininess = 128.0

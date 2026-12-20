@@ -1,6 +1,9 @@
-[gd_resource type="CrateDefinition" load_steps=2 format=3 uid="crate_summit"]
+[gd_resource type="Resource" script_class="CrateDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/crates/crate_definition.gd" id="extra_1"]
 
 [resource]
+script = ExtResource("extra_1")
 crate_id = "summit_crate"
 display_name = "Summit Crate"
 description = "The rarest crate, containing legendary cosmetics. Earned only through mastery."

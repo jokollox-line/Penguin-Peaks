@@ -1,8 +1,8 @@
-[gd_resource type="Environment" load_steps=1 format=3 uid="env_stormy_pass_001"]
+[gd_resource type="Environment" load_steps=1 format=3]
 
 [resource]
-background = 0
-background_color = Color(1.0, 0.88, 0.7)
+background_mode = 1
+background_color = Color(1.0, 0.88, 0.7, 1.0)
 ambient_light_source = 1
 ambient_light_energy = 0.35
 ambient_light_sky_contribution = 0.5

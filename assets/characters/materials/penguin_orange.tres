@@ -1,8 +1,7 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="mat_penguin_orange_001"]
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
 
 [resource]
-name = "Penguin Orange"
+resource_name = "Penguin Orange"
 albedo_color = Color(1.0, 0.55, 0.05, 1.0)
 metallic = 0.0
 roughness = 0.8
-specular_shininess = 24.0

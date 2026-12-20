@@ -1,18 +1,21 @@
-[gd_resource type="SurfPhysicsConfig" load_steps=2 format=3 uid="surf_physics_config_default"]
+[gd_resource type="Resource" script_class="SurfPhysicsConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/physics/surf_physics_config.gd" id="extra_1"]
 
 [resource]
-gravity = 980.0
+script = ExtResource("extra_1")
+gravity = 9.8
 ground_acceleration = 10.0
 ground_friction = 0.45
-max_ground_speed = 1300.0
+max_ground_speed = 13.0
 surf_friction = 0.02
 surf_angle_threshold = 0.85
 air_acceleration = 11.0
-max_air_speed = 2200.0
-air_accel_limit = 60.0
-jump_velocity = 400.0
-ground_snap_distance = 10.0
-stop_speed = 4.0
+max_air_speed = 22.0
+air_accel_limit = 6.0
+jump_velocity = 4.0
+ground_snap_distance = 0.15
+stop_speed = 0.04
 max_substeps = 1
 collision_safety_margin = 0.04
 apply_friction_on_surf = false

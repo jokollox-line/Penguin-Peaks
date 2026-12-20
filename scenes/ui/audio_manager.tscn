@@ -1,14 +1,14 @@
-[gd_scene load_steps=5 format=3 uid="audio_manager_scene"]
+[gd_scene load_steps=2 format=3]
 
-[ExtResource path="res://systems/ui/audio_manager.gd" type="Script" id="1"]
+[ext_resource path="res://systems/ui/audio_manager.gd" type="Script" id="1"]
 
-[Node name="AudioManager" type="Node"]
+[node name="AudioManager" type="Node"]
 script = ExtResource("1")
 
-[Node name="MusicPlayer" type="AudioStreamPlayer2D" parent="."]
+[node name="MusicPlayer" type="AudioStreamPlayer2D" parent="."]
 
-[Node name="SFXPlayer" type="AudioStreamPlayer2D" parent="."]
+[node name="SFXPlayer" type="AudioStreamPlayer2D" parent="."]
 
-[Node name="AmbiencePlayer" type="AudioStreamPlayer2D" parent="."]
+[node name="AmbiencePlayer" type="AudioStreamPlayer2D" parent="."]
 
-[Node name="UIPlayer" type="AudioStreamPlayer2D" parent="."]
+[node name="UIPlayer" type="AudioStreamPlayer2D" parent="."]

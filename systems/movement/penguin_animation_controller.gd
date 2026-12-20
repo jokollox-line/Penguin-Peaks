@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 			target = ANIM_FALLING
 		elif Input.is_action_pressed("flap"):
 			target = ANIM_AIR_FLAP
-		elif h_speed > 200.0:
+		elif h_speed > 2.0:
 			target = ANIM_AIR_STRAFE
 		else:
 			target = ANIM_AIR_FLAP
@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 			else:
 				target = ANIM_BELLY_SLIDE
 		elif state == SurfMovementController.MovementState.GROUND:
-			if h_speed > 50.0:
+			if h_speed > 0.5:
 				target = ANIM_RUN
 			else:
 				target = ANIM_WADDLE
@@ -204,7 +204,7 @@ func _process(delta: float) -> void:
 		ANIM_FALLING: _apply_falling(delta)
 
 	# Scarf wave when moving fast
-	if h_speed > 300.0 and scarf_node != null:
+	if h_speed > 3.0 and scarf_node != null:
 		scarf_wave_timer += delta
 		var wave: float = sin(scarf_wave_timer * 12.0)
 		scarf_node.rotation_degrees = Vector3(wave * 15.0, 0.0, wave * 8.0)
@@ -398,11 +398,11 @@ func _resume_state_animation() -> void:
 
 	var target: String = ""
 	if not is_on_floor:
-		target = ANIM_AIR_FLAP if h_speed > 200.0 else ANIM_FALLING
+		target = ANIM_AIR_FLAP if h_speed > 2.0 else ANIM_FALLING
 	else:
 		if state == SurfMovementController.MovementState.SURF:
 			target = ANIM_BELLY_SLIDE
 		elif state == SurfMovementController.MovementState.GROUND:
-			target = ANIM_RUN if h_speed > 50.0 else ANIM_WADDLE
+			target = ANIM_RUN if h_speed > 0.5 else ANIM_WADDLE
 	if target != "":
 		_play(target)

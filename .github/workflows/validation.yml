@@ -2,28 +2,27 @@ name: Validate Penguin Peaks project
 
 on:
   push:
-    branches: [ main ]
+    branches: [main, 'fix/**']
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   validate:
     runs-on: windows-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install Godot 4.8 stable
+        shell: pwsh
         run: |
           Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip" -OutFile godot.zip
           Expand-Archive godot.zip -DestinationPath godot
-          Move-Item -Path godot\Godot_v4.8-stable_win64.exe -Destination godot.exe
-
-      - name: Import and validate project
-        run: ./godot.exe --path . --import
-
-      - name: Headless project load check
-        run: ./godot.exe --path . --headless --quit-after-import
-
-      - name: Lint GDScript (syntax check via headless)
-        run: ./godot.exe --path . --headless --quit-after-import
+      - name: Import, load and instantiate resources, run tests and playtest smoke
+        shell: pwsh
+        run: |
+          $engine = Get-ChildItem godot -Filter '*_console.exe' -Recurse | Select-Object -First 1
+          if (-not $engine) { $engine = Get-ChildItem godot -Filter '*.exe' -Recurse | Select-Object -First 1 }
+          if (-not $engine) { throw 'Godot executable not found' }
+          python tests/validate_project.py $engine.FullName

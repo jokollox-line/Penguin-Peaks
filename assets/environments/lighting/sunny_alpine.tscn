@@ -1,14 +1,14 @@
-[gd_scene load_steps=1 format=3 uid="lighting_sunny_001"]
+[gd_scene load_steps=2 format=3]
 
-[Node name="LightingPreset" type="Node3D"]
+[ext_resource path="res://assets/environments/lighting/env_sunny_alpine.tres" type="Environment" id="1"]
 
-[Node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="LightingPreset" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("1")
 
-[Node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(45, -30, 0)
-light/energy = 1.1
-light/color = Color(1.0, 0.97, 0.9)
-light/negative_energy = 0.0
-
-[ExtResource path="res://assets/environments/lighting/env_sunny_alpine.tres" type="Environment" id="1"]
+light_energy = 1.1
+light_color = Color(1.0, 0.97, 0.9, 1.0)
+light_negative = false

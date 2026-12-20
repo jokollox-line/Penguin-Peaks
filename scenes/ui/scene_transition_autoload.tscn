@@ -1,8 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="scene_transition_autoload"]
+[gd_scene load_steps=2 format=3]
 
+[ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="1"]
 
-[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="1"]
-
-
-[Node name="SceneTransition" type="Node"]
+[node name="SceneTransition" type="Node"]
 script = ExtResource("1")

@@ -1,11 +1,10 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="mat_env_ice_001"]
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
 
 [resource]
-name = "Env Ice"
+resource_name = "Env Ice"
 albedo_color = Color(0.78, 0.92, 1.0, 0.85)
 metallic = 0.1
 roughness = 0.25
-specular_shininess = 128.0
 transparency = 3
 alpha_scissor_threshold = 0.5
-cull_disabled = true
+cull_mode = 2

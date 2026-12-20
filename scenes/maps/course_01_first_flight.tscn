@@ -1,169 +1,204 @@
-[gd_scene load_steps=9 format=3 uid="course_01_first_flight_v3"]
+[gd_scene load_steps=26 format=3]
 
-[ExtResource path="res://assets/environments/lighting/sunny_alpine.tscn" type="PackedScene" id="1"]
-[ExtResource path="res://systems/timing/course_runner.gd" type="Script" id="2"]
-[ExtResource path="res://systems/timing/course_trigger.gd" type="Script" id="3"]
-[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="4"]
-[ExtResource path="res://scenes/player/penguin.tscn" type="PackedScene" id="5"]
-[ExtResource path="res://systems/camera/game_camera.gd" type="Script" id="6"]
+[ext_resource path="res://assets/environments/lighting/sunny_alpine.tscn" type="PackedScene" id="1"]
+[ext_resource path="res://systems/timing/course_runner.gd" type="Script" id="2"]
+[ext_resource path="res://systems/timing/course_trigger.gd" type="Script" id="3"]
+[ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="4"]
+[ext_resource path="res://scenes/player/penguin.tscn" type="PackedScene" id="5"]
+[ext_resource path="res://systems/camera/game_camera.gd" type="Script" id="6"]
 
-[Node name="CourseRoot" type="Node3D"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_1"]
+size = Vector2(60, 60)
 
-[Node name="Lighting" type="Node3D" parent="."]
-instance = ExtResource("1")
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(60, 1, 60)
 
-[Node name="CourseRunner" type="CourseRunner" parent="."]
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+size = Vector3(4, 0.2, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(4, 0.2, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5"]
+size = Vector3(8, 0.4, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6"]
+size = Vector3(8, 0.4, 10)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+size = Vector3(8, 0.4, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(8, 0.4, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9"]
+size = Vector3(4, 0.2, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_10"]
+size = Vector3(4, 0.2, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_11"]
+size = Vector3(0.4, 3, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_12"]
+size = Vector3(0.4, 3, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+size = Vector3(4, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_14"]
+size = Vector3(3, 3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+size = Vector3(0.4, 3, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_16"]
+size = Vector3(0.4, 3, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_17"]
+size = Vector3(4, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_18"]
+size = Vector3(3, 3, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_19"]
+size = Vector3(100, 4, 100)
+
+[node name="CourseRoot" type="Node3D"]
+
+[node name="Lighting" parent="." instance = ExtResource("1")]
+
+[node name="CourseRunner" type="Node" parent="."]
 script = ExtResource("2")
 course_definition_path = "res://resources/courses/course_01_first_flight.tres"
 
-[Node name="Penguin" parent="."]
-instance = ExtResource("5")
+[node name="Penguin" parent="." instance = ExtResource("5")]
 position = Vector3(0, 6, -10)
 
-[Node name="GameCamera" type="Node3D" parent="."]
+[node name="GameCamera" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("6")
 target = NodePath("../Penguin")
 mode = 0
 position = Vector3(0, 2, 0)
 
-[Node name="SnowTerrain" type="StaticBody3D" parent="."]
+[node name="SnowTerrain" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
 
-[Node name="TerrainVisual" type="MeshInstance3D" parent="SnowTerrain"]
-mesh = PlaneMesh.new()
-mesh/size = Vector2(60, 60)
-rotation_degrees = Vector3(90, 0, 0)
+[node name="TerrainVisual" type="MeshInstance3D" parent="SnowTerrain"]
+mesh = SubResource("PlaneMesh_1")
 position = Vector3(0, -0.5, 0)
 
-[Node name="TerrainCollision" type="CollisionShape3D" parent="SnowTerrain"]
-shape = BoxShape3D.new()
-shape/size = Vector3(60, 1, 60)
+[node name="TerrainCollision" type="CollisionShape3D" parent="SnowTerrain"]
+shape = SubResource("BoxShape3D_2")
 position = Vector3(0, -0.5, 0)
 
-[Node name="StartPad" type="StaticBody3D" parent="."]
+[node name="StartPad" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
 position = Vector3(0, 0.5, -12)
 
-[Node name="StartPadVisual" type="MeshInstance3D" parent="StartPad"]
-mesh = BoxMesh.new()
-mesh/size = Vector4(4, 0.2, 4)
+[node name="StartPadVisual" type="MeshInstance3D" parent="StartPad"]
+mesh = SubResource("BoxMesh_3")
 
-[Node name="StartPadCollision" type="CollisionShape3D" parent="StartPad"]
-shape = BoxShape3D.new()
-shape/size = Vector3(4, 0.2, 4)
+[node name="StartPadCollision" type="CollisionShape3D" parent="StartPad"]
+shape = SubResource("BoxShape3D_4")
 
-[Node name="Ramp1" type="StaticBody3D" parent="."]
+[node name="Ramp1" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
 position = Vector3(0, 2.5, -4)
 rotation_degrees = Vector3(-35, 0, 0)
 
-[Node name="Ramp1Visual" type="MeshInstance3D" parent="Ramp1"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(8, 0.4, 10)
+[node name="Ramp1Visual" type="MeshInstance3D" parent="Ramp1"]
+mesh = SubResource("BoxMesh_5")
 
-[Node name="Ramp1Collision" type="CollisionShape3D" parent="Ramp1"]
-shape = BoxShape3D.new()
-shape/size = Vector3(8, 0.4, 10)
+[node name="Ramp1Collision" type="CollisionShape3D" parent="Ramp1"]
+shape = SubResource("BoxShape3D_6")
 
-[Node name="Ramp2" type="StaticBody3D" parent="."]
+[node name="Ramp2" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
 position = Vector3(0, -0.5, 6)
 rotation_degrees = Vector3(-25, 0, 0)
 
-[Node name="Ramp2Visual" type="MeshInstance3D" parent="Ramp2"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(8, 0.4, 8)
+[node name="Ramp2Visual" type="MeshInstance3D" parent="Ramp2"]
+mesh = SubResource("BoxMesh_7")
 
-[Node name="Ramp2Collision" type="CollisionShape3D" parent="Ramp2"]
-shape = BoxShape3D.new()
-shape/size = Vector3(8, 0.4, 8)
+[node name="Ramp2Collision" type="CollisionShape3D" parent="Ramp2"]
+shape = SubResource("BoxShape3D_8")
 
-[Node name="FinishPad" type="StaticBody3D" parent="."]
+[node name="FinishPad" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
 position = Vector3(0, 0.2, 14)
 
-[Node name="FinishPadVisual" type="MeshInstance3D" parent="FinishPad"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(4, 0.2, 4)
+[node name="FinishPadVisual" type="MeshInstance3D" parent="FinishPad"]
+mesh = SubResource("BoxMesh_9")
 
-[Node name="FinishPadCollision" type="CollisionShape3D" parent="FinishPad"]
-shape = BoxShape3D.new()
-shape/size = Vector3(4, 0.2, 4)
+[node name="FinishPadCollision" type="CollisionShape3D" parent="FinishPad"]
+shape = SubResource("BoxShape3D_10")
 
-[Node name="StartGate" type="StaticBody3D" parent="."]
+[node name="StartGate" type="StaticBody3D" parent="."]
 collision_layer = 3
 collision_mask = 0
 position = Vector3(0, 2, -11)
 
-[Node name="StartGatePillarL" type="MeshInstance3D" parent="StartGate"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.4, 3, 0.4)
+[node name="StartGatePillarL" type="MeshInstance3D" parent="StartGate"]
+mesh = SubResource("BoxMesh_11")
 position = Vector3(-1.8, 1.5, 0)
 
-[Node name="StartGatePillarR" type="MeshInstance3D" parent="StartGate"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.4, 3, 0.4)
+[node name="StartGatePillarR" type="MeshInstance3D" parent="StartGate"]
+mesh = SubResource("BoxMesh_12")
 position = Vector3(1.8, 1.5, 0)
 
-[Node name="StartGateBar" type="MeshInstance3D" parent="StartGate"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(4, 0.4, 0.4)
+[node name="StartGateBar" type="MeshInstance3D" parent="StartGate"]
+mesh = SubResource("BoxMesh_13")
 position = Vector3(0, 3, 0)
 
-[Node name="StartTrigger" type="Area3D" parent="StartGate"]
+[node name="StartTrigger" type="Area3D" parent="StartGate"]
 script = ExtResource("3")
 trigger_type = 0
 monitoring = true
-monitor_layers = 1
+collision_mask = 1
 
-[Node name="StartTriggerShape" type="CollisionShape3D" parent="StartTrigger"]
-shape = BoxShape3D.new()
-shape/size = Vector3(3, 3, 1)
+[node name="StartTriggerShape" type="CollisionShape3D" parent="StartGate/StartTrigger"]
+shape = SubResource("BoxShape3D_14")
 position = Vector3(0, 1.5, 0)
 
-[Node name="FinishGate" type="StaticBody3D" parent="."]
+[node name="FinishGate" type="StaticBody3D" parent="."]
 collision_layer = 3
 collision_mask = 0
 position = Vector3(0, 2, 15)
 
-[Node name="FinishGatePillarL" type="MeshInstance3D" parent="FinishGate"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.4, 3, 0.4)
+[node name="FinishGatePillarL" type="MeshInstance3D" parent="FinishGate"]
+mesh = SubResource("BoxMesh_15")
 position = Vector3(-1.8, 1.5, 0)
 
-[Node name="FinishGatePillarR" type="MeshInstance3D" parent="FinishGate"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(0.4, 3, 0.4)
+[node name="FinishGatePillarR" type="MeshInstance3D" parent="FinishGate"]
+mesh = SubResource("BoxMesh_16")
 position = Vector3(1.8, 1.5, 0)
 
-[Node name="FinishGateBar" type="MeshInstance3D" parent="FinishGate"]
-mesh = BoxMesh.new()
-mesh/size = Vector3(4, 0.4, 0.4)
+[node name="FinishGateBar" type="MeshInstance3D" parent="FinishGate"]
+mesh = SubResource("BoxMesh_17")
 position = Vector3(0, 3, 0)
 
-[Node name="FinishTrigger" type="Area3D" parent="FinishGate"]
+[node name="FinishTrigger" type="Area3D" parent="FinishGate"]
 script = ExtResource("3")
 trigger_type = 1
 monitoring = true
-monitor_layers = 1
+collision_mask = 1
 
-[Node name="FinishTriggerShape" type="CollisionShape3D" parent="FinishTrigger"]
-shape = BoxShape3D.new()
-shape/size = Vector3(3, 3, 1)
+[node name="FinishTriggerShape" type="CollisionShape3D" parent="FinishGate/FinishTrigger"]
+shape = SubResource("BoxShape3D_18")
 position = Vector3(0, 1.5, 0)
 
-[Node name="OutOfBounds" type="Area3D" parent="."]
+[node name="OutOfBounds" type="Area3D" parent="."]
 script = ExtResource("3")
 trigger_type = 3
 monitoring = true
-monitor_layers = 1
+collision_mask = 1
 position = Vector3(0, -12, 0)
 
-[Node name="OutOfBoundsShape" type="CollisionShape3D" parent="OutOfBounds"]
-shape = BoxShape3D.new()
-shape/size = Vector3(100, 4, 100)
+[node name="OutOfBoundsShape" type="CollisionShape3D" parent="OutOfBounds"]
+shape = SubResource("BoxShape3D_19")

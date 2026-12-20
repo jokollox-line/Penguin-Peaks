@@ -18,7 +18,7 @@ enum CameraMode { THIRD_PERSON, FIRST_PERSON, SURF_CAM }
 @export var collision_margin: float = 0.25
 
 var camera: Camera3D
-var current_pitch: float = -18.0
+var current_pitch: float = deg_to_rad(-18.0)
 var current_yaw: float = 0.0
 var current_distance: float = 7.0
 var aim_forward: Vector3 = Vector3(0, 0, -1)
@@ -31,16 +31,19 @@ func _ready() -> void:
 		add_child(cam)
 		camera = cam
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	current_pitch = pitch
-	current_yaw = yaw
+	current_pitch = deg_to_rad(pitch)
+	current_yaw = deg_to_rad(yaw)
 	current_distance = distance
 
 func _input(event: InputEvent) -> void:
-	if mode == CameraMode.FIRST_PERSON:
+	if event.is_action_pressed("ui_cancel"):
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		current_yaw -= event.relative.x * mouse_sensitivity
-		current_pitch = clamp(current_pitch - event.relative.y * mouse_sensitivity, -85.0, 85.0)
+		current_pitch = clamp(current_pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-85.0), deg_to_rad(85.0))
 		_aim_vectors()
 
 func _process(delta: float) -> void:
@@ -84,7 +87,7 @@ func _direction_from_angles(yaw: float, pitch: float) -> Vector3:
 	return Vector3(cp * cy, -sp, cp * cx)
 
 func _apply_rotation() -> void:
-		var basis: Basis = Basis(Vector3.UP, current_yaw) * Basis(Vector3(1, 0, 0), current_pitch)
+	var basis: Basis = Basis(Vector3.UP, current_yaw) * Basis(Vector3(1, 0, 0), current_pitch)
 	global_basis = basis
 
 func _aim_vectors() -> void:
@@ -103,12 +106,13 @@ func _cast_collision(target_pos: Vector3, ideal: Vector3, dir: Vector3) -> Vecto
 	var query = PhysicsRayQueryParameters3D.create(target_pos, ideal)
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
-	query.collide_with_kinematic = true
+	if target is CollisionObject3D:
+		query.exclude = [target.get_rid()]
 	var result: Dictionary = space_state.intersect_ray(query)
 	if result.has("position"):
 		var hit_point: Vector3 = result.position
 		var to_hit: Vector3 = hit_point - target_pos
 		var hit_dist: float = to_hit.length()
 		var clamped: float = clamp(hit_dist - collision_margin, min_distance, current_distance)
-		return target_pos + dir * clamped + Vector3.UP * height
+		return target_pos.lerp(ideal, clamped / maxf(target_pos.distance_to(ideal), 0.01))
 	return ideal

@@ -1,11 +1,20 @@
-[gd_scene load_steps=5 format=3 uid="decoration_crystals_001"]
+[gd_scene load_steps=5 format=3]
 
-[ExtResource path="res://assets/environments/materials/env_crystal.tres" type="StandardMaterial3D" id="1"]
+[ext_resource path="res://assets/environments/materials/env_crystal.tres" type="StandardMaterial3D" id="1"]
 
-[Node name="IceCrystals" type="Node3D"]
+[sub_resource type="CylinderMesh" id="ConeMesh_1"]
+top_radius = 0.0
 
-[Node name="Crystal1" type="MeshInstance3D" parent="."]
-mesh = ConeMesh.new()
+[sub_resource type="CylinderMesh" id="ConeMesh_2"]
+top_radius = 0.0
+
+[sub_resource type="CylinderMesh" id="ConeMesh_3"]
+top_radius = 0.0
+
+[node name="IceCrystals" type="Node3D"]
+
+[node name="Crystal1" type="MeshInstance3D" parent="."]
+mesh = SubResource("ConeMesh_1")
 cone/height = 1.2
 cone/radius = 0.4
 cone/sides = 4
@@ -13,8 +22,8 @@ rotation_degrees = Vector3(90, 0, 0)
 position = Vector3(0, 0.6, 0)
 material_override = ExtResource("1")
 
-[Node name="Crystal2" type="MeshInstance3D" parent="."]
-mesh = ConeMesh.new()
+[node name="Crystal2" type="MeshInstance3D" parent="."]
+mesh = SubResource("ConeMesh_2")
 cone/height = 1.6
 cone/radius = 0.5
 cone/sides = 4
@@ -22,8 +31,8 @@ rotation_degrees = Vector3(90, 15, 0)
 position = Vector3(0.5, 0.8, -0.3)
 material_override = ExtResource("1")
 
-[Node name="Crystal3" type="MeshInstance3D" parent="."]
-mesh = ConeMesh.new()
+[node name="Crystal3" type="MeshInstance3D" parent="."]
+mesh = SubResource("ConeMesh_3")
 cone/height = 1.0
 cone/radius = 0.35
 cone/sides = 4

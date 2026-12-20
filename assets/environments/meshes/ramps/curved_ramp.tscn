@@ -1,33 +1,41 @@
-[gd_scene load_steps=5 format=3 uid="ramp_curved_001"]
+[gd_scene load_steps=6 format=3]
 
-[ExtResource path="res://assets/environments/materials/env_ice.tres" type="StandardMaterial3D" id="1"]
+[ext_resource path="res://assets/environments/materials/env_ice.tres" type="StandardMaterial3D" id="1"]
 
-[Node name="CurvedRamp" type="StaticBody3D"]
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+size = Vector3(6, 0.4, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2"]
+size = Vector3(6, 0.4, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+size = Vector3(6, 0.4, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(6, 0.4, 12)
+
+[node name="CurvedRamp" type="StaticBody3D"]
 collision_layer = 2
 collision_mask = 1
 
-[Node name="SegmentA" type="MeshInstance3D" parent="."]
-mesh = BoxMesh.new()
-mesh/size = Vector3(6, 0.4, 4)
+[node name="SegmentA" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_1")
 rotation_degrees = Vector3(-10, 0, 0)
 position = Vector3(0, 0.4, -1)
 material_override = ExtResource("1")
 
-[Node name="SegmentB" type="MeshInstance3D" parent="."]
-mesh = BoxMesh.new()
-mesh/size = Vector3(6, 0.4, 4)
+[node name="SegmentB" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_2")
 rotation_degrees = Vector3(-22, 0, 0)
 position = Vector3(0, 1.0, 1)
 material_override = ExtResource("1")
 
-[Node name="SegmentC" type="MeshInstance3D" parent="."]
-mesh = BoxMesh.new()
-mesh/size = Vector3(6, 0.4, 4)
+[node name="SegmentC" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_3")
 rotation_degrees = Vector3(-34, 0, 0)
 position = Vector3(0, 1.7, 3)
 material_override = ExtResource("1")
 
-[Node name="Collision" type="CollisionShape3D" parent="."]
-shape = BoxShape3D.new()
-shape/size = Vector3(6, 0.4, 12)
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_4")
 position = Vector3(0, 0.9, 1)

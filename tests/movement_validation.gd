@@ -20,10 +20,12 @@ func _ready() -> void:
 	_test_momentum_preservation_surf()
 	_test_restart_reset()
 
+	ctrl.free()
 	if failures == 0:
 		print("MOVEMENT VALIDATION: ALL TESTS PASSED")
 	else:
 		print("MOVEMENT VALIDATION: %d FAILURES" % [failures])
+	get_tree().quit(failures)
 
 func _test_scenes_load() -> void:
 	var scenes: Array = [

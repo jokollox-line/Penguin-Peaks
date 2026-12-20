@@ -1,37 +1,38 @@
-[gd_scene load_steps=10 format=3 uid="penguin_scene_v3"]
+[gd_scene load_steps=5 format=3]
 
-[ExtResource path="res://systems/movement/surf_movement_controller.gd" type="Script" id="1"]
-[ExtResource path="res://systems/movement/penguin_animation_controller.gd" type="Script" id="2"]
-[ExtResource path="res://assets/characters/rookie/rookie_visuals.tscn" type="PackedScene" id="3"]
+[ext_resource path="res://systems/movement/surf_movement_controller.gd" type="Script" id="1"]
+[ext_resource path="res://systems/movement/penguin_animation_controller.gd" type="Script" id="2"]
+[ext_resource path="res://assets/characters/rookie/rookie_visuals.tscn" type="PackedScene" id="3"]
 
-[Node name="Penguin" type="CharacterBody3D"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.3
+height = 0.9
+
+[node name="Penguin" type="CharacterBody3D"]
 script = ExtResource("1")
 collision_layer = 1
 collision_mask = 2
 position = Vector3(0, 2, 0)
 
-[Node name="CollisionShape" type="CollisionShape3D" parent="."]
-shape = CapsuleShape3D.new()
-shape/radius = 0.3
-shape/height = 0.9
+[node name="CollisionShape" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_1")
 
-[Node name="Visuals" type="Node3D" parent="."]
+[node name="Visuals" type="Node3D" parent="."]
 position = Vector3(0, -0.05, 0)
 
-[Node name="VisualsInstance" parent="Visuals"]
-instance = ExtResource("3")
+[node name="VisualsInstance" parent="Visuals" instance = ExtResource("3")]
 
-[Node name="AnimationController" type="Node" parent="."]
+[node name="AnimationController" type="Node" parent="." node_paths=PackedStringArray("visuals_node", "movement_controller", "goggles_node", "scarf_node", "flipper_l", "flipper_r", "eye_l", "eye_r", "eye_l_white", "eye_r_white", "head_node", "body_node")]
 script = ExtResource("2")
-visuals_node = NodePath("Visuals/VisualsInstance")
+visuals_node = NodePath("../Visuals/VisualsInstance")
 movement_controller = NodePath("..")
-goggles_node = NodePath("Visuals/VisualsInstance/BodyRoot/GoggleAttach")
-scarf_node = NodePath("Visuals/VisualsInstance/BodyRoot/ScarfAttach")
-flipper_l = NodePath("Visuals/VisualsInstance/BodyRoot/FlipperL")
-flipper_r = NodePath("Visuals/VisualsInstance/BodyRoot/FlipperR")
-eye_l = NodePath("Visuals/VisualsInstance/BodyRoot/EyeL")
-eye_r = NodePath("Visuals/VisualsInstance/BodyRoot/EyeR")
-eye_l_white = NodePath("Visuals/VisualsInstance/BodyRoot/EyeLWhite")
-eye_r_white = NodePath("Visuals/VisualsInstance/BodyRoot/EyeRWhite")
-head_node = NodePath("Visuals/VisualsInstance/BodyRoot/Head")
-body_node = NodePath("Visuals/VisualsInstance/BodyRoot/Body")
+goggles_node = NodePath("../Visuals/VisualsInstance/BodyRoot/GoggleAttach")
+scarf_node = NodePath("../Visuals/VisualsInstance/BodyRoot/ScarfAttach")
+flipper_l = NodePath("../Visuals/VisualsInstance/BodyRoot/FlipperL")
+flipper_r = NodePath("../Visuals/VisualsInstance/BodyRoot/FlipperR")
+eye_l = NodePath("../Visuals/VisualsInstance/BodyRoot/EyeL")
+eye_r = NodePath("../Visuals/VisualsInstance/BodyRoot/EyeR")
+eye_l_white = NodePath("../Visuals/VisualsInstance/BodyRoot/EyeLWhite")
+eye_r_white = NodePath("../Visuals/VisualsInstance/BodyRoot/EyeRWhite")
+head_node = NodePath("../Visuals/VisualsInstance/BodyRoot/Head")
+body_node = NodePath("../Visuals/VisualsInstance/BodyRoot/Body")

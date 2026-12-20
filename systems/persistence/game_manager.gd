@@ -13,6 +13,7 @@ var processed_events: Array = []
 
 const SAVE_VERSION: int = 2
 const SAVE_PATH: String = "user://penguin_peaks_save.json"
+var save_path: String = SAVE_PATH
 
 signal state_changed(new_state: int)
 signal fish_changed(new_amount: int)
@@ -30,10 +31,12 @@ func _ready() -> void:
 	_load_save()
 
 func _load_save() -> void:
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file: FileAccess = FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
 		return
-	var json_result: Variant = JSON.parse_string(file.get_as_utf8_string())
+	var parser := JSON.new()
+	var parse_error := parser.parse(file.get_as_text())
+	var json_result: Variant = parser.data if parse_error == OK else null
 	file.close()
 	if json_result == null or typeof(json_result) != TYPE_DICTIONARY:
 		save_corrupted.emit("save file is not a dictionary")
@@ -94,7 +97,7 @@ func _save() -> void:
 		"processed_events": processed_events
 	}
 	var json_string: String = JSON.stringify(data)
-	var temp_file: FileAccess = FileAccess.open("user://penguin_peaks_save.tmp", FileAccess.WRITE)
+	var temp_file: FileAccess = FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if temp_file == null:
 		push_error("GameManager: could not open temp save file")
 		return
@@ -104,9 +107,9 @@ func _save() -> void:
 	if dir == null:
 		push_error("GameManager: could not access user:// directory")
 		return
-	if dir.file_exists(SAVE_PATH):
-		dir.remove(SAVE_PATH)
-	dir.rename("user://penguin_peaks_save.tmp", SAVE_PATH)
+	if dir.file_exists(save_path):
+		dir.remove(save_path)
+	dir.rename(save_path + ".tmp", save_path)
 
 func award_fish(amount: int, source: String = "") -> void:
 	if amount < 0:
@@ -171,18 +174,19 @@ func _medal_for_time(course: String, difficulty: String, time: float) -> String:
 	return "None"
 
 func _get_course_par_times(course: String, difficulty: String) -> Variant:
-	var path: String = "res://resources/courses/%s.tres" % [course]
-	var def: Resource = load(path)
-	if def == null:
-		return null
-	if not def.has("par_" + difficulty):
-		return null
-	var par: Dictionary = {}
-	par["bronze"] = def.get("par_bronze")
-	par["silver"] = def.get("par_silver")
-	par["gold"] = def.get("par_gold")
-	par["platinum"] = def.get("par_platinum")
-	return par
+	for path in ResourceLoader.list_directory("res://resources/courses"):
+		if not path.ends_with(".tres"):
+			continue
+		var definition := load("res://resources/courses/" + path) as CourseDefinition
+		if definition == null or definition.course_id != course or definition.difficulty != difficulty:
+			continue
+		return {
+			"bronze": definition.par_bronze,
+			"silver": definition.par_silver,
+			"gold": definition.par_gold,
+			"platinum": definition.par_platinum
+		}
+	return null
 
 func get_best_time(course: String, difficulty: String) -> float:
 	var key: String = course + "|" + difficulty

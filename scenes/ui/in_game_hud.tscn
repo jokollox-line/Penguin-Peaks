@@ -1,10 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="in_game_hud_scene"]
+[gd_scene load_steps=2 format=3]
 
-[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+[ext_resource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
 
-[Node name="InGameHUD" type="CanvasLayer"]
+[node name="InGameHUD" type="CanvasLayer"]
 
-[Node name="HUDContainer" type="MarginContainer" parent="."]
+[node name="HUDContainer" type="MarginContainer" parent="."]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -13,80 +13,80 @@ theme_overrides/custom_constants/margin_top = 20
 theme_overrides/custom_constants/margin_right = 20
 theme_overrides/custom_constants/margin_bottom = 20
 
-[Node name="TopBar" type="HBoxContainer" parent="HUDContainer"]
+[node name="TopBar" type="HBoxContainer" parent="HUDContainer"]
 size_flags_horizontal = 3
 
-[Node name="CourseNameLabel" type="Label" parent="TopBar"]
+[node name="CourseNameLabel" type="Label" parent="HUDContainer/TopBar"]
 text = "First Flight"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
 size_flags_horizontal = 1
 
-[Node name="DifficultyLabel" type="Label" parent="TopBar"]
+[node name="DifficultyLabel" type="Label" parent="HUDContainer/TopBar"]
 text = "Easy"
-theme_overrides/custom_fonts/font_size = 18
-theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
 size_flags_horizontal = 1
 
-[Node name="TimerContainer" type="HBoxContainer" parent="TopBar"]
+[node name="TimerContainer" type="HBoxContainer" parent="HUDContainer/TopBar"]
 alignment = 2
 size_flags_horizontal = 3
 
-[Node name="TimerLabel" type="Label" parent="TimerContainer"]
+[node name="TimerLabel" type="Label" parent="HUDContainer/TopBar/TimerContainer"]
 text = "0:00.00"
-theme_overrides/custom_fonts/font_size = 48
-theme_overrides/custom_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
 
-[Node name="SpeedContainer" type="HBoxContainer" parent="TopBar"]
+[node name="SpeedContainer" type="HBoxContainer" parent="HUDContainer/TopBar"]
 alignment = 2
 size_flags_horizontal = 1
 
-[Node name="SpeedIcon" type="Label" parent="SpeedContainer"]
+[node name="SpeedIcon" type="Label" parent="HUDContainer/TopBar/SpeedContainer"]
 text = "⚡"
-theme_overrides/custom_fonts/font_size = 24
+theme_override_font_sizes/font_size = 24
 
-[Node name="SpeedLabel" type="Label" parent="SpeedContainer"]
+[node name="SpeedLabel" type="Label" parent="HUDContainer/TopBar/SpeedContainer"]
 text = "0 km/h"
-theme_overrides/custom_fonts/font_size = 24
-theme_overrides/custom_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
 
-[Node name="MidBar" type="HBoxContainer" parent="HUDContainer"]
+[node name="MidBar" type="HBoxContainer" parent="HUDContainer"]
 size_flags_horizontal = 3
 size_flags_vertical = 1
 
-[Node name="PersonalBestLabel" type="Label" parent="MidBar"]
+[node name="PersonalBestLabel" type="Label" parent="HUDContainer/MidBar"]
 text = "PB: —"
-theme_overrides/custom_fonts/font_size = 16
-theme_overrides/custom_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
 size_flags_horizontal = 1
-theme_overrides/custom_constants/align = 0
+horizontal_alignment = 0
 
-[Node name="MedalIndicator" type="Label" parent="MidBar"]
+[node name="MedalIndicator" type="Label" parent="HUDContainer/MidBar"]
 text = ""
-theme_overrides/custom_fonts/font_size = 16
-theme_overrides/custom_colors/font_color = Color(1.0, 0.85, 0.0, 1.0)
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1.0, 0.85, 0.0, 1.0)
 size_flags_horizontal = 3
-theme_overrides/custom_constants/align = 2
+horizontal_alignment = 2
 
-[Node name="BottomBar" type="HBoxContainer" parent="HUDContainer"]
+[node name="BottomBar" type="HBoxContainer" parent="HUDContainer"]
 size_flags_horizontal = 3
 theme_overrides/custom_constants/margin_top = 10
 
-[Node name="RestartHint" type="Label" parent="BottomBar"]
+[node name="RestartHint" type="Label" parent="HUDContainer/BottomBar"]
 text = "R — Instant Restart   Esc — Pause"
-theme_overrides/custom_fonts/font_size = 14
-theme_overrides/custom_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
 size_flags_horizontal = 1
 
-[Node name="FishCounter" type="HBoxContainer" parent="BottomBar"]
+[node name="FishCounter" type="HBoxContainer" parent="HUDContainer/BottomBar"]
 alignment = 2
 size_flags_horizontal = 1
 
-[Node name="FishIcon" type="Label" parent="FishCounter"]
+[node name="FishIcon" type="Label" parent="HUDContainer/BottomBar/FishCounter"]
 text = "🐟"
-theme_overrides/custom_fonts/font_size = 20
+theme_override_font_sizes/font_size = 20
 
-[Node name="FishLabel" type="Label" parent="FishCounter"]
+[node name="FishLabel" type="Label" parent="HUDContainer/BottomBar/FishCounter"]
 text = "0"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1.0, 0.72, 0.5, 1.0)

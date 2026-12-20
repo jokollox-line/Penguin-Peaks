@@ -1,6 +1,9 @@
-[gd_resource type="CourseDefinition" load_steps=2 format=3 uid="course_03_against_gravity"]
+[gd_resource type="Resource" script_class="CourseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/courses/course_definition.gd" id="extra_1"]
 
 [resource]
+script = ExtResource("extra_1")
 course_id = "course_03"
 version = 1
 name = "Against Gravity"

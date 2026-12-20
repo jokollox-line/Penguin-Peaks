@@ -1,16 +1,20 @@
 class_name ProgressionTest extends Node
 
 var failures: int = 0
+const TEST_SAVE: String = "user://penguin_peaks_test_save.json"
 var gm: GameManager
 var opener: CrateOpener
 var snow_crate: CrateDefinition
 
 func _ready() -> void:
+	DirAccess.remove_absolute(TEST_SAVE)
 	gm = GameManager.new()
+	gm.save_path = TEST_SAVE
 	add_child(gm)
 
 	opener = CrateOpener.new()
 	add_child(opener)
+	opener.game_manager = gm
 
 	snow_crate = load("res://resources/crates/snow_crate.tres")
 
@@ -54,7 +58,8 @@ func _ready() -> void:
 		print("PROGRESSION TESTS: ALL TESTS PASSED")
 	else:
 		print("PROGRESSION TESTS: %d FAILURES" % [failures])
-	get_tree().quit()
+	DirAccess.remove_absolute(TEST_SAVE)
+	get_tree().quit(failures)
 
 func _check(name: String, condition: bool) -> void:
 	if condition:
@@ -175,12 +180,16 @@ func _test_crate_opener_duplicate_protection() -> void:
 		"sunglasses": {"owned": true, "quantity": 1},
 		"neck_scarf": {"owned": true, "quantity": 1}
 	}
+	for rarity in ["Common", "Uncommon", "Rare", "Epic", "Legendary"]:
+		for item in snow_crate.get_cosmetics_for_rarity(rarity):
+			gm.cosmetic_inventory[item] = {"owned": true, "quantity": 1}
+	var fish_before := gm.get_fish()
 	var result: Dictionary = opener.open_crate("snow_crate", snow_crate)
 	_check("crate opened result has keys", result.has("duplicate"))
 	if result.has("duplicate"):
 		_check("duplicate detected", result["duplicate"] == true)
 		_check("fallback fish awarded", result.get("fallback_fish", 0) > 0)
-	var fish_increased: bool = gm.get_fish() > 0
+	var fish_increased: bool = gm.get_fish() > fish_before
 	_check("fish increased from duplicate fallback", fish_increased)
 
 # --- Save / load ---
@@ -192,12 +201,14 @@ func _test_save_load_roundtrip() -> void:
 	gm.unlock_mountain("flipper_forest")
 	gm.unlock_achievement("test_achievement")
 	gm.record_best_time("course_01", "Easy", 25.0)
+	var expected_best := gm.get_best_time("course_01", "Easy")
 	gm.acquire_crate("glacier_crate", 2)
 	gm.mark_event_processed("test_event_123")
 
 	gm.save_game()
 
 	var gm2: GameManager = GameManager.new()
+	gm2.save_path = TEST_SAVE
 	add_child(gm2)
 	gm2._load_save()
 
@@ -206,19 +217,20 @@ func _test_save_load_roundtrip() -> void:
 	_check("equipped loaded", gm2.get_equipped("skin") == "ice_skin")
 	_check("mountain loaded", gm2.is_mountain_unlocked("flipper_forest"))
 	_check("achievement loaded", gm2.is_achievement_unlocked("test_achievement"))
-	_check("best time loaded", _approx(gm2.get_best_time("course_01", "Easy"), 25.0))
+	_check("best time loaded", _approx(gm2.get_best_time("course_01", "Easy"), expected_best))
 	_check("crate loaded", gm2.get_crate_quantity("glacier_crate") == 2)
 	_check("event processed loaded", gm2.is_event_processed("test_event_123"))
 
 # --- Corrupted save ---
 
 func _test_corrupted_save_handling() -> void:
-	var file := FileAccess.open("user://penguin_peaks_save.json", FileAccess.WRITE)
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
 	if file != null:
 		file.store_string("this is not valid json {{{")
 		file.close()
 
 	var gm3: GameManager = GameManager.new()
+	gm3.save_path = TEST_SAVE
 	add_child(gm3)
 	_check("corrupted save uses defaults", gm3.get_fish() == 0)
 
@@ -231,4 +243,4 @@ func _test_processed_events_duplicate_protection() -> void:
 	gm.mark_event_processed("new_event")
 	_check("event marked processed", gm.is_event_processed("new_event"))
 	gm.mark_event_processed("new_event")
-	_check("duplicate mark doesn't duplicate entry", true)
+	_check("duplicate mark doesn't duplicate entry", gm.processed_events.count("new_event") == 1)

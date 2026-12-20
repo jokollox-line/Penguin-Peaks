@@ -17,6 +17,9 @@ const COURSE_02: String = "res://scenes/maps/course_02_cold_rush.tscn"
 const COURSE_03: String = "res://scenes/maps/course_03_against_gravity.tscn"
 
 func _ready() -> void:
+	_boot.call_deferred()
+
+func _boot() -> void:
 	_ensure_managers()
 
 	print("Penguin Peaks — main scene loaded")
@@ -61,6 +64,8 @@ func _on_state_changed(new_state: int) -> void:
 	print("State changed: %d" % [new_state])
 
 func _input(event: InputEvent) -> void:
+	if scene_transition == null:
+		return
 	if event.is_action_pressed("restart"):
 		scene_transition.reload_current_scene()
 		return

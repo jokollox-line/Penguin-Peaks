@@ -1,13 +1,13 @@
-[gd_scene load_steps=1 format=3 uid="minimal_test"]
+[gd_scene load_steps=1 format=3]
 
-[Node name="TestRoot" type="Node2D"]
+[node name="TestRoot" type="Node2D"]
 
-[Node name="ColorRect" type="ColorRect" parent="."]
+[node name="ColorRect" type="ColorRect" parent="."]
 color = Color(0.2, 0.6, 1.0, 1.0)
 size = Vector2(1280, 720)
 
-[Node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="."]
 text = "Penguin Peaks - Test"
 position = Vector2(500, 300)
 theme_overrides/fonts/font_size = 48
-theme_overrides/custom_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)

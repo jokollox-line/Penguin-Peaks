@@ -1,6 +1,9 @@
-[gd_resource type="CosmeticItem" load_steps=2 format=3 uid="cos_flat_cap"]
+[gd_resource type="Resource" script_class="CosmeticItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/cosmetics/cosmetic_item.gd" id="extra_1"]
 
 [resource]
+script = ExtResource("extra_1")
 id = "flat_cap"
 display_name = "Flat Cap"
 description = "A vintage flat cap for the stylish penguin."

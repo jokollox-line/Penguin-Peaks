@@ -1,14 +1,14 @@
-[gd_scene load_steps=1 format=3 uid="lighting_forest_001"]
+[gd_scene load_steps=2 format=3]
 
-[Node name="LightingPreset" type="Node3D"]
+[ext_resource path="res://assets/environments/lighting/env_frozen_forest.tres" type="Environment" id="1"]
 
-[Node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="LightingPreset" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("1")
 
-[Node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(55, 20, 0)
-light/energy = 0.7
-light/color = Color(0.8, 0.9, 1.0)
+light_energy = 0.7
+light_color = Color(0.8, 0.9, 1.0, 1.0)
 light/negative_energy = 0.15
-
-[ExtResource path="res://assets/environments/lighting/env_frozen_forest.tres" type="Environment" id="1"]

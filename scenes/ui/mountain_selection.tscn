@@ -1,85 +1,86 @@
-[gd_scene load_steps=5 format=3 uid="mountain_selection_scene"]
+[gd_scene load_steps=5 format=3]
 
-[ExtResource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
-[ExtResource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
-[ExtResource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+[ext_resource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
+[ext_resource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
+[ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/stylebox_panel_normal.tres" id="extra_4"]
 
-[Node name="MountainSelection" type="Control"]
+[node name="MountainSelection" type="Control"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[Node name="CanvasLayer" type="CanvasLayer" parent="."]
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
 
-[Node name="RootPanel" type="PanelContainer" parent="CanvasLayer"]
+[node name="RootPanel" type="PanelContainer" parent="CanvasLayer"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_overrides/styles/panel = ExtResource("res://resources/ui/stylebox_panel_normal.tres")
+theme_override_styles/panel = ExtResource("extra_4")
 
-[Node name="VBoxContainer" type="VBoxContainer" parent="RootPanel"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/RootPanel"]
 anchors_preset = 15
 size_flags_horizontal = 3
 size_flags_vertical = 3
 alignment = 1
-custom_constants/separation = 24
+theme_override_constants/separation = 24
 
-[Node name="TitleLabel" type="Label" parent="VBoxContainer"]
+[node name="TitleLabel" type="Label" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "Choose Mountain"
-theme_overrides/custom_fonts/font_size = 36
-theme_overrides/custom_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
+horizontal_alignment = 1
 
-[Node name="MountainGrid" type="GridContainer" parent="VBoxContainer"]
+[node name="MountainGrid" type="GridContainer" parent="CanvasLayer/RootPanel/VBoxContainer"]
 columns = 2
 custom_constants/h_separation = 24
 custom_constants/v_separation = 24
 size_flags_horizontal = 3
 
-[Node name="BtnRookieRidge" type="Button" parent="MountainGrid"]
+[node name="BtnRookieRidge" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MountainGrid"]
 text = "Rookie Ridge — Easy"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(300, 80)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
 disabled = false
 
-[Node name="BtnFlipperForest" type="Button" parent="MountainGrid"]
+[node name="BtnFlipperForest" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MountainGrid"]
 text = "Flipper Forest — Normal"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(300, 80)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
 disabled = true
 
-[Node name="BtnGlacierValley" type="Button" parent="MountainGrid"]
+[node name="BtnGlacierValley" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MountainGrid"]
 text = "Glacier Valley — Hard"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(300, 80)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
 disabled = true
 
-[Node name="BtnAvalancheAlley" type="Button" parent="MountainGrid"]
+[node name="BtnAvalancheAlley" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MountainGrid"]
 text = "Avalanche Alley — Expert"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(300, 80)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
 disabled = true
 
-[Node name="BtnCloudbreaker" type="Button" parent="MountainGrid"]
+[node name="BtnCloudbreaker" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MountainGrid"]
 text = "Cloudbreaker — Extreme"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(300, 80)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
 disabled = true
 
-[Node name="BtnAbsoluteZero" type="Button" parent="MountainGrid"]
+[node name="BtnAbsoluteZero" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/MountainGrid"]
 text = "Absolute Zero — Insane"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(300, 80)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
 disabled = true
 
-[Node name="BtnBack" type="Button" parent="VBoxContainer"]
+[node name="BtnBack" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "Back to Main Menu"
-theme_overrides/custom_fonts/font_size = 20
-theme_overrides/custom_minimum_size = Vector2(240, 50)
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(240, 50)
 size_flags_horizontal = 1
 
-[Node name="UnlockLabel" type="Label" parent="VBoxContainer"]
+[node name="UnlockLabel" type="Label" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "Complete preceding courses to unlock new mountains."
-theme_overrides/custom_fonts/font_size = 14
-theme_overrides/custom_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
-theme_overrides/custom_constants/align = 1
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+horizontal_alignment = 1

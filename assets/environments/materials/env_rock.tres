@@ -1,8 +1,7 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3 uid="mat_env_rock_001"]
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
 
 [resource]
-name = "Env Rock"
+resource_name = "Env Rock"
 albedo_color = Color(0.81, 0.86, 0.88, 1.0)
 metallic = 0.0
 roughness = 0.9
-specular_shininess = 32.0

@@ -8,17 +8,18 @@ var frame_count: int = 0
 var fps: float = 0.0
 
 func _ready() -> void:
+	_build_lab_geometry()
+	_add_lighting()
 	penguin = _spawn_penguin()
 	camera_rig = _spawn_camera()
 	debug_label = _create_debug_overlay()
-	_build_lab_geometry()
 
 func _spawn_penguin() -> SurfMovementController:
 	var scene: PackedScene = load("res://scenes/player/penguin.tscn")
 	var instance: Node = scene.instantiate()
 	add_child(instance)
 	var controller: SurfMovementController = instance as SurfMovementController
-	controller.global_position = Vector3(0, 6, 0)
+	controller.global_position = Vector3(0, 9.5, 15)
 	controller.reset_movement()
 	return controller
 
@@ -27,7 +28,8 @@ func _spawn_camera() -> GameCamera:
 	add_child(cam)
 	cam.target = penguin
 	cam.mode = GameCamera.CameraMode.THIRD_PERSON
-	cam.global_position = Vector3(0, 2, 0)
+	cam.global_position = penguin.global_position + Vector3(0, 4, 7)
+	penguin.aim_node = cam
 	return cam
 
 func _create_debug_overlay() -> Label:
@@ -41,98 +43,73 @@ func _create_debug_overlay() -> Label:
 	label.offset_left = 12.0
 	label.offset_top = 12.0
 	label.add_theme_color_override("font_color", Color(0.1, 1, 0.1))
-	label.add_theme_constant_override("font_size", 13)
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	label.add_theme_constant_override("shadow_offset_x", 2)
+	label.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(label)
 	return label
 
-func _add_static_box(name: String, position: Vector3, rotation_deg: Vector3, size: Vector3) -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = name
-	body.global_position = position
-	body.global_rotation_degrees = rotation_deg
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
+func _add_static_box(node_name: String, position: Vector3, rotation_deg: Vector3, size: Vector3, color: Color = Color(0.82, 0.92, 0.99)) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = position
+	body.rotation_degrees = rotation_deg
+	body.collision_layer = 2
+	body.collision_mask = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	body.add_child(shape)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.5
+	visual.material_override = material
+	body.add_child(visual)
 	add_child(body)
 
-func _add_ramp(name: String, position: Vector3, angle_deg: float, length: float, width: float, thickness: float) -> void:
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = name
-	body.global_position = position
-	body.global_rotation_degrees = Vector3(angle_deg, 0.0, 0.0)
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(width, thickness, length)
-	shape.shape = box
-	body.add_child(shape)
-	add_child(body)
+func _add_lighting() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.45, 0.72, 0.91)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.82, 0.9, 1)
+	environment.ambient_light_energy = 0.75
+	world.environment = environment
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -30, 0)
+	sun.light_energy = 1.4
+	sun.shadow_enabled = true
+	add_child(sun)
 
 func _build_lab_geometry() -> void:
-	# 1. Flat ground
-	_add_static_box("FlatGround", Vector3(0, -0.5, 0), Vector3(0, 0, 0), Vector3(60, 1, 60))
-
-	# Approach platform
-	_add_static_box("Approach", Vector3(0, 0.5, -8), Vector3(0, 0, 0), Vector3(8, 1, 6))
-
-	# 2. Straight angled surf ramp (35 deg)
-	_add_ramp("StraightRamp", Vector3(0, 0.6, -2), 35.0, 12, 6, 0.4)
-
-	# 3. Opposing surf ramps (face each other)
-	_add_ramp("OpposingRampA", Vector3(-9, 0.6, 2), 35.0, 10, 5, 0.4)
-	_add_ramp("OpposingRampB", Vector3(9, 0.6, 2), -35.0, 10, 5, 0.4)
-
-	# 4. Ramp-to-ramp transfers (gap between)
-	_add_ramp("TransferRampA", Vector3(-4, 0.6, 6), 30.0, 8, 5, 0.4)
-	_add_ramp("TransferRampB", Vector3(4, 0.6, 10), 30.0, 8, 5, 0.4)
-
-	# 5. Curved ramps (series of boxes approximating a curve)
-	var curve_count: int = 6
-	for i in range(curve_count):
-		var t: float = i / (curve_count - 1)
-		var angle: float = lerp(0.0, 50.0, t)
-		var z: float = -12 + t * 10
-		var y: float = 0.5 + t * 2.5
-		_add_ramp("CurveRamp_%d" % [i], Vector3(0, y, z), angle, 2.5, 4, 0.4)
-
-	# 6. Narrow landing platforms
-	_add_static_box("NarrowPlatform", Vector3(12, 2.5, 0), Vector3(0, 0, 0), Vector3(1.2, 0.4, 1.2))
-	_add_static_box("NarrowPlatform2", Vector3(14, 3.2, 2), Vector3(0, 0, 0), Vector3(1.2, 0.4, 1.2))
-
-	# 7. Vertical drop area
-	_add_static_box("DropPlatform", Vector3(-12, 4, -4), Vector3(0, 0, 0), Vector3(4, 0.4, 4))
-	_add_static_box("DropFloor", Vector3(-12, -6, -4), Vector3(0, 0, 0), Vector3(8, 1, 8))
-
-	# 8. High-speed collision wall
-	_add_static_box("SpeedWall", Vector3(0, 3, 18), Vector3(0, 0, 0), Vector3(20, 6, 1))
-
-	# 9. Adjacent ramp seams (two ramps meeting at an edge)
-	_add_ramp("SeamRampA", Vector3(-6, 0.6, -6), 30.0, 8, 5, 0.4)
-	_add_ramp("SeamRampB", Vector3(-2, 0.6, -6), -30.0, 8, 5, 0.4)
-
-	# 10. Miniature surf course (sequence)
-	_add_ramp("CourseRamp1", Vector3(20, 0.6, -4), 25.0, 10, 5, 0.4)
-	_add_ramp("CourseRamp2", Vector3(26, 2.5, 0), 25.0, 10, 5, 0.4)
-	_add_ramp("CourseRamp3", Vector3(32, 4.5, 4), 20.0, 8, 5, 0.4)
-
-	# Finish gate marker
-	var finish: StaticBody3D = StaticBody3D.new()
-	finish.name = "FinishGate"
-	finish.global_position = Vector3(36, 1, 8)
-	var fshape: CollisionShape3D = CollisionShape3D.new()
-	var fbox: BoxShape3D = BoxShape3D.new()
-	fbox.size = Vector3(2, 2, 0.4)
-	fshape.shape = fbox
-	finish.add_child(fshape)
-	add_child(finish)
+	var ice := Color(0.23, 0.68, 0.88)
+	_add_static_box("Snowfield", Vector3(0, -0.5, 0), Vector3.ZERO, Vector3(80, 1, 120))
+	_add_static_box("StartDeck", Vector3(0, 8, 15), Vector3.ZERO, Vector3(10, 0.6, 8), Color(0.15, 0.35, 0.52))
+	# Descend toward negative Z, then transfer to banked ice surfaces.
+	_add_static_box("LaunchRamp", Vector3(0, 4.1, 2), Vector3(-24, 0, 0), Vector3(10, 0.4, 20), ice)
+	_add_static_box("BankLeft", Vector3(-7, 2.7, -16), Vector3(0, 0, -38), Vector3(8, 0.4, 20), ice)
+	_add_static_box("BankRight", Vector3(7, 2.7, -16), Vector3(0, 0, 38), Vector3(8, 0.4, 20), ice)
+	_add_static_box("Transfer", Vector3(0, 1.8, -31), Vector3(-18, 0, 0), Vector3(8, 0.4, 10), ice)
+	_add_static_box("Landing", Vector3(0, 0.4, -43), Vector3.ZERO, Vector3(12, 0.8, 10), Color(0.15, 0.35, 0.52))
+	for x in [-5.0, 5.0]:
+		_add_static_box("FinishPost", Vector3(x, 2.5, -46), Vector3.ZERO, Vector3(0.5, 5, 0.5), Color(0.95, 0.44, 0.16))
+	_add_static_box("FinishBanner", Vector3(0, 5, -46), Vector3.ZERO, Vector3(10.5, 0.5, 0.5), Color(0.95, 0.44, 0.16))
 
 func _process(delta: float) -> void:
 	_frame_update_fps(delta)
 	_update_debug_label()
 
-	if Input.is_action_just_pressed("restart"):
+	if Input.is_action_just_pressed("restart") or penguin.global_position.y < -15.0:
 		get_tree().reload_current_scene()
+		return
 
 	if Input.is_action_just_pressed("pause"):
 		var mode: int = camera_rig.mode
@@ -167,12 +144,12 @@ func _update_debug_label() -> void:
 	else:
 		state_name = "AIR"
 	var normal: Vector3 = penguin.floor_normal
-	var physics_fps: float = ProjectSettings.get_setting("physics/common/physics_fps")
+	var physics_fps: float = Engine.physics_ticks_per_second
 	var text: String = ""
 	text += "Penguin Peaks — Physics Laboratory\n"
 	text += "================================\n"
 	text += "Velocity:    (%.2f, %.2f, %.2f)\n" % [vel.x, vel.y, vel.z]
-	text += "Speed:       %.2f  (H: %.2f)\n" % [speed, h_speed]
+	text += "Speed (m/s): %.2f  (H: %.2f)\n" % [speed, h_speed]
 	text += "State:       %s\n" % [state_name]
 	text += "Surface N:   (%.2f, %.2f, %.2f)\n" % [normal.x, normal.y, normal.z]
 	text += "Collisions:  %d\n" % [penguin.collision_count]
@@ -180,5 +157,5 @@ func _update_debug_label() -> void:
 	text += "FPS:         %.1f\n" % [Engine.get_frames_per_second()]
 	text += "\n"
 	text += "WASD = move   Space = jump   R = restart\n"
-	text += "P = toggle camera mode   Mouse = look\n"
+	text += "P = camera mode   Mouse = look   Esc = release cursor\n"
 	debug_label.text = text

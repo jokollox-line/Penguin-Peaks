@@ -1,7 +1,13 @@
-[gd_resource type="StyleBoxFlat" load_steps=1 format=3 uid="stylebox_progress_filled"]
+[gd_resource type="StyleBoxFlat" load_steps=1 format=3]
 
 [resource]
 bg_color = Color(0.0, 0.67, 0.76, 1.0)
-border_width = Vector2(1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
 border_color = Color(0.0, 0.85, 0.95, 1.0)
-corner_radius = Vector2(3, 3)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3

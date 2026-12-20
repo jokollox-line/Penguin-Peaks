@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="physics_lab_root_v3"]
+[gd_scene load_steps=2 format=3]
 
-[ExtResource path="res://systems/maps/physics_lab.gd" type="Script" id="1"]
+[ext_resource path="res://systems/maps/physics_lab.gd" type="Script" id="1"]
 
-[Node name="PhysicsLab" type="Node3D"]
+[node name="PhysicsLab" type="Node3D"]
 script = ExtResource("1")
