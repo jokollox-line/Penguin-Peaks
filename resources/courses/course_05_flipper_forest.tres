@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CourseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/courses/course_definition.gd" id="extra_1"]
+
+[resource]
+script = ExtResource("extra_1")
+course_id = "course_05"
+version = 1
+name = "Flipper Forest"
+mountain = "Flipper Forest"
+difficulty = "Normal"
+description = "Weave through dense pine trees on narrow slalom platforms. Precision matters more than raw speed here."
+scene_path = "res://scenes/maps/course_05_flipper_forest.tscn"
+environment_preset = "res://assets/environments/lighting/sunny_alpine.tscn"
+start_position = Vector3(0, 16, -10)
+start_rotation = Vector3(0, 0, 0)
+par_bronze = 100.0
+par_silver = 70.0
+par_gold = 45.0
+par_platinum = 30.0
+target_completion_min = 45.0
+target_completion_max = 100.0
+out_of_bounds_y = -20.0
+requires_interrupted_run = true
+air_speed_multiplier = 1.0
+air_accel_multiplier = 0.9
+practice_checkpoints = []

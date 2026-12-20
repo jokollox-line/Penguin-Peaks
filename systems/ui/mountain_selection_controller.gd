@@ -31,7 +31,7 @@ func _ready() -> void:
 func _on_mountain_selected(mountain_id: String) -> void:
 	if audio_manager != null:
 		audio_manager.play_ui("menu_select")
-	ui_manager.show_course_selection()
+	ui_manager.show_course_selection(mountain_id)
 
 func _update_mountain_unlocks() -> void:
 	if ui_manager == null:

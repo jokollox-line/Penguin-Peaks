@@ -8,6 +8,7 @@ gravity = 9.8
 ground_acceleration = 10.0
 ground_friction = 0.45
 max_ground_speed = 13.0
+flat_angle_threshold = 0.90
 surf_friction = 0.02
 surf_angle_threshold = 0.85
 air_acceleration = 11.0

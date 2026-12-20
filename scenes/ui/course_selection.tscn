@@ -54,6 +54,23 @@ theme_override_font_sizes/font_size = 20
 custom_minimum_size = Vector2(300, 80)
 disabled = true
 
+[node name="BtnCourse04" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
+text = "Mountain Pass — Medium"
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
+
+[node name="BtnCourse05" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
+text = "Flipper Forest — Normal"
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
+disabled = true
+
+[node name="BtnCourse06" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
+text = "Glacier Valley — Hard"
+theme_override_font_sizes/font_size = 20
+custom_minimum_size = Vector2(300, 80)
+disabled = true
+
 [node name="BtnBack" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer"]
 text = "Back to Mountains"
 theme_override_font_sizes/font_size = 20

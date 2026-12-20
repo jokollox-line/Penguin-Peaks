@@ -157,7 +157,15 @@ func record_best_time(course: String, difficulty: String, time: float) -> bool:
 		course_completions[course]["medals"][difficulty] = medal
 		medal_earned.emit(course, difficulty, medal)
 	_save()
+	_unlock_mountain_for_course(course)
 	return true
+
+func _unlock_mountain_for_course(course_id: String) -> void:
+	match course_id:
+		"course_01":
+			unlock_mountain("flipper_forest")
+		"course_05":
+			unlock_mountain("glacier_valley")
 
 func _medal_for_time(course: String, difficulty: String, time: float) -> String:
 	var par: Variant = _get_course_par_times(course, difficulty)
@@ -364,6 +372,14 @@ func validate_integrity() -> Array:
 	if fish < 0:
 		issues.append("fish is negative: %d" % [fish])
 		fish = 0
+
+	# Ensure all known mountains have unlock entries (old saves may be missing new mountains)
+	var known_mountains: Array = ["rookie_ridge", "flipper_forest", "glacier_valley", "absolute_zero", "avalanche_alley", "cloudbreaker"]
+	for mtn in known_mountains:
+		if not mountain_unlocks.has(mtn):
+			mountain_unlocks[mtn] = false
+			issues.append("mountain %s missing from unlocks, defaulting to locked" % [mtn])
+
 	if issues.size() > 0:
 		_save()
 	return issues

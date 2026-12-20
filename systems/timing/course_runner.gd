@@ -37,6 +37,7 @@ func start_run(course_definition: CourseDefinition) -> void:
 	checkpoints_reached = []
 	state_changed.emit(RunState.ACTIVE)
 	run_started.emit(current_course_id)
+	_apply_course_tuning(course_definition)
 
 func finish_run() -> void:
 	if run_state != RunState.ACTIVE:
@@ -61,6 +62,7 @@ func reset_run() -> void:
 	run_valid = true
 	checkpoints_reached = []
 	state_changed.emit(RunState.IDLE)
+	_reset_course_tuning()
 
 func register_checkpoint(checkpoint_id: String) -> void:
 	if run_state != RunState.ACTIVE:
@@ -74,3 +76,13 @@ func invalidate_run() -> void:
 
 func get_run_time() -> float:
 	return run_time
+
+func _apply_course_tuning(def: CourseDefinition) -> void:
+	var penguin: Node = get_node_or_null("../Penguin")
+	if penguin is SurfMovementController:
+		penguin.apply_course_air_tuning(def.air_speed_multiplier, def.air_accel_multiplier)
+
+func _reset_course_tuning() -> void:
+	var penguin: Node = get_node_or_null("../Penguin")
+	if penguin is SurfMovementController:
+		penguin.reset_air_tuning()

@@ -1,10 +1,11 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource path="res://assets/environments/lighting/cosmic_aurora.tscn" type="PackedScene" id="1"]
 [ext_resource path="res://systems/timing/course_runner.gd" type="Script" id="2"]
 [ext_resource path="res://systems/timing/course_trigger.gd" type="Script" id="3"]
 [ext_resource path="res://scenes/player/penguin.tscn" type="PackedScene" id="4"]
 [ext_resource path="res://systems/camera/game_camera.gd" type="Script" id="5"]
+[ext_resource path="res://assets/environments/meshes/terrain/mountain_formation.tscn" type="PackedScene" id="6"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_1"]
 size = Vector2(100, 100)
@@ -192,3 +193,14 @@ position = Vector3(0, -20, 0)
 
 [node name="OutOfBoundsShape" type="CollisionShape3D" parent="OutOfBounds"]
 shape = SubResource("BoxShape3D_18")
+
+[node name="BackMountain" type="Node3D" parent="." instance = ExtResource("6")]
+position = Vector3(0, 20, -30)
+
+[node name="LeftMountain" type="Node3D" parent="." instance = ExtResource("6")]
+position = Vector3(-28, 12, -12)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="RightMountain" type="Node3D" parent="." instance = ExtResource("6")]
+position = Vector3(28, 12, -12)
+rotation_degrees = Vector3(0, -20, 0)

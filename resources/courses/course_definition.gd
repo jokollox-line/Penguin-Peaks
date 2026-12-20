@@ -19,6 +19,8 @@ class_name CourseDefinition extends Resource
 @export var target_completion_max: float = 60.0
 @export var out_of_bounds_y: float = -30.0
 @export var requires_interrupted_run: bool = true
+@export var air_speed_multiplier: float = 1.0
+@export var air_accel_multiplier: float = 1.0
 @export var practice_checkpoints: Array = []
 
 func get_medal_for_time(time: float) -> String:

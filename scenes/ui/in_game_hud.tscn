@@ -50,6 +50,24 @@ text = "0 km/h"
 theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
 
+[node name="StateContainer" type="HBoxContainer" parent="HUDContainer/TopBar"]
+alignment = 2
+size_flags_horizontal = 1
+
+[node name="StateIcon" type="Label" parent="HUDContainer/TopBar/StateContainer"]
+text = "▲"
+theme_override_font_sizes/font_size = 18
+
+[node name="StateLabel" type="Label" parent="HUDContainer/TopBar/StateContainer"]
+text = "AIR"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.93, 0.93, 0.93, 1.0)
+
+[node name="NormalLabel" type="Label" parent="HUDContainer/TopBar/StateContainer"]
+text = "N: 1.00"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.6, 0.65, 0.7, 1.0)
+
 [node name="MidBar" type="HBoxContainer" parent="HUDContainer"]
 size_flags_horizontal = 3
 size_flags_vertical = 1

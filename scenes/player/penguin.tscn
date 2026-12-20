@@ -36,3 +36,6 @@ eye_l_white = NodePath("../Visuals/VisualsInstance/BodyRoot/EyeLWhite")
 eye_r_white = NodePath("../Visuals/VisualsInstance/BodyRoot/EyeRWhite")
 head_node = NodePath("../Visuals/VisualsInstance/BodyRoot/Head")
 body_node = NodePath("../Visuals/VisualsInstance/BodyRoot/Body")
+
+[connection signal="jumped" from="Penguin" to="Penguin/AnimationController" method="trigger_jump"]
+[connection signal="landed" from="Penguin" to="Penguin/AnimationController" method="trigger_land"]

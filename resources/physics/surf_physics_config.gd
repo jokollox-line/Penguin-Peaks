@@ -8,6 +8,7 @@ class_name SurfPhysicsConfig extends Resource
 @export var ground_acceleration: float = 10.0
 @export var ground_friction: float = 0.45
 @export var max_ground_speed: float = 13.0
+@export var flat_angle_threshold: float = 0.90
 
 @export_category("Surf Movement")
 @export var surf_friction: float = 0.02

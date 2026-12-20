@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CourseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/courses/course_definition.gd" id="extra_1"]
+
+[resource]
+script = ExtResource("extra_1")
+course_id = "course_04"
+version = 1
+name = "Mountain Pass"
+mountain = "Crown Peak"
+difficulty = "Medium"
+description = "A real mountain setting with open lines. Take the wide main descent for speed, or pick the scenic tree route through the pines. Flat start pad lets you jump off cleanly."
+scene_path = "res://scenes/maps/course_04_mountain_pass.tscn"
+environment_preset = "res://assets/environments/lighting/sunny_alpine.tscn"
+start_position = Vector3(0, 15, -10)
+start_rotation = Vector3(0, 0, 0)
+par_bronze = 90.0
+par_silver = 60.0
+par_gold = 40.0
+par_platinum = 25.0
+target_completion_min = 40.0
+target_completion_max = 90.0
+out_of_bounds_y = -20.0
+requires_interrupted_run = true
+air_speed_multiplier = 1.2
+air_accel_multiplier = 1.1
+practice_checkpoints = []

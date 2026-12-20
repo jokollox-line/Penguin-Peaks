@@ -19,6 +19,7 @@ var current_ui_scene: Node = null
 var pause_menu_instance: Node = null
 var results_overlay_instance: Node = null
 var is_paused: bool = false
+var current_mountain_id: String = ""
 
 func _ready() -> void:
 	# AudioManager should be autoloaded; if not, find it
@@ -39,8 +40,9 @@ func show_mountain_selection() -> void:
 	audio_manager.play_ui("menu_open")
 	_load_ui_scene(SCENE_MOUNTAIN_SELECTION)
 
-func show_course_selection() -> void:
+func show_course_selection(mountain_id: String = "") -> void:
 	audio_manager.play_ui("menu_open")
+	current_mountain_id = mountain_id
 	_load_ui_scene(SCENE_COURSE_SELECTION)
 
 func show_wardrobe() -> void:
@@ -167,6 +169,7 @@ func _format_time(seconds: float) -> String:
 func _on_resume() -> void:
 	audio_manager.play_ui("menu_close")
 	hide_pause_menu()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func _on_restart_from_pause() -> void:
 	audio_manager.play_ui("menu_close")

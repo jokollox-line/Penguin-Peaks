@@ -13,6 +13,7 @@ checks = [
     ("Progression", ["res://tests/progression/runner.tscn"], "PROGRESSION TESTS: ALL TESTS PASSED"),
     ("F5 startup", ["--quit-after", "120"], None),
     ("Playground integration", ["--script", "tests/playground_smoke.gd"], "PLAYGROUND SMOKE failures=0"),
+    ("Mountain Pass integration", ["--script", "tests/mountain_pass_integration.gd"], "MOUNTAIN PASS INTEGRATION failures=0"),
 ]
 for name, arguments, marker in checks:
     print(f"\n=== {name} ===", flush=True)

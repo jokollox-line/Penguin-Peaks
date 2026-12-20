@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CourseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/courses/course_definition.gd" id="extra_1"]
+
+[resource]
+script = ExtResource("extra_1")
+course_id = "course_06"
+version = 1
+name = "Glacier Valley"
+mountain = "Glacier Valley"
+difficulty = "Hard"
+description = "Steep ice cliffs and transfer ramps over a frozen cavern. Fast, committing lines with little room for error."
+scene_path = "res://scenes/maps/course_06_glacier_valley.tscn"
+environment_preset = "res://assets/environments/lighting/blue_crystal_cavern.tscn"
+start_position = Vector3(0, 18, -12)
+start_rotation = Vector3(0, 0, 0)
+par_bronze = 80.0
+par_silver = 55.0
+par_gold = 35.0
+par_platinum = 22.0
+target_completion_min = 35.0
+target_completion_max = 80.0
+out_of_bounds_y = -25.0
+requires_interrupted_run = true
+air_speed_multiplier = 1.3
+air_accel_multiplier = 1.2
+practice_checkpoints = []

@@ -13,7 +13,13 @@ var audio_manager: AudioManager
 @onready var hat_tab: Button = $"/root/Wardrobe/RootPanel/HBoxContainer/LeftPanel/SlotTabs/HatTab"
 @onready var cosmetic_list: ItemList = $"/root/Wardrobe/RootPanel/HBoxContainer/LeftPanel/CosmeticList"
 
+@onready var preview_subviewport: SubViewport = $"/root/Wardrobe/RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport"
+@onready var preview_root: Node3D = $"/root/Wardrobe/RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport/PreviewRoot"
+@onready var preview_penguin: Node3D = $"/root/Wardrobe/RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport/PreviewRoot/PreviewPenguin"
+
 var current_slot: String = "skin"
+var preview_goggles: Node3D = null
+var preview_scarf: Node3D = null
 
 func _ready() -> void:
 	var root: Node = get_tree().get_root()
@@ -34,11 +40,13 @@ func _ready() -> void:
 
 	_populate_list("skin")
 	_update_fish_display()
+	_refresh_preview()
 
 func _set_slot(slot: String) -> void:
 	current_slot = slot
 	_populate_list(slot)
 	btn_equip.disabled = true
+	_refresh_preview()
 
 func _populate_list(slot: String) -> void:
 	cosmetic_list.clear()
@@ -77,6 +85,7 @@ func _populate_list(slot: String) -> void:
 
 func _on_cosmetic_selected(index: int) -> void:
 	btn_equip.disabled = false
+	_refresh_preview()
 
 func _on_equip() -> void:
 	var selected_index: int = cosmetic_list.get_selected_index()
@@ -95,6 +104,43 @@ func _on_equip() -> void:
 			gm.equip_cosmetic(current_slot, item_id)
 			if audio_manager != null:
 				audio_manager.play_ui("equip_item")
+		_refresh_preview()
+
+func _refresh_preview() -> void:
+	# Remove previous cosmetic previews
+	if preview_goggles != null:
+		preview_goggles.queue_free()
+		preview_goggles = null
+	if preview_scarf != null:
+		preview_scarf.queue_free()
+		preview_scarf = null
+
+	# Attach selected cosmetic to preview penguin
+	var selected_index: int = cosmetic_list.get_selected_index()
+	if selected_index < 0:
+		return
+
+	var item_text: String = cosmetic_list.get_item_text(selected_index)
+	var item_id: String = item_text.replace(" (Locked)", "")
+	item_id = item_id.to_lower().replace(" ", "_")
+
+	var attach_node: Node3D = null
+	if current_slot == "goggles":
+		attach_node = preview_root.get_node_or_null("VisualsInstance/BodyRoot/GoggleAttach")
+		var goggle_scene: PackedScene = load("res://assets/characters/cosmetics/goggles.tscn")
+		if goggle_scene != null and attach_node != null:
+			preview_goggles = goggle_scene.instantiate() as Node3D
+			preview_goggles.position = Vector3.ZERO
+			preview_goggles.rotation_degrees = Vector3.ZERO
+			attach_node.add_child(preview_goggles)
+	elif current_slot == "scarf":
+		attach_node = preview_root.get_node_or_null("VisualsInstance/BodyRoot/ScarfAttach")
+		var scarf_scene: PackedScene = load("res://assets/characters/cosmetics/scarf.tscn")
+		if scarf_scene != null and attach_node != null:
+			preview_scarf = scarf_scene.instantiate() as Node3D
+			preview_scarf.position = Vector3.ZERO
+			preview_scarf.rotation_degrees = Vector3.ZERO
+			attach_node.add_child(preview_scarf)
 
 func _update_fish_display() -> void:
 	var gm: Node = get_tree().get_root().get_node_or_null("GameManager")

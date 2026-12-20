@@ -1,9 +1,12 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource path="res://resources/ui/theme_penguin_peaks.tres" type="Theme" id="1"]
 [ext_resource path="res://systems/ui/audio_manager.gd" type="Script" id="2"]
 [ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="3"]
 [ext_resource type="StyleBoxFlat" path="res://resources/ui/stylebox_panel_normal.tres" id="extra_4"]
+[ext_resource path="res://assets/characters/rookie/rookie_visuals.tscn" type="PackedScene" id="5"]
+[ext_resource path="res://assets/characters/cosmetics/goggles.tscn" type="PackedScene" id="6"]
+[ext_resource path="res://assets/characters/cosmetics/scarf.tscn" type="PackedScene" id="7"]
 
 [node name="Wardrobe" type="Control"]
 anchors_preset = 15
@@ -78,6 +81,27 @@ horizontal_alignment = 1
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = ExtResource("extra_4")
+
+[node name="PreviewViewport" type="SubViewportContainer" parent="RootPanel/HBoxContainer/RightPanel/PreviewContainer"]
+anchors_preset = 15
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="SubViewport" type="SubViewport" parent="RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport"]
+size = Vector2(320, 240)
+
+[node name="PreviewRoot" type="Node3D" parent="RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport"]
+
+[node name="PreviewCamera" type="Camera3D" parent="RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport/PreviewRoot"]
+position = Vector3(0, 0.5, 2)
+rotation_degrees = Vector3(-15, 0, 0)
+
+[node name="PreviewLight" type="DirectionalLight3D" parent="RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport/PreviewRoot"]
+rotation_degrees = Vector3(-45, -30, 0)
+light_energy = 1.4
+
+[node name="PreviewPenguin" parent="RootPanel/HBoxContainer/RightPanel/PreviewContainer/PreviewViewport/SubViewport/PreviewRoot" instance = ExtResource("5")]
+position = Vector3(0, 0, 0)
 
 [node name="EquipBtn" type="Button" parent="RootPanel/HBoxContainer/RightPanel"]
 text = "Equip"
