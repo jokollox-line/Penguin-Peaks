@@ -22,6 +22,8 @@ func _ready() -> void:
 	_test_carve_energy()
 	_test_neutral_air()
 	_test_steep_ramp()
+	_test_landing_projection()
+	_test_carve_step_consistency()
 
 	ctrl.free()
 	if failures == 0:
@@ -128,3 +130,20 @@ func _test_neutral_air() -> void:
 func _test_steep_ramp() -> void:
 	_check("60 degree ramp is surfable", ctrl._is_surf_surface(Vector3(0, 0.5, 0.8660254)))
 	_check("vertical wall is not surfable", not ctrl._is_surf_surface(Vector3.RIGHT))
+
+func _test_landing_projection() -> void:
+	var incoming: Vector3 = Vector3(30, -10, 0)
+	var tangent: Vector3 = ctrl._project_onto_plane(incoming, Vector3.UP)
+	_check("landing retains horizontal momentum", _approx(tangent.x, 30.0))
+	_check("landing removes normal impact", _approx(tangent.y, 0.0))
+	_check("landing cannot create energy", tangent.length() <= incoming.length())
+
+func _test_carve_step_consistency() -> void:
+	ctrl.velocity = Vector3(30, 0, 0)
+	for i in range(60):
+		ctrl._carve(Vector3.FORWARD, Vector3.UP, 1.0 / 60.0)
+	var result_60: Vector3 = ctrl.velocity
+	ctrl.velocity = Vector3(30, 0, 0)
+	for i in range(120):
+		ctrl._carve(Vector3.FORWARD, Vector3.UP, 1.0 / 120.0)
+	_check("carving consistent across physics rates", ctrl.velocity.distance_to(result_60) < 0.02)
