@@ -10,9 +10,14 @@ var was_grounded := false
 var dive_jump := false
 var one_shot_remaining := 0.0
 var was_sliding := false
+var presentation_pitch: float = 0.0
+var presentation_roll: float = 0.0
+var snow: GPUParticles3D
+var snow_material: ParticleProcessMaterial
 
 func _ready() -> void:
 	movement_controller.jumped.connect(trigger_jump)
+	_create_snow()
 	_play("idle")
 
 func _process(delta: float) -> void:
@@ -29,6 +34,7 @@ func _process(delta: float) -> void:
 	if speed > 0.25 and not backwards:
 		var angle := atan2(-moving.x, -moving.y)
 		visuals_node.rotation.y = lerp_angle(visuals_node.rotation.y, angle, minf(delta * 12.0, 1.0))
+	_update_presentation(delta, speed, sliding, on_ground)
 	if one_shot_remaining > 0.0:
 		one_shot_remaining = maxf(0.0, one_shot_remaining - delta)
 
@@ -103,3 +109,54 @@ func preview_animation(name: String) -> void:
 	preview_mode = true
 	current_animation = ""
 	_play(name)
+
+func _create_snow() -> void:
+	snow = GPUParticles3D.new()
+	snow.name = "SlideSnow"
+	snow.amount = 64
+	snow.lifetime = 0.45
+	snow.local_coords = false
+	snow.emitting = false
+	snow.position = Vector3(0, -0.35, 0)
+	snow_material = ParticleProcessMaterial.new()
+	snow_material.direction = Vector3.UP
+	snow_material.spread = 65.0
+	snow_material.initial_velocity_min = 0.5
+	snow_material.initial_velocity_max = 2.0
+	snow_material.gravity = Vector3(0, -5, 0)
+	snow_material.scale_min = 0.4
+	snow_material.scale_max = 1.0
+	snow.process_material = snow_material
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.035
+	mesh.height = 0.07
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.9, 0.96, 1.0)
+	mesh.material = material
+	snow.draw_pass_1 = mesh
+	movement_controller.add_child.call_deferred(snow)
+
+func _update_presentation(delta: float, speed: float, sliding: bool, on_ground: bool) -> void:
+	var pitch_target: float = 0.0
+	var roll_target: float = 0.0
+	if sliding:
+		var normal: Vector3 = movement_controller.floor_normal
+		var forward: Vector3 = -visuals_node.global_basis.z
+		var right: Vector3 = visuals_node.global_basis.x
+		pitch_target = clampf(atan2(normal.dot(forward), normal.y), -0.7, 0.7)
+		roll_target = clampf(atan2(-normal.dot(right), normal.y), -0.7, 0.7)
+		if movement_controller.tucked:
+			pitch_target -= 0.08
+	elif not on_ground and speed > 1.0:
+		pitch_target = clampf(atan2(movement_controller.velocity.y, speed), -0.35, 0.35)
+	var blend: float = 1.0 - exp(-10.0 * delta)
+	presentation_pitch = lerpf(presentation_pitch, pitch_target, blend)
+	presentation_roll = lerpf(presentation_roll, roll_target, blend)
+	visuals_node.rotation.x = presentation_pitch
+	visuals_node.rotation.z = presentation_roll
+	if is_instance_valid(snow):
+		snow.emitting = sliding and speed > 2.0 and movement_controller.surface_type != "rock"
+		snow.amount_ratio = clampf(speed / 25.0, 0.1, 1.0)
+		snow_material.initial_velocity_max = clampf(speed * 0.15, 1.0, 6.0)
