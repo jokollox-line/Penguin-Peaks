@@ -5,12 +5,16 @@ class_name CoursePlay extends Node3D
 @onready var camera: GameCamera = $GameCamera
 var status_label: Label
 var speed_label: Label
+var record_label: Label
+var split_label: Label
 
 func _ready() -> void:
 	penguin.aim_node = camera
 	penguin.get_node("Visuals/VisualsInstance").rotation.y = deg_to_rad(camera.yaw)
 	_build_hud()
 	runner.run_finished.connect(_finished)
+	runner.run_started.connect(_started)
+	runner.checkpoint_reached.connect(_split)
 	var nav := PlaytestNavigation.new()
 	nav.name = "PlaytestNavigation"
 	add_child(nav)
@@ -40,8 +44,14 @@ func _build_hud() -> void:
 	speed_label = Label.new()
 	speed_label.add_theme_font_size_override("font_size", 20)
 	stack.add_child(speed_label)
+	record_label = Label.new()
+	stack.add_child(record_label)
+	split_label = Label.new()
+	stack.add_child(split_label)
+	record_label.text = "PB —"
+	split_label.text = "SPLITS —"
 	var controls := Label.new()
-	controls.text = "WASD · Space jump · F flap · R restart · Esc pause / courses"
+	controls.text = "WASD · Space jump · Shift tuck · F flap · R restart · Esc pause / courses"
 	controls.add_theme_font_size_override("font_size", 14)
 	stack.add_child(controls)
 
@@ -51,7 +61,27 @@ func _process(_delta: float) -> void:
 		return
 	speed_label.text = "%05.1f km/h" % (Vector2(penguin.velocity.x, penguin.velocity.z).length() * 3.6)
 	if runner.run_state == CourseRunner.RunState.ACTIVE:
-		status_label.text = "RUN  %.2f s" % runner.get_run_time()
+		status_label.text = "RUN  %.3f s" % runner.get_run_time()
+		if not runner.best_record.is_empty():
+			record_label.text = "PB %.3f s  |  PEAK %.1f km/h" % [float(runner.best_record.get("time", 0.0)), runner.peak_speed * 3.6]
+		else:
+			record_label.text = "FIRST RUN  |  PEAK %.1f km/h" % (runner.peak_speed * 3.6)
 
 func _finished(_course_id: String, time: float, medal: String) -> void:
-	status_label.text = "FINISH  %.2f s  /  %s  ·  R retry" % [time, medal.to_upper()]
+	status_label.text = "FINISH  %.3f s  /  %s  ·  R retry" % [time, medal.to_upper()]
+	record_label.text = "%s  |  PEAK %.1f km/h" % ["NEW PERSONAL BEST" if runner.personal_best else "RUN COMPLETE", runner.peak_speed * 3.6]
+
+func _started(_course_id: String) -> void:
+	split_label.text = "SPLITS —"
+	split_label.modulate = Color.WHITE
+
+func _split(_course_id: String, checkpoint_id: String) -> void:
+	var current: float = float(runner.splits.get(checkpoint_id, 0.0))
+	var previous: Dictionary = runner.best_record.get("splits", {})
+	if previous.has(checkpoint_id):
+		var difference: float = current - float(previous[checkpoint_id])
+		split_label.text = "CP %s  %.3f s  (%+.3f)" % [checkpoint_id, current, difference]
+		split_label.modulate = Color(0.5, 1.0, 0.65) if difference <= 0.0 else Color(1.0, 0.55, 0.45)
+	else:
+		split_label.text = "CP %s  %.3f s" % [checkpoint_id, current]
+		split_label.modulate = Color.WHITE
