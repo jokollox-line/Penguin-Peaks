@@ -10,6 +10,11 @@ enum MovementState { GROUND, SURF, AIR }
 @export var jump_buffer_time: float = 0.1
 @export var wall_ride_boost: float = 8.0
 
+@export var slide_entry_speed: float = 6.0
+@export var slide_exit_speed: float = 4.0
+@export var slide_friction: float = 0.08
+var belly_sliding: bool = false
+
 var movement_state: MovementState = MovementState.AIR
 var floor_normal: Vector3 = Vector3.UP
 var surface_normal: Vector3 = Vector3.UP
@@ -32,6 +37,8 @@ signal wall_hit(normal: Vector3)
 func _ready() -> void:
 	if config == null:
 		config = load("res://resources/physics/surf_physics_config.tres")
+	floor_max_angle = deg_to_rad(80.0)
+	floor_stop_on_slope = false
 	floor_snap_length = config.ground_snap_distance
 	safe_margin = config.collision_safety_margin
 	if aim_node == null:
@@ -65,7 +72,7 @@ func _get_wish_direction() -> Vector3:
 	return wishdir
 
 func _is_surf_surface(normal: Vector3) -> bool:
-	return normal.dot(Vector3.UP) < config.surf_angle_threshold
+	return normal.dot(Vector3.UP) > 0.17 and normal.dot(Vector3.UP) < config.surf_angle_threshold
 
 func _is_flat_surface(normal: Vector3) -> bool:
 	return normal.dot(Vector3.UP) >= config.flat_angle_threshold
@@ -76,6 +83,7 @@ func _project_onto_plane(vec: Vector3, normal: Vector3) -> Vector3:
 func _apply_friction(coef: float, delta: float) -> void:
 	var speed: float = velocity.length()
 	if speed < config.stop_speed:
+		velocity = Vector3.ZERO
 		return
 	var drop: float = speed * coef * delta
 	var newspeed: float = speed - drop
@@ -136,96 +144,61 @@ func _apply_gravity(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var wishdir: Vector3 = _get_wish_direction()
-	var was_on_floor: bool = is_on_floor()
-	var prev_normal: Vector3 = get_floor_normal()
-
-	var just_left_floor: bool = was_on_floor_last and not was_on_floor
-	var just_landed: bool = not was_on_floor_last and was_on_floor
-
+	var on_floor: bool = is_on_floor()
 	previous_state = movement_state
-
-	# Coyote time: brief grace window after leaving a flat surface
-	if was_on_floor:
-		coyote_timer = 0.0
-	elif just_left_floor:
-		coyote_timer = coyote_time
+	if on_floor:
+		floor_normal = get_floor_normal()
+		surface_normal = floor_normal
+		coyote_timer = coyote_time if _is_flat_surface(floor_normal) else 0.0
 	else:
-		coyote_timer = max(coyote_timer - delta, 0.0)
-
-	# Jump buffer: remember a jump pressed in air for use on landing
-	if Input.is_action_just_pressed("jump") and not was_on_floor:
+		coyote_timer = maxf(coyote_timer - delta, 0.0)
+	if Input.is_action_just_pressed("jump"):
 		jump_buffer_timer = jump_buffer_time
 	else:
-		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
-
-	if was_on_floor:
-		floor_normal = prev_normal
-		surface_normal = floor_normal
-		var on_surf: bool = _is_surf_surface(floor_normal)
-		if on_surf:
-			_apply_surf_acceleration(wishdir, delta)
-			if config.apply_friction_on_surf:
-				_apply_friction(config.surf_friction, delta)
-			movement_state = MovementState.SURF
-		else:
-			_apply_ground_acceleration(wishdir, delta)
-			_apply_friction(config.ground_friction, delta)
-			movement_state = MovementState.GROUND
-		_apply_surface_gravity(delta)
+		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
+	var launch: bool = jump_enabled and jump_buffer_timer > 0.0 and coyote_timer > 0.0
+	if launch:
+		velocity.y = maxf(velocity.y, config.jump_velocity)
+		coyote_timer = 0.0
+		jump_buffer_timer = 0.0
+		jumped.emit()
+	elif on_floor:
+		var surf: bool = _is_surf_surface(floor_normal)
+		var speed: float = _project_onto_plane(velocity, floor_normal).length()
+		belly_sliding = surf or speed >= (slide_exit_speed if belly_sliding else slide_entry_speed)
 		_keep_on_surface()
+		if surf or belly_sliding:
+			_apply_air_acceleration(_project_onto_plane(wishdir, floor_normal).normalized(), delta)
+			if not surf:
+				_apply_friction(slide_friction, delta)
+			elif config.apply_friction_on_surf:
+				_apply_friction(config.surf_friction, delta)
+		else:
+			_apply_friction(config.ground_friction, delta)
+			_apply_ground_acceleration(wishdir, delta)
+		_apply_surface_gravity(delta)
 	else:
 		_apply_air_acceleration(wishdir, delta)
 		_apply_gravity(delta)
-		movement_state = MovementState.AIR
-
-	if jump_enabled and _is_flat_surface(floor_normal) and Input.is_action_just_pressed("jump"):
-		if was_on_floor:
-			velocity.y = config.jump_velocity
-			jumped.emit()
-		elif coyote_timer > 0.0:
-			velocity.y = config.jump_velocity
-			jumped.emit()
-			coyote_timer = 0.0
-	elif just_landed and jump_buffer_timer > 0.0 and _is_flat_surface(floor_normal):
-		velocity.y = config.jump_velocity
-		jumped.emit()
-		jump_buffer_timer = 0.0
-	elif just_landed:
-		jump_buffer_timer = 0.0
-
 	move_and_slide()
 	collision_count = get_slide_collision_count()
-
-	for i in range(get_slide_collision_count()):
-		var collision: KinematicCollision3D = get_slide_collision(i)
-		var normal: Vector3 = collision.get_normal()
-		if normal.dot(Vector3.UP) < 0.2:
+	for i in range(collision_count):
+		var normal: Vector3 = get_slide_collision(i).get_normal()
+		if normal.dot(Vector3.UP) <= 0.17:
 			wall_hit.emit(normal)
-			# Wall-ride: small tangential boost along steep walls to conserve surf momentum
-			var wall_tangent: Vector3 = _project_onto_plane(velocity, normal)
-			if wall_tangent.length() > 0.001:
-				wall_tangent = wall_tangent.normalized()
-			else:
-				wall_tangent = _project_onto_plane(wishdir, normal)
-				if wall_tangent.length() > 0.001:
-					wall_tangent = wall_tangent.normalized()
-				else:
-					wall_tangent = Vector3(1, 0, 0)
-			velocity += wall_tangent * wall_ride_boost * delta
-
-	grounded = is_on_floor()
+	grounded = is_on_floor() and not launch
 	if grounded:
 		floor_normal = get_floor_normal()
 		surface_normal = floor_normal
-
+		movement_state = MovementState.SURF if _is_surf_surface(floor_normal) else MovementState.GROUND
+	else:
+		movement_state = MovementState.AIR
 	ground_speed = Vector3(velocity.x, 0.0, velocity.z).length()
 	air_speed = ground_speed
-
-	was_on_floor_last = was_on_floor
-
+	was_on_floor_last = grounded
 	if movement_state != previous_state:
 		state_changed.emit(movement_state)
-		if movement_state == MovementState.GROUND and previous_state == MovementState.AIR:
+		if grounded and previous_state == MovementState.AIR:
 			landed.emit()
 
 func get_velocity_vector() -> Vector3:
@@ -235,6 +208,9 @@ func set_velocity_vector(new_velocity: Vector3) -> void:
 	velocity = new_velocity
 
 func reset_movement() -> void:
+	belly_sliding = false
+	floor_normal = Vector3.UP
+	surface_normal = Vector3.UP
 	velocity = Vector3.ZERO
 	movement_state = MovementState.AIR
 	grounded = false
