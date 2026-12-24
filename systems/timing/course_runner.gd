@@ -11,6 +11,78 @@ var start_time: float = 0.0
 var current_course_id: String = ""
 var checkpoints_reached: Array = []
 var run_valid: bool = true
+const PHYSICS_VERSION: String = "surf-v1-preview"
+const MAX_SAMPLES: int = 36000
+@export var world_seed: String = "handcrafted"
+@export var layout_revision: String = "1"
+var splits: Dictionary = {}
+var best_record: Dictionary = {}
+var samples: Array = []
+var peak_speed: float = 0.0
+var sample_clock: float = 0.0
+var ghost: Node3D
+var ghost_index: int = 0
+var personal_best: bool = false
+
+func record_path() -> String:
+	var key: String = JSON.stringify([current_course_id, world_seed, layout_revision, PHYSICS_VERSION, Engine.physics_ticks_per_second])
+	return "user://peak_record_" + key.sha256_text() + ".json"
+
+func _load_record() -> void:
+	best_record = {}
+	if FileAccess.file_exists(record_path()):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(record_path()))
+		if parsed is Dictionary:
+			best_record = parsed
+
+func _save_record() -> void:
+	var file := FileAccess.open(record_path(), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(best_record))
+
+func _make_ghost() -> void:
+	if is_instance_valid(ghost):
+		ghost.queue_free()
+	ghost = null
+	ghost_index = 0
+	if best_record.get("samples", []).size() < 2:
+		return
+	ghost = Node3D.new()
+	var visual := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.3
+	mesh.height = 0.9
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.35, 0.85, 1.0, 0.45)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	visual.material_override = material
+	ghost.add_child(visual)
+	get_parent().add_child(ghost)
+	_update_ghost()
+
+func _update_ghost() -> void:
+	if not is_instance_valid(ghost):
+		return
+	var frames: Array = best_record.get("samples", [])
+	while ghost_index + 1 < frames.size() and float(frames[ghost_index + 1][0]) <= run_time:
+		ghost_index += 1
+	var a: Array = frames[ghost_index]
+	var b: Array = frames[mini(ghost_index + 1, frames.size() - 1)]
+	var weight: float = clampf((run_time - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
+	ghost.global_position = Vector3(a[1], a[2], a[3]).lerp(Vector3(b[1], b[2], b[3]), weight)
+	ghost.visible = run_time <= float(frames.back()[0])
+
+func _capture_sample() -> void:
+	var penguin := get_node_or_null("../Penguin") as SurfMovementController
+	if penguin == null:
+		return
+	peak_speed = maxf(peak_speed, penguin.velocity.length())
+	if samples.size() >= MAX_SAMPLES:
+		return
+	var p: Vector3 = penguin.global_position
+	samples.append([run_time, p.x, p.y, p.z])
+
 
 signal run_started(course_id: String)
 signal run_finished(course_id: String, time: float, medal: String)
@@ -35,6 +107,14 @@ func start_run(course_definition: CourseDefinition) -> void:
 	start_time = Time.get_ticks_msec() / 1000.0
 	run_valid = true
 	checkpoints_reached = []
+	splits = {}
+	samples = []
+	peak_speed = 0.0
+	sample_clock = 0.0
+	personal_best = false
+	_load_record()
+	_capture_sample()
+	_make_ghost()
 	state_changed.emit(RunState.ACTIVE)
 	run_started.emit(current_course_id)
 	_apply_course_tuning(course_definition)
@@ -45,6 +125,13 @@ func finish_run() -> void:
 	var finish_time: float = run_time
 	run_time = finish_time
 	var medal: String = course_def.get_medal_for_time(finish_time) if course_def != null else "None"
+	_capture_sample()
+	personal_best = run_valid and samples.size() < MAX_SAMPLES and (best_record.is_empty() or finish_time < float(best_record.get("time", INF)))
+	if personal_best:
+		best_record = {"time": finish_time, "splits": splits.duplicate(), "samples": samples.duplicate(), "peak_speed": peak_speed}
+		_save_record()
+	if is_instance_valid(ghost):
+		ghost.hide()
 	run_state = RunState.FINISHED
 	state_changed.emit(RunState.FINISHED)
 	run_finished.emit(current_course_id, finish_time, medal)
@@ -52,6 +139,8 @@ func finish_run() -> void:
 func fail_run(reason: String) -> void:
 	if run_state != RunState.ACTIVE:
 		return
+	if is_instance_valid(ghost):
+		ghost.hide()
 	run_state = RunState.FAILED
 	state_changed.emit(RunState.FAILED)
 	run_failed.emit(current_course_id, reason)
@@ -61,6 +150,9 @@ func reset_run() -> void:
 	run_time = 0.0
 	run_valid = true
 	checkpoints_reached = []
+	if is_instance_valid(ghost):
+		ghost.queue_free()
+	ghost = null
 	state_changed.emit(RunState.IDLE)
 	_reset_course_tuning()
 
@@ -69,6 +161,7 @@ func register_checkpoint(checkpoint_id: String) -> void:
 		return
 	if not checkpoints_reached.has(checkpoint_id):
 		checkpoints_reached.append(checkpoint_id)
+		splits[checkpoint_id] = run_time
 		checkpoint_reached.emit(current_course_id, checkpoint_id)
 
 func invalidate_run() -> void:
@@ -80,6 +173,14 @@ func get_run_time() -> float:
 func _physics_process(delta: float) -> void:
 	if run_state == RunState.ACTIVE:
 		run_time += delta
+		sample_clock += delta
+		var penguin := get_node_or_null("../Penguin") as SurfMovementController
+		if penguin != null:
+			peak_speed = maxf(peak_speed, penguin.velocity.length())
+		if sample_clock >= 0.05:
+			sample_clock = fmod(sample_clock, 0.05)
+			_capture_sample()
+		_update_ghost()
 
 func _apply_course_tuning(def: CourseDefinition) -> void:
 	var penguin: Node = get_node_or_null("../Penguin")
