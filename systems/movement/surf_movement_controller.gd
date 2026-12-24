@@ -13,6 +13,9 @@ enum MovementState { GROUND, SURF, AIR }
 @export var slide_entry_speed: float = 6.0
 @export var slide_exit_speed: float = 4.0
 @export var slide_friction: float = 0.08
+@export var waddle_speed: float = 4.5
+@export var carve_acceleration: float = 12.0
+@export var brake_friction: float = 1.8
 var belly_sliding: bool = false
 
 var movement_state: MovementState = MovementState.AIR
@@ -48,7 +51,10 @@ func _ready() -> void:
 func _get_wish_direction() -> Vector3:
 	var forward: Vector3 = Vector3(0, 0, -1)
 	var right: Vector3 = Vector3(1, 0, 0)
-	if aim_node != null:
+	if aim_node is GameCamera:
+		forward = aim_node.aim_forward
+		right = aim_node.aim_right
+	elif aim_node != null:
 		var basis: Basis = aim_node.global_basis
 		forward = -basis.z
 		right = basis.x
@@ -98,9 +104,9 @@ func _apply_ground_acceleration(wishdir: Vector3, delta: float) -> void:
 	else:
 		move_dir = wishdir
 	var currspeed: float = velocity.dot(move_dir)
-	var addspeed: float = config.max_ground_speed - currspeed
+	var addspeed: float = waddle_speed - currspeed
 	if addspeed > 0.0:
-		var accelspeed: float = config.ground_acceleration * config.max_ground_speed * delta
+		var accelspeed: float = config.ground_acceleration * waddle_speed * delta
 		if accelspeed > addspeed:
 			accelspeed = addspeed
 		velocity += accelspeed * move_dir
@@ -110,14 +116,17 @@ func _apply_surf_acceleration(wishdir: Vector3, delta: float) -> void:
 	if move_dir.length() > 0.001:
 		move_dir = move_dir.normalized()
 	var currspeed: float = velocity.dot(move_dir)
-	var addspeed: float = config.max_ground_speed - currspeed
+	var addspeed: float = waddle_speed - currspeed
 	if addspeed > 0.0:
-		var accelspeed: float = config.ground_acceleration * config.max_ground_speed * delta
+		var accelspeed: float = config.ground_acceleration * waddle_speed * delta
 		if accelspeed > addspeed:
 			accelspeed = addspeed
 		velocity += accelspeed * move_dir
 
 func _apply_air_acceleration(wishdir: Vector3, delta: float) -> void:
+	if wishdir.is_zero_approx():
+		return
+	wishdir = wishdir.normalized()
 	var currspeed: float = velocity.dot(wishdir)
 	var addspeed: float = air_speed_limit - currspeed
 	if addspeed <= 0.0:
@@ -128,6 +137,18 @@ func _apply_air_acceleration(wishdir: Vector3, delta: float) -> void:
 	if accelspeed > addspeed:
 		accelspeed = addspeed
 	velocity += accelspeed * wishdir
+
+# Carving rotates tangential momentum without manufacturing speed.
+func _carve(wishdir: Vector3, normal: Vector3, delta: float) -> void:
+	var tangent: Vector3 = _project_onto_plane(velocity, normal)
+	var speed: float = tangent.length()
+	var desired: Vector3 = _project_onto_plane(wishdir, normal).normalized()
+	if speed < 0.1 or desired.is_zero_approx():
+		return
+	var direction: Vector3 = tangent / speed
+	var angle: float = direction.signed_angle_to(desired, normal)
+	var turn: float = clampf(angle, -carve_acceleration * delta / speed, carve_acceleration * delta / speed)
+	velocity = tangent.rotated(normal, turn)
 
 func _apply_surface_gravity(delta: float) -> void:
 	var gravity_vec: Vector3 = Vector3.DOWN * config.gravity
@@ -165,10 +186,13 @@ func _physics_process(delta: float) -> void:
 	elif on_floor:
 		var surf: bool = _is_surf_surface(floor_normal)
 		var speed: float = _project_onto_plane(velocity, floor_normal).length()
-		belly_sliding = surf or speed >= (slide_exit_speed if belly_sliding else slide_entry_speed)
+		var dive: bool = Input.is_action_pressed("move_forward") and speed >= waddle_speed * 0.95 and floor_normal.dot(Vector3.UP) < 0.985
+		belly_sliding = surf or dive or speed >= (slide_exit_speed if belly_sliding else slide_entry_speed)
 		_keep_on_surface()
 		if surf or belly_sliding:
-			_apply_air_acceleration(_project_onto_plane(wishdir, floor_normal).normalized(), delta)
+			_carve(wishdir, floor_normal, delta)
+			if Input.is_action_pressed("move_backward") and not surf:
+				_apply_friction(brake_friction, delta)
 			if not surf:
 				_apply_friction(slide_friction, delta)
 			elif config.apply_friction_on_surf:
@@ -191,6 +215,8 @@ func _physics_process(delta: float) -> void:
 		floor_normal = get_floor_normal()
 		surface_normal = floor_normal
 		movement_state = MovementState.SURF if _is_surf_surface(floor_normal) else MovementState.GROUND
+		if movement_state == MovementState.SURF or ground_speed >= slide_entry_speed:
+			belly_sliding = true
 	else:
 		movement_state = MovementState.AIR
 	ground_speed = Vector3(velocity.x, 0.0, velocity.z).length()
