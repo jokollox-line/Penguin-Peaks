@@ -16,7 +16,10 @@ enum MovementState { GROUND, SURF, AIR }
 @export var waddle_speed: float = 4.5
 @export var carve_acceleration: float = 12.0
 @export var brake_friction: float = 1.8
+@export var ramp_snap_distance: float = 0.06
+@export var landing_retention: float = 0.98
 var belly_sliding: bool = false
+var landing_quality: float = 0.0
 
 var movement_state: MovementState = MovementState.AIR
 var floor_normal: Vector3 = Vector3.UP
@@ -35,6 +38,7 @@ var air_accel_limit_eff: float = 6.0
 signal state_changed(new_state: MovementState)
 signal jumped()
 signal landed()
+signal landing_evaluated(quality: float)
 signal wall_hit(normal: Vector3)
 
 func _ready() -> void:
@@ -204,6 +208,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_apply_air_acceleration(wishdir, delta)
 		_apply_gravity(delta)
+	# Short snap on ramps allows natural lip departures instead of magnetic attachment.
+	floor_snap_length = ramp_snap_distance if on_floor and _is_surf_surface(floor_normal) else config.ground_snap_distance
+	if launch:
+		floor_snap_length = 0.0
+	var incoming: Vector3 = velocity
 	move_and_slide()
 	collision_count = get_slide_collision_count()
 	for i in range(collision_count):
@@ -215,7 +224,14 @@ func _physics_process(delta: float) -> void:
 		floor_normal = get_floor_normal()
 		surface_normal = floor_normal
 		movement_state = MovementState.SURF if _is_surf_surface(floor_normal) else MovementState.GROUND
-		if movement_state == MovementState.SURF or ground_speed >= slide_entry_speed:
+		if previous_state == MovementState.AIR and not launch:
+			var tangent: Vector3 = _project_onto_plane(incoming, floor_normal)
+			landing_quality = clampf(tangent.length() / maxf(incoming.length(), 0.001), 0.0, 1.0)
+			# Recover only collision-lost tangent, never normal impact energy.
+			if collision_count == 1 and tangent.length() > velocity.length() and incoming.dot(floor_normal) < 0.0:
+				velocity = tangent * clampf(landing_retention, 0.0, 1.0)
+			landing_evaluated.emit(landing_quality)
+		if movement_state == MovementState.SURF or Vector2(velocity.x, velocity.z).length() >= slide_entry_speed:
 			belly_sliding = true
 	else:
 		movement_state = MovementState.AIR
@@ -235,6 +251,7 @@ func set_velocity_vector(new_velocity: Vector3) -> void:
 
 func reset_movement() -> void:
 	belly_sliding = false
+	landing_quality = 0.0
 	floor_normal = Vector3.UP
 	surface_normal = Vector3.UP
 	velocity = Vector3.ZERO
