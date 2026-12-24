@@ -14,6 +14,7 @@ checks = [
     ("F5 startup", ["--quit-after", "120"], None),
     ("Playground integration", ["--script", "tests/playground_smoke.gd"], "PLAYGROUND SMOKE failures=0"),
     ("Course navigation", ["--fixed-fps", "60", "--script", "tests/course_navigation.gd"], "COURSE NAVIGATION failures=0"),
+    ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
     ("Mountain Pass integration", ["--script", "tests/mountain_pass_integration.gd"], "MOUNTAIN PASS INTEGRATION failures=0"),
 ]
 for name, arguments, marker in checks:
