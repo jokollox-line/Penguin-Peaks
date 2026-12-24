@@ -11,7 +11,10 @@ enum CameraMode { THIRD_PERSON, FIRST_PERSON, SURF_CAM }
 @export var lag_speed: float = 10.0
 @export var mouse_sensitivity: float = 0.003
 @export var fov_base: float = 75.0
-@export var fov_speed_scale: float = 0.02
+@export var fov_speed_scale: float = 0.32
+@export var max_speed_fov_bonus: float = 16.0
+@export var max_bank_degrees: float = 7.0
+var current_bank: float = 0.0
 @export var speed_fov_enabled: bool = true
 @export var reduced_motion: bool = false
 @export var min_distance: float = 1.0
@@ -34,6 +37,7 @@ func _ready() -> void:
 	current_pitch = deg_to_rad(pitch)
 	current_yaw = deg_to_rad(yaw)
 	current_distance = distance
+	_aim_vectors()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -57,6 +61,7 @@ func _process(delta: float) -> void:
 		_apply_rotation()
 		if camera != null:
 			camera.fov = fov_base
+			camera.rotation.z = 0.0
 		return
 
 	var dir: Vector3 = _direction_from_angles(current_yaw, current_pitch)
@@ -66,7 +71,7 @@ func _process(delta: float) -> void:
 	if reduced_motion:
 		global_position = adjusted
 	else:
-		global_position = global_position.lerp(adjusted, clamp(lag_speed * delta, 0.0, 1.0))
+		global_position = global_position.lerp(adjusted, 1.0 - exp(-lag_speed * delta))
 
 	var look_target: Vector3 = target_pos + Vector3.UP * (height * 0.4)
 	look_at(look_target, Vector3.UP)
@@ -74,10 +79,16 @@ func _process(delta: float) -> void:
 
 	if camera != null:
 		var fov: float = fov_base
-		if speed_fov_enabled and target is CharacterBody3D:
+		if speed_fov_enabled and not reduced_motion and target is CharacterBody3D:
 			var speed: float = Vector3(target.velocity.x, 0.0, target.velocity.z).length()
-			fov += speed * fov_speed_scale
-		camera.fov = lerp(camera.fov, clamp(fov, 55.0, 110.0), 6.0 * delta)
+			fov += minf(speed * fov_speed_scale, max_speed_fov_bonus)
+		camera.fov = lerpf(camera.fov, clampf(fov, 55.0, 110.0), 1.0 - exp(-6.0 * delta))
+		var bank: float = 0.0
+		if not reduced_motion and target is SurfMovementController:
+			if target.movement_state == SurfMovementController.MovementState.SURF:
+				bank = clampf(target.surface_normal.dot(aim_right), -1.0, 1.0) * deg_to_rad(max_bank_degrees)
+		current_bank = lerpf(current_bank, bank, 1.0 - exp(-7.0 * delta))
+		camera.rotation.z = current_bank
 
 func _direction_from_angles(yaw: float, pitch: float) -> Vector3:
 	var cp: float = cos(pitch)
