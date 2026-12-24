@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_steep_ramp()
 	_test_landing_projection()
 	_test_carve_step_consistency()
+	_test_competitive_integrity()
 
 	ctrl.free()
 	if failures == 0:
@@ -147,3 +148,20 @@ func _test_carve_step_consistency() -> void:
 	for i in range(120):
 		ctrl._carve(Vector3.FORWARD, Vector3.UP, 1.0 / 120.0)
 	_check("carving consistent across physics rates", ctrl.velocity.distance_to(result_60) < 0.02)
+
+func _test_competitive_integrity() -> void:
+	var runner := CourseRunner.new()
+	runner.required_checkpoints = ["a", "b"]
+	runner.run_state = CourseRunner.RunState.ACTIVE
+	runner.register_checkpoint("b")
+	_check("out of order checkpoint invalidates run", not runner.run_valid)
+	_check("missing checkpoint prevents completion", not runner._route_complete())
+	runner.run_valid = true
+	runner.register_checkpoint("a")
+	runner.register_checkpoint("a")
+	runner.register_checkpoint("b")
+	_check("ordered route completes", runner._route_complete() and runner.run_valid)
+	_check("duplicate checkpoints ignored", runner.checkpoints_reached.size() == 2)
+	_check("malformed replay rejected", not runner._valid_record({"time": 1.0, "samples": [[0.0], [1.0]]}))
+	_check("valid replay accepted", runner._valid_record({"time": 1.0, "samples": [[0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]], "splits": {"a": 0.2, "b": 0.8}}))
+	runner.free()
