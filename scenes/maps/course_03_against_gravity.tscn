@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource path="res://assets/environments/lighting/cosmic_aurora.tscn" type="PackedScene" id="1"]
 [ext_resource path="res://systems/timing/course_runner.gd" type="Script" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource path="res://scenes/player/penguin.tscn" type="PackedScene" id="4"]
 [ext_resource path="res://systems/camera/game_camera.gd" type="Script" id="5"]
 [ext_resource path="res://assets/environments/meshes/terrain/mountain_formation.tscn" type="PackedScene" id="6"]
+
+[ext_resource type="Script" path="res://systems/maps/course_play.gd" id="play"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_1"]
 size = Vector2(100, 100)
@@ -62,6 +64,7 @@ size = Vector3(2, 4, 2)
 size = Vector3(120, 4, 120)
 
 [node name="CourseRoot" type="Node3D"]
+script = ExtResource("play")
 
 [node name="Lighting" parent="." instance = ExtResource("1")]
 
@@ -70,12 +73,13 @@ script = ExtResource("2")
 course_definition_path = "res://resources/courses/course_03_against_gravity.tres"
 
 [node name="Penguin" parent="." instance = ExtResource("4")]
-position = Vector3(0, 12, -15)
+position = Vector3(0, 13.2, -15.8)
 
 [node name="GameCamera" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("5")
 target = NodePath("../Penguin")
 mode = 0
+yaw = 180.0
 position = Vector3(0, 2, 0)
 
 [node name="SnowTerrain" type="StaticBody3D" parent="."]
@@ -151,7 +155,7 @@ shape = SubResource("BoxShape3D_12")
 [node name="FinishGate" type="StaticBody3D" parent="."]
 collision_layer = 3
 collision_mask = 0
-position = Vector3(-1, 2, 21)
+position = Vector3(-1, 0.4, 21)
 
 [node name="FinishGatePillarL" type="MeshInstance3D" parent="FinishGate"]
 mesh = SubResource("BoxMesh_13")
@@ -170,7 +174,7 @@ script = ExtResource("3")
 trigger_type = 0
 monitoring = true
 collision_mask = 1
-position = Vector3(0, 6, -15)
+position = Vector3(0, 13.3, -13.3)
 
 [node name="StartTriggerShape" type="CollisionShape3D" parent="StartTrigger"]
 shape = SubResource("BoxShape3D_16")

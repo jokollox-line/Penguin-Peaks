@@ -1,7 +1,7 @@
 # Course 04 — Mountain Pass
 
 - Mountain: Crown Peak; difficulty: Medium (provisional until manual playtest).
-- Direct test: open `scenes/maps/course_04_mountain_pass.tscn`, press F6. Or run F5 and press 4 in the physics lab. Press 1 to return.
+- Direct test: open `scenes/maps/course_04_mountain_pass.tscn`, press F6. Or run F5 and select Mountain Pass. Esc opens the pause menu; select Course Selection to return.
 - Route: flat start deck at 24 m, 130 m of continuous blue-ice downhill terrain, twin 38-degree banked surf rails on the middle sections, a runout and a timed finish gate.
 - Visual direction: bright alpine daylight, fogged mountain silhouettes, snow-capped pine tiers, blue ice, rock/ice clusters, a wooden rescue hut and orange trail markers.
 - Native scene assets under `assets/environments/mountain_pass/` are reusable independent PackedScenes; the track has separate physics bodies with matching mesh/collision dimensions.
@@ -24,4 +24,4 @@ The existing shared `scenes/player/penguin.tscn` instantiates the asset, retains
 Run `scenes/player/character_showcase.tscn` with F6; keys 1–0 preview these animations. The character is a stylized modular prototype, not a final skinned/rigged GLB; all source geometry and clips are editable in Godot. Cosmetics are currently integrated into the default model; a later wardrobe integration should replace the fixed meshes with interchangeable assets.
 
 ## QA
-`python tests/validate_project.py godot` runs the import, resource instantiation, movement, progression, F5 boot, lab smoke and Mountain Pass integration. The Mountain Pass integration drives the player from spawn across the timed start and finish with real input and no teleport during the timed run; also checks animation availability, input-driven jump/waddle states and restart.
+`python tests/validate_project.py godot` runs the import, resource instantiation, movement, progression, F5 boot, lab smoke, course navigation and Mountain Pass integration. The Mountain Pass integration drives the player from spawn across the timed start and finish with real input and no teleport during the timed run; also checks animation availability, input-driven jump/waddle states and restart.

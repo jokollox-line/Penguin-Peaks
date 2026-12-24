@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource path="res://assets/environments/lighting/sunny_alpine.tscn" type="PackedScene" id="1"]
 [ext_resource path="res://systems/timing/course_runner.gd" type="Script" id="2"]
@@ -7,6 +7,9 @@
 [ext_resource path="res://scenes/player/penguin.tscn" type="PackedScene" id="5"]
 [ext_resource path="res://systems/camera/game_camera.gd" type="Script" id="6"]
 [ext_resource path="res://assets/environments/meshes/terrain/mountain_formation.tscn" type="PackedScene" id="7"]
+[ext_resource path="res://assets/environments/meshes/decoration/pine_tree.tscn" type="PackedScene" id="8"]
+
+[ext_resource type="Script" path="res://systems/maps/course_play.gd" id="play"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_1"]
 size = Vector2(60, 60)
@@ -15,10 +18,10 @@ size = Vector2(60, 60)
 size = Vector3(60, 1, 60)
 
 [sub_resource type="BoxMesh" id="BoxMesh_3"]
-size = Vector3(4, 0.2, 4)
+size = Vector3(4, 0.2, 8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_4"]
-size = Vector3(4, 0.2, 4)
+size = Vector3(4, 0.2, 8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_5"]
 size = Vector3(8, 0.4, 10)
@@ -65,7 +68,14 @@ size = Vector3(3, 3, 1)
 [sub_resource type="BoxShape3D" id="BoxShape3D_19"]
 size = Vector3(100, 4, 100)
 
+[sub_resource type="BoxMesh" id="BoxMesh_20"]
+size = Vector3(3, 0.2, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_21"]
+size = Vector3(3, 0.2, 3)
+
 [node name="CourseRoot" type="Node3D"]
+script = ExtResource("play")
 
 [node name="Lighting" parent="." instance = ExtResource("1")]
 
@@ -74,12 +84,13 @@ script = ExtResource("2")
 course_definition_path = "res://resources/courses/course_01_first_flight.tres"
 
 [node name="Penguin" parent="." instance = ExtResource("5")]
-position = Vector3(0, 6, -10)
+position = Vector3(0, 6.7, -13.8)
 
 [node name="GameCamera" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("6")
 target = NodePath("../Penguin")
 mode = 0
+yaw = 180.0
 position = Vector3(0, 2, 0)
 
 [node name="SnowTerrain" type="StaticBody3D" parent="."]
@@ -97,7 +108,7 @@ position = Vector3(0, -0.5, 0)
 [node name="StartPad" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
-position = Vector3(0, 0.5, -12)
+position = Vector3(0, 5.5, -12)
 
 [node name="StartPadVisual" type="MeshInstance3D" parent="StartPad"]
 mesh = SubResource("BoxMesh_3")
@@ -109,7 +120,7 @@ shape = SubResource("BoxShape3D_4")
 collision_layer = 2
 collision_mask = 1
 position = Vector3(0, 2.5, -4)
-rotation_degrees = Vector3(-35, 0, 0)
+rotation_degrees = Vector3(35, 0, 0)
 
 [node name="Ramp1Visual" type="MeshInstance3D" parent="Ramp1"]
 mesh = SubResource("BoxMesh_5")
@@ -121,7 +132,7 @@ shape = SubResource("BoxShape3D_6")
 collision_layer = 2
 collision_mask = 1
 position = Vector3(0, -0.5, 6)
-rotation_degrees = Vector3(-25, 0, 0)
+rotation_degrees = Vector3(25, 0, 0)
 
 [node name="Ramp2Visual" type="MeshInstance3D" parent="Ramp2"]
 mesh = SubResource("BoxMesh_7")
@@ -132,7 +143,7 @@ shape = SubResource("BoxShape3D_8")
 [node name="FinishPad" type="StaticBody3D" parent="."]
 collision_layer = 2
 collision_mask = 1
-position = Vector3(0, 0.2, 14)
+position = Vector3(0, -0.02, 14)
 
 [node name="FinishPadVisual" type="MeshInstance3D" parent="FinishPad"]
 mesh = SubResource("BoxMesh_9")
@@ -140,10 +151,43 @@ mesh = SubResource("BoxMesh_9")
 [node name="FinishPadCollision" type="CollisionShape3D" parent="FinishPad"]
 shape = SubResource("BoxShape3D_10")
 
+[node name="TreePlatform1" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(-7, 1.5, -8)
+
+[node name="TreePlatform1Visual" type="MeshInstance3D" parent="TreePlatform1"]
+mesh = SubResource("BoxMesh_20")
+
+[node name="TreePlatform1Collision" type="CollisionShape3D" parent="TreePlatform1"]
+shape = SubResource("BoxShape3D_21")
+
+[node name="TreePlatform2" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(-8, 1.0, -1)
+
+[node name="TreePlatform2Visual" type="MeshInstance3D" parent="TreePlatform2"]
+mesh = SubResource("BoxMesh_20")
+
+[node name="TreePlatform2Collision" type="CollisionShape3D" parent="TreePlatform2"]
+shape = SubResource("BoxShape3D_21")
+
+[node name="TreePlatform3" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 1
+position = Vector3(-9, 0.5, 6)
+
+[node name="TreePlatform3Visual" type="MeshInstance3D" parent="TreePlatform3"]
+mesh = SubResource("BoxMesh_20")
+
+[node name="TreePlatform3Collision" type="CollisionShape3D" parent="TreePlatform3"]
+shape = SubResource("BoxShape3D_21")
+
 [node name="StartGate" type="StaticBody3D" parent="."]
 collision_layer = 3
 collision_mask = 0
-position = Vector3(0, 2, -11)
+position = Vector3(0, 5.6, -11)
 
 [node name="StartGatePillarL" type="MeshInstance3D" parent="StartGate"]
 mesh = SubResource("BoxMesh_11")
@@ -170,7 +214,7 @@ position = Vector3(0, 1.5, 0)
 [node name="FinishGate" type="StaticBody3D" parent="."]
 collision_layer = 3
 collision_mask = 0
-position = Vector3(0, 2, 15)
+position = Vector3(0, 0.08, 15)
 
 [node name="FinishGatePillarL" type="MeshInstance3D" parent="FinishGate"]
 mesh = SubResource("BoxMesh_15")
@@ -214,3 +258,64 @@ rotation_degrees = Vector3(0, 20, 0)
 [node name="RightMountain" type="Node3D" parent="." instance = ExtResource("7")]
 position = Vector3(28, 12, -12)
 rotation_degrees = Vector3(0, -20, 0)
+
+[node name="FarLeftMountain" type="Node3D" parent="." instance = ExtResource("7")]
+position = Vector3(-45, 15, 0)
+rotation_degrees = Vector3(0, 15, 0)
+
+[node name="FarRightMountain" type="Node3D" parent="." instance = ExtResource("7")]
+position = Vector3(45, 15, 0)
+rotation_degrees = Vector3(0, -15, 0)
+
+[node name="RearLeftMountain" type="Node3D" parent="." instance = ExtResource("7")]
+position = Vector3(-18, 10, -40)
+rotation_degrees = Vector3(0, 30, 0)
+
+[node name="RearRightMountain" type="Node3D" parent="." instance = ExtResource("7")]
+position = Vector3(18, 10, -40)
+rotation_degrees = Vector3(0, -30, 0)
+
+[node name="TreeLeft1" parent="." instance = ExtResource("8")]
+position = Vector3(-32, 1, -15)
+
+[node name="TreeLeft2" parent="." instance = ExtResource("8")]
+position = Vector3(-34, 1, -5)
+
+[node name="TreeLeft3" parent="." instance = ExtResource("8")]
+position = Vector3(-35, 1, 5)
+
+[node name="TreeLeft4" parent="." instance = ExtResource("8")]
+position = Vector3(-33, 1, 15)
+
+[node name="TreeRight1" parent="." instance = ExtResource("8")]
+position = Vector3(32, 1, -15)
+
+[node name="TreeRight2" parent="." instance = ExtResource("8")]
+position = Vector3(34, 1, -5)
+
+[node name="TreeRight3" parent="." instance = ExtResource("8")]
+position = Vector3(35, 1, 5)
+
+[node name="TreeRight4" parent="." instance = ExtResource("8")]
+position = Vector3(33, 1, 15)
+
+[node name="TreeBackLeft" parent="." instance = ExtResource("8")]
+position = Vector3(-20, 1, -35)
+
+[node name="TreeBackRight" parent="." instance = ExtResource("8")]
+position = Vector3(20, 1, -35)
+
+[node name="TreeFrontLeft" parent="." instance = ExtResource("8")]
+position = Vector3(-22, 1, 25)
+
+[node name="TreeFrontRight" parent="." instance = ExtResource("8")]
+position = Vector3(22, 1, 25)
+
+[node name="SlalomTree1" parent="." instance = ExtResource("8")]
+position = Vector3(-9, 1, -10)
+
+[node name="SlalomTree2" parent="." instance = ExtResource("8")]
+position = Vector3(-10, 1, -3)
+
+[node name="SlalomTree3" parent="." instance = ExtResource("8")]
+position = Vector3(-11, 1, 4)

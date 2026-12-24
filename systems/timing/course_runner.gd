@@ -33,7 +33,7 @@ func start_run(course_definition: CourseDefinition) -> void:
 	run_state = RunState.ACTIVE
 	run_time = 0.0
 	start_time = Time.get_ticks_msec() / 1000.0
-	run_valid = course_definition.requires_interrupted_run
+	run_valid = true
 	checkpoints_reached = []
 	state_changed.emit(RunState.ACTIVE)
 	run_started.emit(current_course_id)
@@ -42,7 +42,7 @@ func start_run(course_definition: CourseDefinition) -> void:
 func finish_run() -> void:
 	if run_state != RunState.ACTIVE:
 		return
-	var finish_time: float = Time.get_ticks_msec() / 1000.0 - start_time
+	var finish_time: float = run_time
 	run_time = finish_time
 	var medal: String = course_def.get_medal_for_time(finish_time) if course_def != null else "None"
 	run_state = RunState.FINISHED
@@ -75,9 +75,11 @@ func invalidate_run() -> void:
 	run_valid = false
 
 func get_run_time() -> float:
-	if run_state == RunState.ACTIVE:
-		return Time.get_ticks_msec() / 1000.0 - start_time
 	return run_time
+
+func _physics_process(delta: float) -> void:
+	if run_state == RunState.ACTIVE:
+		run_time += delta
 
 func _apply_course_tuning(def: CourseDefinition) -> void:
 	var penguin: Node = get_node_or_null("../Penguin")

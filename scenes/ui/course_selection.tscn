@@ -14,6 +14,9 @@ size_flags_vertical = 3
 
 [node name="RootPanel" type="PanelContainer" parent="CanvasLayer"]
 anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1")
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = ExtResource("extra_4")
@@ -26,53 +29,64 @@ alignment = 1
 theme_override_constants/separation = 24
 
 [node name="MountainTitleLabel" type="Label" parent="CanvasLayer/RootPanel/VBoxContainer"]
-text = "Rookie Ridge"
+text = "PENGUIN PEAKS — Select a course"
 theme_override_font_sizes/font_size = 32
 theme_override_colors/font_color = Color(0.0, 0.67, 0.76, 1.0)
 horizontal_alignment = 1
 
 [node name="CourseGrid" type="GridContainer" parent="CanvasLayer/RootPanel/VBoxContainer"]
 columns = 2
-custom_constants/h_separation = 24
-custom_constants/v_separation = 24
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 24
 size_flags_horizontal = 3
 
 [node name="BtnCourse01" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
 text = "First Flight — Easy"
 theme_override_font_sizes/font_size = 20
-custom_minimum_size = Vector2(300, 80)
+custom_minimum_size = Vector2(300, 66)
+size_flags_horizontal = 3
 
 [node name="BtnCourse02" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
 text = "Cold Rush — Hard"
 theme_override_font_sizes/font_size = 20
-custom_minimum_size = Vector2(300, 80)
+custom_minimum_size = Vector2(300, 66)
+size_flags_horizontal = 3
 disabled = true
 
 [node name="BtnCourse03" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
 text = "Against Gravity — Insane"
 theme_override_font_sizes/font_size = 20
-custom_minimum_size = Vector2(300, 80)
+custom_minimum_size = Vector2(300, 66)
+size_flags_horizontal = 3
 disabled = true
 
 [node name="BtnCourse04" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
 text = "Mountain Pass — Medium"
 theme_override_font_sizes/font_size = 20
-custom_minimum_size = Vector2(300, 80)
+custom_minimum_size = Vector2(300, 66)
+size_flags_horizontal = 3
 
 [node name="BtnCourse05" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
 text = "Flipper Forest — Normal"
 theme_override_font_sizes/font_size = 20
-custom_minimum_size = Vector2(300, 80)
+custom_minimum_size = Vector2(300, 66)
+size_flags_horizontal = 3
 disabled = true
 
 [node name="BtnCourse06" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer/CourseGrid"]
 text = "Glacier Valley — Hard"
 theme_override_font_sizes/font_size = 20
-custom_minimum_size = Vector2(300, 80)
+custom_minimum_size = Vector2(300, 66)
+size_flags_horizontal = 3
 disabled = true
 
 [node name="BtnBack" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer"]
-text = "Back to Mountains"
+text = "Physics Lab"
 theme_override_font_sizes/font_size = 20
 custom_minimum_size = Vector2(240, 50)
-size_flags_horizontal = 1
+size_flags_horizontal = 4
+
+[node name="BtnShowcase" type="Button" parent="CanvasLayer/RootPanel/VBoxContainer"]
+text = "Penguin Animation Preview"
+custom_minimum_size = Vector2(240, 50)
+size_flags_horizontal = 4

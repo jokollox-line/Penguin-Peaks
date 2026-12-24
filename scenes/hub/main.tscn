@@ -1,23 +1,9 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource path="res://systems/persistence/scene_transition.gd" type="Script" id="1"]
-[ext_resource path="res://scenes/hub/main.gd" type="Script" id="2"]
+[ext_resource type="Script" path="res://scenes/hub/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/course_selection.tscn" id="2"]
 
 [node name="Main" type="Node"]
-script = ExtResource("2")
+script = ExtResource("1")
 
-[node name="CanvasLayer" type="CanvasLayer" parent="."]
-
-[node name="UI" type="Control" parent="CanvasLayer"]
-anchors_preset = 15
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="TitleLabel" type="Label" parent="CanvasLayer/UI"]
-text = "Penguin Peaks"
-anchor_left = 0.0
-anchor_top = 0.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="CourseSelection" parent="." instance=ExtResource("2")]

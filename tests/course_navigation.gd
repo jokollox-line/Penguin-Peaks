@@ -1,0 +1,110 @@
+extends SceneTree
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _check(message: String, condition: bool) -> void:
+	print(("PASS: " if condition else "FAIL: ") + message)
+	if not condition:
+		failures += 1
+
+func _frames() -> void:
+	await process_frame
+	await process_frame
+
+func _ticks(count: int) -> void:
+	for i in range(count):
+		await physics_frame
+
+func _click(button: Button) -> void:
+	var position := button.get_global_rect().get_center()
+	print("CLICK ",button.name," rect=",button.get_global_rect()," viewport=",root.get_visible_rect())
+	for down in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		mouse.position = position
+		mouse.global_position = position
+		mouse.pressed = down
+		root.push_input(mouse, true)
+		await process_frame
+
+func _run() -> void:
+	change_scene_to_file("res://scenes/hub/main.tscn")
+	await _frames()
+	for i in range(1, 7):
+		var main := current_scene
+		var grid := main.get_node("CourseSelection/CanvasLayer/RootPanel/VBoxContainer/CourseGrid")
+		var button := grid.get_node("BtnCourse%02d" % i) as Button
+		_check("course %d selectable" % i, not button.disabled and button.is_visible_in_tree() and button.size.x > 0)
+		await _click(button)
+		await _frames()
+		var course := current_scene as CoursePlay
+		_check("course %d enters correct scene" % i, course != null and course.runner.course_def.course_id == "course_%02d" % i)
+		if course == null:
+			quit(1)
+			return
+		await _ticks(45)
+		_check("course %d spawn grounded" % i, course.penguin.is_on_floor())
+		var pos := course.penguin.position
+		Input.action_press("move_forward")
+		await _ticks(75)
+		Input.action_release("move_forward")
+		var dir := -1.0 if i == 4 else 1.0
+		_check("course %d forward toward route" % i, (course.penguin.position.z - pos.z) * dir > 0.5)
+		_check("course %d gate starts run" % i, course.runner.run_state == CourseRunner.RunState.ACTIVE)
+		# Course 1 is the introductory direct route and should be finishable with W.
+		if i == 1:
+			Input.action_press("move_forward")
+			for tick in range(600):
+				await physics_frame
+				if course.runner.run_state == CourseRunner.RunState.FINISHED:
+					break
+			Input.action_release("move_forward")
+			_check("First Flight direct route completes without teleport", course.runner.run_state == CourseRunner.RunState.FINISHED and course.runner.run_time > 0)
+		var nav := course.get_node("PlaytestNavigation") as PlaytestNavigation
+		var event := InputEventAction.new()
+		event.action = "ui_cancel"
+		event.pressed = true
+		Input.parse_input_event(event)
+		await _frames()
+		_check("course %d pause shows menu" % i, paused and nav.menu.visible)
+		var elapsed := course.runner.get_run_time()
+		await create_timer(0.15, true).timeout
+		_check("course %d pause freezes timer" % i, is_equal_approx(course.runner.get_run_time(), elapsed))
+		var stack := nav.menu.get_node("RootPanel/VBoxContainer")
+		_check("course %d pause buttons inside viewport" % i, root.get_visible_rect().has_point((stack.get_node("BtnResume") as Button).get_global_rect().get_center()))
+		await _click(stack.get_node("BtnResume") as Button)
+		_check("course %d resume" % i, not paused and not nav.menu.visible)
+		nav._pause()
+		await _click(stack.get_node("BtnRestart") as Button)
+		await _frames()
+		_check("course %d restart" % i, current_scene != course and not paused)
+		nav = current_scene.get_node("PlaytestNavigation") as PlaytestNavigation
+		nav._pause()
+		await _click(nav.menu.get_node("RootPanel/VBoxContainer/BtnMainMenu") as Button)
+		await _frames()
+		_check("course %d returns to selector" % i, current_scene is Main and not paused)
+	var stack := (current_scene as Main).grid.get_parent()
+	await _click(stack.get_node("BtnBack") as Button)
+	await _frames()
+	_check("physics laboratory selectable", current_scene.scene_file_path.ends_with("physics_lab.tscn"))
+	var lab_nav := current_scene.get_node("PlaytestNavigation") as PlaytestNavigation
+	lab_nav._pause()
+	await _frames()
+	await _click(lab_nav.menu.get_node("RootPanel/VBoxContainer/BtnMainMenu") as Button)
+	await _frames()
+	_check("physics lab returns to selector", current_scene is Main)
+	stack = (current_scene as Main).grid.get_parent()
+	await _click(stack.get_node("BtnShowcase") as Button)
+	await _frames()
+	_check("character preview selectable", current_scene.scene_file_path.ends_with("character_showcase.tscn"))
+	var back := InputEventAction.new()
+	back.action = "ui_cancel"
+	back.pressed = true
+	root.push_input(back, true)
+	await _frames()
+	_check("character preview returns to selector", current_scene is Main)
+	print("COURSE NAVIGATION failures=", failures)
+	quit(failures)

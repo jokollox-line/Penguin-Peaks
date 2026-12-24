@@ -35,7 +35,7 @@ func _ready() -> void:
 	current_yaw = deg_to_rad(yaw)
 	current_distance = distance
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		return

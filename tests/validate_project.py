@@ -13,6 +13,7 @@ checks = [
     ("Progression", ["res://tests/progression/runner.tscn"], "PROGRESSION TESTS: ALL TESTS PASSED"),
     ("F5 startup", ["--quit-after", "120"], None),
     ("Playground integration", ["--script", "tests/playground_smoke.gd"], "PLAYGROUND SMOKE failures=0"),
+    ("Course navigation", ["--fixed-fps", "60", "--script", "tests/course_navigation.gd"], "COURSE NAVIGATION failures=0"),
     ("Mountain Pass integration", ["--script", "tests/mountain_pass_integration.gd"], "MOUNTAIN PASS INTEGRATION failures=0"),
 ]
 for name, arguments, marker in checks:
@@ -21,6 +22,6 @@ for name, arguments, marker in checks:
                             cwd=root, capture_output=True, text=True, timeout=120)
     output = result.stdout + result.stderr
     print(output, flush=True)
-    if result.returncode or re.search(r"(?m)^(?:SCRIPT ERROR|ERROR|FAIL:)", output) or (marker and marker not in output):
+    if result.returncode or re.search(r"(?m)^(?:SCRIPT ERROR|ERROR|FAIL:|WARNING: Parent path)", output) or (marker and marker not in output):
         raise SystemExit(f"FAILED: {name}")
 print("ALL VALIDATION CHECKS PASSED")

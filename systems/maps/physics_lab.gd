@@ -13,6 +13,9 @@ func _ready() -> void:
 	penguin = _spawn_penguin()
 	camera_rig = _spawn_camera()
 	debug_label = _create_debug_overlay()
+	var nav := PlaytestNavigation.new()
+	nav.name = "PlaytestNavigation"
+	add_child(nav)
 
 func _spawn_penguin() -> SurfMovementController:
 	var scene: PackedScene = load("res://scenes/player/penguin.tscn")
@@ -161,5 +164,5 @@ func _update_debug_label() -> void:
 	text += "FPS:         %.1f\n" % [Engine.get_frames_per_second()]
 	text += "\n"
 	text += "WASD = move   Space = jump   R = restart   4 = Mountain Pass\n"
-	text += "P = camera mode   Mouse = look   Esc = release cursor\n"
+	text += "P = camera mode   Mouse = look   Esc = pause / courses\n"
 	debug_label.text = text
