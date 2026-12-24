@@ -19,6 +19,9 @@ func _ready() -> void:
 	_test_keep_on_surface()
 	_test_momentum_preservation_surf()
 	_test_restart_reset()
+	_test_carve_energy()
+	_test_neutral_air()
+	_test_steep_ramp()
 
 	ctrl.free()
 	if failures == 0:
@@ -108,3 +111,20 @@ func _test_restart_reset() -> void:
 	ctrl.velocity = Vector3(999, 999, 999)
 	ctrl.reset_movement()
 	_check("reset zeroes velocity", ctrl.velocity == Vector3.ZERO)
+
+func _test_carve_energy() -> void:
+	ctrl.velocity = Vector3(30, 0, 0)
+	var before: float = ctrl.velocity.length()
+	ctrl._carve(Vector3.FORWARD, Vector3.UP, 1.0 / 60.0)
+	_check("carving preserves tangential speed", _approx(ctrl.velocity.length(), before))
+	_check("carving turns toward input", ctrl.velocity.z < 0.0)
+
+func _test_neutral_air() -> void:
+	ctrl.velocity = Vector3(30, -4, 0)
+	var before: Vector3 = ctrl.velocity
+	ctrl._apply_air_acceleration(Vector3.ZERO, 1.0 / 60.0)
+	_check("neutral air input preserves momentum", ctrl.velocity == before)
+
+func _test_steep_ramp() -> void:
+	_check("60 degree ramp is surfable", ctrl._is_surf_surface(Vector3(0, 0.5, 0.8660254)))
+	_check("vertical wall is not surfable", not ctrl._is_surf_surface(Vector3.RIGHT))
