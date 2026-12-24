@@ -48,16 +48,20 @@ func _make_ghost() -> void:
 	if best_record.get("samples", []).size() < 2:
 		return
 	ghost = Node3D.new()
-	var visual := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.3
-	mesh.height = 0.9
-	visual.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.35, 0.85, 1.0, 0.45)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	visual.material_override = material
+	var visual := preload("res://assets/characters/rookie/rookie_visuals.tscn").instantiate() as Node3D
 	ghost.add_child(visual)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.35, 0.85, 1.0, 0.42)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for child in visual.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := child as MeshInstance3D
+		mesh_instance.material_override = material
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in visual.find_children("*", "AnimationPlayer", true, false):
+		var animation := child as AnimationPlayer
+		if animation.has_animation("belly_slide"):
+			animation.play("belly_slide")
 	get_parent().add_child(ghost)
 	_update_ghost()
 
@@ -71,6 +75,12 @@ func _update_ghost() -> void:
 	var b: Array = frames[mini(ghost_index + 1, frames.size() - 1)]
 	var weight: float = clampf((run_time - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
 	ghost.global_position = Vector3(a[1], a[2], a[3]).lerp(Vector3(b[1], b[2], b[3]), weight)
+	if a.size() >= 5 and b.size() >= 5:
+		ghost.rotation.y = lerp_angle(float(a[4]), float(b[4]), weight)
+	else:
+		var direction := Vector3(b[1] - a[1], 0.0, b[3] - a[3])
+		if direction.length_squared() > 0.001:
+			ghost.rotation.y = atan2(-direction.x, -direction.z)
 	ghost.visible = run_time <= float(frames.back()[0])
 
 func _capture_sample() -> void:
@@ -81,7 +91,9 @@ func _capture_sample() -> void:
 	if samples.size() >= MAX_SAMPLES:
 		return
 	var p: Vector3 = penguin.global_position
-	samples.append([run_time, p.x, p.y, p.z])
+	var visual := penguin.get_node_or_null("Visuals/VisualsInstance") as Node3D
+	var yaw: float = visual.global_rotation.y if visual != null else penguin.global_rotation.y
+	samples.append([run_time, p.x, p.y, p.z, yaw])
 
 
 signal run_started(course_id: String)
