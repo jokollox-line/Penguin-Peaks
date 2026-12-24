@@ -53,6 +53,7 @@ func _run() -> void:
 		Input.action_release("move_forward")
 		var dir := -1.0 if i == 4 else 1.0
 		_check("course %d forward toward route" % i, (course.penguin.position.z - pos.z) * dir > 0.5)
+		print("GATE TRACE course=", i, " position=", course.penguin.position, " velocity=", course.penguin.velocity, " state=", course.runner.run_state)
 		_check("course %d gate starts run" % i, course.runner.run_state == CourseRunner.RunState.ACTIVE)
 		# Course 1 is the introductory direct route and should be finishable with W.
 		if i == 1:
@@ -62,6 +63,7 @@ func _run() -> void:
 				if course.runner.run_state == CourseRunner.RunState.FINISHED:
 					break
 			Input.action_release("move_forward")
+			print("FINISH TRACE position=", course.penguin.position, " velocity=", course.penguin.velocity, " state=", course.runner.run_state)
 			_check("First Flight direct route completes without teleport", course.runner.run_state == CourseRunner.RunState.FINISHED and course.runner.run_time > 0)
 		var nav := course.get_node("PlaytestNavigation") as PlaytestNavigation
 		var event := InputEventAction.new()
