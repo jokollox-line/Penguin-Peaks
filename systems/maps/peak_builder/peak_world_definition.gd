@@ -18,6 +18,8 @@ const MAX_MODULES := 7
 @export var routes: Array[PeakRoute] = []
 static var working: PeakWorldDefinition
 static var play_route: int = 0
+# Session-only picked surface point. Infinity means use the selected course start.
+static var roam_spawn: Vector3 = Vector3.INF
 
 static func templates() -> Array[ParametricCourseModule]:
 	var result: Array[ParametricCourseModule] = []

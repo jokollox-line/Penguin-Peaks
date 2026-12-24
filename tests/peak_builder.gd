@@ -151,5 +151,40 @@ func _run() -> void:
 	await process_frame
 	editor=current_scene as PeakBuilderEditor
 	check("return to editor preserves exact edits",editor!=null and editor.data.fingerprint()==fingerprint)
+	# Choose a real point via the mountain preview, then spawn on the same collision.
+	if editor != null:
+		for i in range(3):
+			await physics_frame
+		var desired := Vector3(30,editor.data.terrain_height(30,315),315)
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = editor.camera.unproject_position(desired)
+		editor._preview_input(click)
+		for i in range(3):
+			await physics_frame
+		var selected := editor.picked_spawn
+		check("mountain preview click picks a collision point and enables Explore",selected.is_finite() and Vector2(selected.x,selected.z).distance_to(Vector2(30,315)) < 2.0 and not editor.explore_button.disabled)
+		if selected.is_finite():
+			editor.explore_button.pressed.emit()
+			await process_frame
+			await process_frame
+			play=current_scene as PeakWorldPlaytest
+			check("Explore enters the same world",play != null and play.data.fingerprint()==fingerprint)
+			if play != null:
+				for i in range(30):
+					await physics_frame
+				check("free explore spawns grounded at picked location, without starting a timer",play.penguin.is_on_floor() and Vector2(play.penguin.position.x,play.penguin.position.z).distance_to(Vector2(selected.x,selected.z))<2.0 and play.start_time<0)
+				play.penguin.position+=Vector3(10,0,0)
+				var restart := InputEventAction.new()
+				restart.action="restart"
+				restart.pressed=true
+				play._input(restart)
+				check("free roam restart remembers pin",play.penguin.position.distance_to(selected+Vector3.UP*0.75)<0.1)
+				var key := InputEventKey.new()
+				key.keycode=KEY_2
+				key.pressed=true
+				play._input(key)
+				check("route start remains accessible from free roaming",play.penguin.position.distance_to(play.data.route_point(1,0,0)+Vector3.UP*0.75)<0.1 and not play.roam_spawn.is_finite())
 	print("PEAK BUILDER failures=",failures)
 	quit(failures)

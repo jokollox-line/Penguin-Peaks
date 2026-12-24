@@ -19,6 +19,10 @@ var viewport: SubViewport
 var preview_root: Node3D
 var camera: Camera3D
 var mountain: PeakWorldMesh
+var spawn_pin: MeshInstance3D
+var explore_button: Button
+var pending_pick := Vector2.INF
+var picked_spawn := Vector3.INF
 var yaw := -0.5
 var pitch := 0.68
 var distance := 350.0
@@ -30,7 +34,7 @@ func _ready() -> void:
 	lane = clampi(PeakWorldDefinition.play_route,0,2)
 	_build_ui()
 	_refresh()
-	_status("Edit the selected route on Penguin Peaks. Right-drag orbit · middle-drag pan · wheel zoom.")
+	_status("Left-click snow to choose an exploration spawn. Right-drag orbit · middle-drag pan · wheel zoom.")
 
 func _button(parent: Node, title: String, action: Callable) -> Button:
 	var button := Button.new()
@@ -82,6 +86,8 @@ func _build_ui() -> void:
 	_button(header,"Save",_save)
 	_button(header,"Load",_load)
 	_button(header,"Playtest",_play)
+	explore_button = _button(header,"Explore pin",_explore)
+	explore_button.disabled = true
 	_button(header,"Hub",func(): PeakWorldDefinition.working=data.copy_world(); get_tree().change_scene_to_file(HUB))
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -178,7 +184,14 @@ func _rebuild_preview() -> void:
 		mountain.queue_free()
 	mountain = PeakWorldMesh.new()
 	preview_root.add_child(mountain)
-	mountain.build(data,false,lane,module_index)
+	# Use the same collision as runtime for exact preview picking.
+	mountain.build(data,true,lane,module_index)
+	picked_spawn = Vector3.INF
+	pending_pick = Vector2.INF
+	explore_button.disabled = true
+	if is_instance_valid(spawn_pin):
+		spawn_pin.queue_free()
+		spawn_pin = null
 
 func _update_camera() -> void:
 	camera.position = focus + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
@@ -195,12 +208,50 @@ func _preview_input(event: InputEvent) -> void:
 			focus += Vector3(0,0,1)*event.relative.y*distance*0.002
 			_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			pending_pick = event.position
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			distance = maxf(35.0,distance*0.88)
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distance = minf(750.0,distance*1.14)
 			_update_camera()
+
+func _physics_process(_delta: float) -> void:
+	if not pending_pick.is_finite():
+		return
+	var screen := pending_pick
+	pending_pick = Vector2.INF
+	var origin := camera.project_ray_origin(screen)
+	var direction := camera.project_ray_normal(screen)
+	var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*camera.far,2)
+	var hit := preview_root.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		_status("No mountain surface here. Click the snow or ice.")
+		return
+	picked_spawn = hit.position
+	if not is_instance_valid(spawn_pin):
+		spawn_pin = MeshInstance3D.new()
+		var marker := SphereMesh.new()
+		marker.radius = 1.0
+		marker.height = 2.0
+		spawn_pin.mesh = marker
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(1.0,0.65,0.1)
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spawn_pin.material_override = material
+		preview_root.add_child(spawn_pin)
+	spawn_pin.position = picked_spawn+Vector3.UP*1.25
+	explore_button.disabled = false
+	_status("Exploration pin · X %dm  Z %dm · Explore pin to spawn here." % [roundi(picked_spawn.x),roundi(picked_spawn.z)])
+
+func _explore() -> void:
+	if not picked_spawn.is_finite():
+		return
+	PeakWorldDefinition.working = data.copy_world()
+	PeakWorldDefinition.play_route = lane
+	PeakWorldDefinition.roam_spawn = picked_spawn
+	get_tree().change_scene_to_file(PLAYTEST)
 
 func _select_route(index: int) -> void:
 	lane = index
@@ -312,6 +363,7 @@ func _load() -> void:
 	_commit(loaded,"Saved world loaded.")
 
 func _play() -> void:
+	PeakWorldDefinition.roam_spawn = Vector3.INF
 	PeakWorldDefinition.working = data.copy_world()
 	PeakWorldDefinition.play_route = lane
 	get_tree().change_scene_to_file(PLAYTEST)

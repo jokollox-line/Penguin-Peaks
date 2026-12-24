@@ -12,17 +12,19 @@ var start_time := -1.0
 var elapsed := 0.0
 var previous_z := 0.0
 var finished := false
+var roam_spawn := Vector3.INF
 
 func _ready() -> void:
 	data = PeakWorldDefinition.current_world()
 	PeakWorldDefinition.working = data.copy_world()
 	lane = clampi(PeakWorldDefinition.play_route,0,2)
+	roam_spawn = PeakWorldDefinition.roam_spawn
 	add_child(LIGHTING.instantiate())
 	world = PeakWorldMesh.new()
 	add_child(world)
 	world.build(data,true)
 	penguin = PLAYER.instantiate() as SurfMovementController
-	penguin.position = data.route_point(lane,0.0,0.0)+Vector3.UP*0.75
+	penguin.position = _spawn_position()
 	add_child(penguin)
 	camera = GameCamera.new()
 	camera.target = penguin
@@ -41,9 +43,13 @@ func _ready() -> void:
 	layer.add_child(hud)
 	_reset(lane)
 
+func _spawn_position() -> Vector3:
+	var surface_point := roam_spawn if roam_spawn.is_finite() else data.route_point(lane,0.0,0.0)
+	return surface_point+Vector3.UP*0.75
+
 func _reset(index: int) -> void:
 	lane = clampi(index,0,2)
-	penguin.position = data.route_point(lane,0.0,0.0)+Vector3.UP*0.75
+	penguin.position = _spawn_position()
 	penguin.reset_movement()
 	camera.position = penguin.position+Vector3(0,4,-7)
 	camera.current_yaw = PI
@@ -51,7 +57,7 @@ func _reset(index: int) -> void:
 	start_time = -1.0
 	elapsed = 0.0
 	finished = false
-	previous_z = 0.0
+	previous_z = penguin.position.z
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -63,6 +69,8 @@ func _input(event: InputEvent) -> void:
 		_reset(lane)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_1,KEY_2,KEY_3]:
+			roam_spawn = Vector3.INF
+			PeakWorldDefinition.roam_spawn = Vector3.INF
 			_reset(event.keycode-KEY_1)
 
 func _physics_process(delta: float) -> void:
@@ -91,7 +99,7 @@ func _physics_process(delta: float) -> void:
 				finished=true
 	previous_z=p.z
 	var result := "Free roam" if start_time<0 else ("Finish %.2fs" % elapsed if finished else "Run %.2fs" % elapsed)
-	hud.text = "PEAK BUILDER PLAYTEST  ·  Route seed %s  ·  %s\nRoute %d  |  WASD move · Mouse look · Space jump · R retry\n1/2/3 summit starts · Esc return to editor" % [str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,lane+1]
+	hud.text = "PEAK BUILDER PLAYTEST  ·  Route seed %s  ·  %s\nRoute %d  |  WASD move · Mouse look · Space jump · R reset spawn\n1/2/3 summit starts · Esc return to editor" % [str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,lane+1]
 
 func _inside_route(index: int,point: Vector3) -> bool:
 	return point.x>=data.route_point(index,point.z,-1).x-0.8 and point.x<=data.route_point(index,point.z,1).x+0.8
