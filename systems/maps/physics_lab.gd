@@ -9,7 +9,7 @@ var fps: float = 0.0
 var peak_speed: float = 0.0
 var station: int = 0
 var stations: Array[Vector3] = [Vector3(0, 9.5, 15), Vector3(100, 2, 20), Vector3(140, 16, 20), Vector3(180, 12, 20), Vector3(220, 22, 20), Vector3(260, 2, 20), Vector3(300, 2, 20)]
-var station_names: Array[String] = ["Original course", "Acceleration", "Variable slopes", "Halfpipe", "Transfer gaps", "Material lanes (visual)", "High speed"]
+var station_names: Array[String] = ["Original course", "Acceleration", "Variable slopes", "Halfpipe", "Transfer gaps", "Material lanes", "High speed"]
 
 func _ready() -> void:
 	_build_lab_geometry()
@@ -64,6 +64,9 @@ func _add_static_box(node_name: String, position: Vector3, rotation_deg: Vector3
 	body.position = position
 	body.rotation_degrees = rotation_deg
 	body.collision_layer = 2
+	if node_name.begins_with("Material"):
+		var types: Array[String] = ["ice", "powder", "packed_snow", "rock"]
+		body.set_meta("surf_surface", types[node_name.trim_prefix("Material").to_int()])
 	body.collision_mask = 1
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -211,6 +214,8 @@ func _update_debug_label() -> void:
 	text += "FPS:         %.1f\n" % [Engine.get_frames_per_second()]
 	text += "\n"
 	text += "WASD = move   Space = jump   R = restart   4 = Mountain Pass\n"
+	text += "Surface: %s | Flipper: %s\n" % [penguin.surface_type, "ready" if penguin.flipper_available else "used"]
+	text += "Shift = dive/tuck | F = air correction\n"
 	text += "F5/F6 = station | F7 = 60 m/s speed test\n"
 	text += "P = camera mode   Mouse = look   Esc = pause / courses\n"
 	debug_label.text = text
