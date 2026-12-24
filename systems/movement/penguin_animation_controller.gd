@@ -21,12 +21,16 @@ var last_mark: Vector3 = Vector3.ZERO
 var mark_valid: bool = false
 var trail_mesh: BoxMesh
 var trail_material: StandardMaterial3D
+var impact_remaining: float = 0.0
+var impact_duration: float = 0.0
+var impact_severity: int = 0
 
 func _ready() -> void:
 	movement_controller.jumped.connect(trigger_jump)
 	_create_snow()
 	_create_feedback()
 	movement_controller.landing_evaluated.connect(_landing_feedback)
+	movement_controller.impact_detected.connect(_impact_feedback)
 	_play("idle")
 
 func _process(delta: float) -> void:
@@ -52,6 +56,8 @@ func _process(delta: float) -> void:
 		trigger_land()
 	was_grounded = on_ground
 
+	if impact_remaining > 0.0 and impact_severity >= 2:
+		return
 	if sliding:
 		one_shot_remaining = 0.0
 		was_sliding = true
@@ -164,8 +170,16 @@ func _update_presentation(delta: float, speed: float, sliding: bool, on_ground: 
 	var blend: float = 1.0 - exp(-10.0 * delta)
 	presentation_pitch = lerpf(presentation_pitch, pitch_target, blend)
 	presentation_roll = lerpf(presentation_roll, roll_target, blend)
+	impact_remaining = maxf(0.0, impact_remaining - delta)
+	var impact_roll: float = 0.0
+	if impact_remaining > 0.0:
+		var progress: float = 1.0 - impact_remaining / maxf(impact_duration, 0.001)
+		if impact_severity == 3:
+			impact_roll = TAU * progress
+		else:
+			impact_roll = sin(progress * TAU * 2.0) * (1.0 - progress) * (0.18 if impact_severity == 1 else 0.4)
 	visuals_node.rotation.x = presentation_pitch
-	visuals_node.rotation.z = presentation_roll
+	visuals_node.rotation.z = presentation_roll + impact_roll
 	if is_instance_valid(snow):
 		snow.emitting = sliding and speed > 2.0 and movement_controller.surface_type != "rock"
 		snow.amount_ratio = clampf(speed / 25.0, 0.1, 1.0)
@@ -247,3 +261,13 @@ func _exit_tree() -> void:
 	for mark in trail_marks:
 		if is_instance_valid(mark):
 			mark.queue_free()
+
+func _impact_feedback(severity: int, _impact_speed: float) -> void:
+	impact_severity = severity
+	impact_duration = 0.25 if severity == 1 else (0.4 if severity == 2 else 0.55)
+	impact_remaining = impact_duration
+	if severity >= 2:
+		_one_shot("crash", impact_duration)
+	if is_instance_valid(snow):
+		snow.restart()
+		snow.emitting = true
