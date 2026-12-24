@@ -6,9 +6,14 @@ var debug_label: Label
 var frame_time_sum: float = 0.0
 var frame_count: int = 0
 var fps: float = 0.0
+var peak_speed: float = 0.0
+var station: int = 0
+var stations: Array[Vector3] = [Vector3(0, 9.5, 15), Vector3(100, 2, 20), Vector3(140, 16, 20), Vector3(180, 12, 20), Vector3(220, 22, 20), Vector3(260, 2, 20), Vector3(300, 2, 20)]
+var station_names: Array[String] = ["Original course", "Acceleration", "Variable slopes", "Halfpipe", "Transfer gaps", "Material lanes (visual)", "High speed"]
 
 func _ready() -> void:
 	_build_lab_geometry()
+	_build_test_stations()
 	_add_lighting()
 	penguin = _spawn_penguin()
 	camera_rig = _spawn_camera()
@@ -106,7 +111,46 @@ func _build_lab_geometry() -> void:
 		_add_static_box("FinishPost", Vector3(x, 2.5, -46), Vector3.ZERO, Vector3(0.5, 5, 0.5), Color(0.95, 0.44, 0.16))
 	_add_static_box("FinishBanner", Vector3(0, 5, -46), Vector3.ZERO, Vector3(10.5, 0.5, 0.5), Color(0.95, 0.44, 0.16))
 
+func _build_test_stations() -> void:
+	var ice := Color(0.23, 0.68, 0.88)
+	_add_static_box("Acceleration", Vector3(100, 0, -20), Vector3.ZERO, Vector3(12, 1, 100), ice)
+	_add_static_box("SlopeDeck", Vector3(140, 14.5, 20), Vector3.ZERO, Vector3(28, 1, 8))
+	for i in range(5):
+		var angle: float = 15.0 + i * 15.0
+		var length: float = 14.0
+		var x: float = 128.0 + i * 6.0
+		_add_static_box("Slope%d" % i, Vector3(x, 15.0 - sin(deg_to_rad(angle)) * length * 0.5, 16.0 - cos(deg_to_rad(angle)) * length * 0.5), Vector3(-angle, 0, 0), Vector3(5, 0.4, length), ice)
+	for i in range(17):
+		var a: float = deg_to_rad(-64.0 + i * 8.0)
+		var radius: float = 12.0
+		_add_static_box("Pipe%d" % i, Vector3(180.0 + radius * sin(a), 10.0 + radius * (1.0 - cos(a)), -12), Vector3(0, 0, rad_to_deg(a)), Vector3(1.75, 0.4, 76), ice)
+	_add_static_box("TransferStart", Vector3(220, 20, 20), Vector3.ZERO, Vector3(10, 1, 8))
+	_add_static_box("TransferLaunch", Vector3(220, 15, 5), Vector3(-25, 0, 0), Vector3(10, 0.5, 24), ice)
+	_add_static_box("TransferLip", Vector3(220, 10.5, -9), Vector3(12, 0, 0), Vector3(10, 0.5, 7), ice)
+	_add_static_box("TransferCatch", Vector3(220, 6, -29), Vector3(-18, 0, 0), Vector3(12, 0.5, 20), ice)
+	var colors: Array[Color] = [ice, Color.WHITE, Color(0.7, 0.8, 0.85), Color(0.4, 0.4, 0.4)]
+	for i in range(4):
+		_add_static_box("Material%d" % i, Vector3(254 + i * 4, 0, -15), Vector3.ZERO, Vector3(4, 1, 80), colors[i])
+	_add_static_box("SpeedTrack", Vector3(300, 0, -65), Vector3.ZERO, Vector3(16, 1, 190), ice)
+	_add_static_box("SpeedWall", Vector3(300, 3, -145), Vector3.ZERO, Vector3(16, 6, 1), Color(0.95, 0.44, 0.16))
+
+func _select_station(index: int) -> void:
+	station = posmod(index, stations.size())
+	penguin.global_position = stations[station]
+	penguin.reset_movement()
+	peak_speed = 0.0
+	camera_rig.current_yaw = 0.0
+	camera_rig.global_position = penguin.global_position + Vector3(0, 4, 7)
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and penguin != null:
+		if event.keycode == KEY_F6:
+			_select_station(station + 1)
+		elif event.keycode == KEY_F5:
+			_select_station(station - 1)
+		elif event.keycode == KEY_F7 and station == 6:
+			penguin.set_velocity_vector(Vector3(0, 0, -60))
+
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_4:
 		get_tree().change_scene_to_file("res://scenes/maps/course_04_mountain_pass.tscn")
 
@@ -115,7 +159,7 @@ func _process(delta: float) -> void:
 	_update_debug_label()
 
 	if Input.is_action_just_pressed("restart") or penguin.global_position.y < -15.0:
-		get_tree().reload_current_scene()
+		_select_station(station)
 		return
 
 	if Input.is_action_just_pressed("pause"):
@@ -141,6 +185,7 @@ func _update_debug_label() -> void:
 		return
 	var vel: Vector3 = penguin.velocity
 	var speed: float = vel.length()
+	peak_speed = maxf(peak_speed, speed)
 	var h_speed: float = Vector3(vel.x, 0, vel.z).length()
 	var state_name: String = ""
 	var ms: SurfMovementController.MovementState = penguin.movement_state
@@ -155,6 +200,8 @@ func _update_debug_label() -> void:
 	var text: String = ""
 	text += "Penguin Peaks — Physics Laboratory\n"
 	text += "================================\n"
+	text += "Station: %s (%d/%d)\n" % [station_names[station], station + 1, stations.size()]
+	text += "Peak: %.1f km/h | Landing: %.0f%%\n" % [peak_speed * 3.6, penguin.landing_quality * 100.0]
 	text += "Velocity:    (%.2f, %.2f, %.2f)\n" % [vel.x, vel.y, vel.z]
 	text += "Speed (m/s): %.2f  (H: %.2f)\n" % [speed, h_speed]
 	text += "State:       %s\n" % [state_name]
@@ -164,5 +211,6 @@ func _update_debug_label() -> void:
 	text += "FPS:         %.1f\n" % [Engine.get_frames_per_second()]
 	text += "\n"
 	text += "WASD = move   Space = jump   R = restart   4 = Mountain Pass\n"
+	text += "F5/F6 = station | F7 = 60 m/s speed test\n"
 	text += "P = camera mode   Mouse = look   Esc = pause / courses\n"
 	debug_label.text = text
