@@ -14,10 +14,19 @@ var presentation_pitch: float = 0.0
 var presentation_roll: float = 0.0
 var snow: GPUParticles3D
 var snow_material: ParticleProcessMaterial
+var wind: AudioStreamPlayer3D
+var scrape: AudioStreamPlayer3D
+var trail_marks: Array[MeshInstance3D] = []
+var last_mark: Vector3 = Vector3.ZERO
+var mark_valid: bool = false
+var trail_mesh: BoxMesh
+var trail_material: StandardMaterial3D
 
 func _ready() -> void:
 	movement_controller.jumped.connect(trigger_jump)
 	_create_snow()
+	_create_feedback()
+	movement_controller.landing_evaluated.connect(_landing_feedback)
 	_play("idle")
 
 func _process(delta: float) -> void:
@@ -35,6 +44,7 @@ func _process(delta: float) -> void:
 		var angle := atan2(-moving.x, -moving.y)
 		visuals_node.rotation.y = lerp_angle(visuals_node.rotation.y, angle, minf(delta * 12.0, 1.0))
 	_update_presentation(delta, speed, sliding, on_ground)
+	_update_feedback(delta, speed, sliding)
 	if one_shot_remaining > 0.0:
 		one_shot_remaining = maxf(0.0, one_shot_remaining - delta)
 
@@ -160,3 +170,80 @@ func _update_presentation(delta: float, speed: float, sliding: bool, on_ground: 
 		snow.emitting = sliding and speed > 2.0 and movement_controller.surface_type != "rock"
 		snow.amount_ratio = clampf(speed / 25.0, 0.1, 1.0)
 		snow_material.initial_velocity_max = clampf(speed * 0.15, 1.0, 6.0)
+
+func _noise_loop(seed_value: int, smoothing: float) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var data := PackedByteArray()
+	var sample: float = 0.0
+	for i in range(22050):
+		sample = lerpf(sample, rng.randf_range(-1.0, 1.0), smoothing)
+		data.append(int(clampf(sample * 90.0, -128.0, 127.0)) & 255)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = 22050
+	stream.data = data
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = data.size()
+	return stream
+
+func _create_feedback() -> void:
+	wind = AudioStreamPlayer3D.new()
+	scrape = AudioStreamPlayer3D.new()
+	for audio in [wind, scrape]:
+		audio.volume_db = -60.0
+		audio.max_distance = 20.0
+		movement_controller.add_child.call_deferred(audio)
+	wind.stream = _noise_loop(71, 0.08)
+	scrape.stream = _noise_loop(91, 0.55)
+	wind.call_deferred("play")
+	scrape.call_deferred("play")
+	trail_mesh = BoxMesh.new()
+	trail_mesh.size = Vector3(0.25, 0.012, 0.65)
+	trail_material = StandardMaterial3D.new()
+	trail_material.albedo_color = Color(0.48, 0.66, 0.76, 0.38)
+	trail_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+func _update_feedback(delta: float, speed: float, sliding: bool) -> void:
+	var blend: float = 1.0 - exp(-8.0 * delta)
+	if is_instance_valid(wind):
+		wind.volume_db = lerpf(wind.volume_db, -60.0 + clampf(speed / 40.0, 0.0, 1.0) * 42.0, blend)
+	if is_instance_valid(scrape):
+		var target_db: float = -60.0
+		if sliding and speed > 1.0:
+			target_db = -42.0 + clampf(speed / 30.0, 0.0, 1.0) * 20.0
+		scrape.volume_db = lerpf(scrape.volume_db, target_db, blend)
+		scrape.pitch_scale = 0.7 if movement_controller.surface_type == "powder" else (1.4 if movement_controller.surface_type == "rock" else 1.0)
+	if not sliding or speed < 2.0 or movement_controller.surface_type == "rock":
+		mark_valid = false
+		return
+	var point: Vector3 = movement_controller.global_position - movement_controller.floor_normal * 0.43
+	if mark_valid and point.distance_to(last_mark) < 0.55:
+		return
+	last_mark = point
+	mark_valid = true
+	var mark := MeshInstance3D.new()
+	mark.mesh = trail_mesh
+	mark.material_override = trail_material
+	var normal: Vector3 = movement_controller.floor_normal
+	var forward: Vector3 = movement_controller.velocity.slide(normal).normalized()
+	if forward.is_zero_approx():
+		return
+	var right: Vector3 = forward.cross(normal).normalized()
+	movement_controller.get_parent().add_child(mark)
+	mark.global_transform = Transform3D(Basis(right, normal, -forward), point + normal * 0.015)
+	trail_marks.append(mark)
+	if trail_marks.size() > 160:
+		var old: MeshInstance3D = trail_marks.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+
+func _landing_feedback(quality: float) -> void:
+	if quality < 0.65 and is_instance_valid(snow):
+		snow.restart()
+		snow.emitting = true
+
+func _exit_tree() -> void:
+	for mark in trail_marks:
+		if is_instance_valid(mark):
+			mark.queue_free()
