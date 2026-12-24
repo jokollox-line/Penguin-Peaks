@@ -20,6 +20,27 @@ enum MovementState { GROUND, SURF, AIR }
 @export var landing_retention: float = 0.98
 var belly_sliding: bool = false
 var landing_quality: float = 0.0
+var surface_type: String = "ice"
+var flipper_available: bool = true
+var tucked: bool = false
+
+func _surface_drag() -> float:
+	match surface_type:
+		"powder": return 1.4
+		"packed_snow": return 0.35
+		"rock": return 2.5
+		_: return slide_friction
+
+func _read_surface() -> void:
+	for i in range(get_slide_collision_count()):
+		var contact: KinematicCollision3D = get_slide_collision(i)
+		if contact.get_normal().dot(Vector3.UP) < 0.17:
+			continue
+		var body: Object = contact.get_collider()
+		if body != null:
+			surface_type = str(body.get_meta("surf_surface", "ice"))
+			return
+
 
 var movement_state: MovementState = MovementState.AIR
 var floor_normal: Vector3 = Vector3.UP
@@ -170,8 +191,12 @@ func _apply_gravity(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	var wishdir: Vector3 = _get_wish_direction()
 	var on_floor: bool = is_on_floor()
+	var dive_pressed: bool = Input.is_physical_key_pressed(KEY_SHIFT)
+	tucked = dive_pressed and (belly_sliding or not on_floor)
 	previous_state = movement_state
 	if on_floor:
+		flipper_available = true
+		_read_surface()
 		floor_normal = get_floor_normal()
 		surface_normal = floor_normal
 		coyote_timer = coyote_time if _is_flat_surface(floor_normal) else 0.0
@@ -191,22 +216,30 @@ func _physics_process(delta: float) -> void:
 		var surf: bool = _is_surf_surface(floor_normal)
 		var speed: float = _project_onto_plane(velocity, floor_normal).length()
 		var dive: bool = Input.is_action_pressed("move_forward") and speed >= waddle_speed * 0.95 and floor_normal.dot(Vector3.UP) < 0.985
-		belly_sliding = surf or dive or speed >= (slide_exit_speed if belly_sliding else slide_entry_speed)
+		belly_sliding = surf or dive or (dive_pressed and speed > 1.0) or speed >= (slide_exit_speed if belly_sliding else slide_entry_speed)
 		_keep_on_surface()
 		if surf or belly_sliding:
 			_carve(wishdir, floor_normal, delta)
 			if Input.is_action_pressed("move_backward") and not surf:
 				_apply_friction(brake_friction, delta)
-			if not surf:
-				_apply_friction(slide_friction, delta)
-			elif config.apply_friction_on_surf:
-				_apply_friction(config.surf_friction, delta)
+			var drag: float = _surface_drag()
+			if surf and surface_type == "ice":
+				drag = config.surf_friction if config.apply_friction_on_surf else 0.0
+			_apply_friction(drag * (0.65 if tucked else 1.0), delta)
 		else:
 			_apply_friction(config.ground_friction, delta)
 			_apply_ground_acceleration(wishdir, delta)
 		_apply_surface_gravity(delta)
 	else:
 		_apply_air_acceleration(wishdir, delta)
+		if flipper_available and Input.is_action_just_pressed("flap") and not wishdir.is_zero_approx():
+			var horizontal: Vector3 = Vector3(velocity.x, 0, velocity.z)
+			if horizontal.length() > 0.1:
+				var angle: float = horizontal.normalized().signed_angle_to(wishdir, Vector3.UP)
+				horizontal = horizontal.rotated(Vector3.UP, clampf(angle, -0.12, 0.12))
+				velocity.x = horizontal.x
+				velocity.z = horizontal.z
+				flipper_available = false
 		_apply_gravity(delta)
 	# Short snap on ramps allows natural lip departures instead of magnetic attachment.
 	floor_snap_length = ramp_snap_distance if on_floor and _is_surf_surface(floor_normal) else config.ground_snap_distance
@@ -252,6 +285,9 @@ func set_velocity_vector(new_velocity: Vector3) -> void:
 func reset_movement() -> void:
 	belly_sliding = false
 	landing_quality = 0.0
+	surface_type = "ice"
+	flipper_available = true
+	tucked = false
 	floor_normal = Vector3.UP
 	surface_normal = Vector3.UP
 	velocity = Vector3.ZERO
