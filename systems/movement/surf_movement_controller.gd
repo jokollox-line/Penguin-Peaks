@@ -61,6 +61,8 @@ signal jumped()
 signal landed()
 signal landing_evaluated(quality: float)
 signal wall_hit(normal: Vector3)
+signal impact_detected(severity: int, impact_speed: float)
+var impact_cooldown: float = 0.0
 
 func _ready() -> void:
 	if config == null:
@@ -189,6 +191,7 @@ func _apply_gravity(delta: float) -> void:
 	velocity += Vector3.DOWN * config.gravity * delta
 
 func _physics_process(delta: float) -> void:
+	impact_cooldown = maxf(0.0, impact_cooldown - delta)
 	var wishdir: Vector3 = _get_wish_direction()
 	var on_floor: bool = is_on_floor()
 	var dive_pressed: bool = Input.is_physical_key_pressed(KEY_SHIFT)
@@ -248,10 +251,18 @@ func _physics_process(delta: float) -> void:
 	var incoming: Vector3 = velocity
 	move_and_slide()
 	collision_count = get_slide_collision_count()
+	var strongest_impact: float = 0.0
 	for i in range(collision_count):
 		var normal: Vector3 = get_slide_collision(i).get_normal()
 		if normal.dot(Vector3.UP) <= 0.17:
 			wall_hit.emit(normal)
+			strongest_impact = maxf(strongest_impact, maxf(0.0, -incoming.dot(normal)))
+		elif not on_floor:
+			strongest_impact = maxf(strongest_impact, maxf(0.0, -incoming.dot(normal)))
+	if strongest_impact >= 4.0 and impact_cooldown <= 0.0:
+		var severity: int = 3 if strongest_impact >= 18.0 else (2 if strongest_impact >= 9.0 else 1)
+		impact_cooldown = 0.55
+		impact_detected.emit(severity, strongest_impact)
 	grounded = is_on_floor() and not launch
 	if grounded:
 		floor_normal = get_floor_normal()
@@ -283,6 +294,7 @@ func set_velocity_vector(new_velocity: Vector3) -> void:
 	velocity = new_velocity
 
 func reset_movement() -> void:
+	impact_cooldown = 0.0
 	belly_sliding = false
 	landing_quality = 0.0
 	surface_type = "ice"
