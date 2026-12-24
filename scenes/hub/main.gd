@@ -57,6 +57,11 @@ func _ready() -> void:
 		_open("res://scenes/maps/course_07_rookie_ridge.tscn")
 	)
 	seed_row.add_child(practice_button)
+	var builder_button := Button.new()
+	builder_button.name = "PeakBuilderButton"
+	builder_button.text = "Peak Builder"
+	builder_button.pressed.connect(_open.bind("res://scenes/maps/peak_builder/editor.tscn"))
+	seed_row.add_child(builder_button)
 	stack.add_child(seed_row)
 	stack.move_child(seed_row, grid.get_index()+1)
 	(stack.get_node("BtnBack") as Button).pressed.connect(_open.bind(LAB))
