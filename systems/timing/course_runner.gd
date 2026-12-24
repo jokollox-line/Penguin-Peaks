@@ -11,7 +11,10 @@ var start_time: float = 0.0
 var current_course_id: String = ""
 var checkpoints_reached: Array = []
 var run_valid: bool = true
-const PHYSICS_VERSION: String = "surf-v1-preview"
+const PHYSICS_VERSION: String = "surf-v1-preview-integrity2"
+@export var required_checkpoints: Array[String] = []
+var invalid_reason: String = ""
+var active_record_path: String = ""
 const MAX_SAMPLES: int = 36000
 @export var world_seed: String = "handcrafted"
 @export var layout_revision: String = "1"
@@ -25,18 +28,18 @@ var ghost_index: int = 0
 var personal_best: bool = false
 
 func record_path() -> String:
-	var key: String = JSON.stringify([current_course_id, world_seed, layout_revision, PHYSICS_VERSION, Engine.physics_ticks_per_second])
+	var key: String = JSON.stringify([current_course_id, world_seed, layout_revision, course_def.version if course_def != null else 0, required_checkpoints, PHYSICS_VERSION, Engine.physics_ticks_per_second])
 	return "user://peak_record_" + key.sha256_text() + ".json"
 
 func _load_record() -> void:
 	best_record = {}
 	if FileAccess.file_exists(record_path()):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(record_path()))
-		if parsed is Dictionary:
+		if parsed is Dictionary and _valid_record(parsed):
 			best_record = parsed
 
 func _save_record() -> void:
-	var file := FileAccess.open(record_path(), FileAccess.WRITE)
+	var file := FileAccess.open(active_record_path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(best_record))
 
@@ -118,6 +121,8 @@ func start_run(course_definition: CourseDefinition) -> void:
 	run_time = 0.0
 	start_time = Time.get_ticks_msec() / 1000.0
 	run_valid = true
+	invalid_reason = ""
+	active_record_path = record_path()
 	checkpoints_reached = []
 	splits = {}
 	samples = []
@@ -134,9 +139,15 @@ func start_run(course_definition: CourseDefinition) -> void:
 func finish_run() -> void:
 	if run_state != RunState.ACTIVE:
 		return
+	if not _route_complete():
+		invalidate_run("missing checkpoints")
+	if active_record_path != record_path():
+		invalidate_run("course identity changed")
+	if run_time <= 0.0 or samples.size() < 2:
+		invalidate_run("insufficient recording")
 	var finish_time: float = run_time
 	run_time = finish_time
-	var medal: String = course_def.get_medal_for_time(finish_time) if course_def != null else "None"
+	var medal: String = course_def.get_medal_for_time(finish_time) if course_def != null and run_valid else "None"
 	_capture_sample()
 	personal_best = run_valid and samples.size() < MAX_SAMPLES and (best_record.is_empty() or finish_time < float(best_record.get("time", INF)))
 	if personal_best:
@@ -171,13 +182,23 @@ func reset_run() -> void:
 func register_checkpoint(checkpoint_id: String) -> void:
 	if run_state != RunState.ACTIVE:
 		return
+	if required_checkpoints.has(checkpoint_id) and not checkpoints_reached.has(checkpoint_id):
+		var expected: int = 0
+		for id in required_checkpoints:
+			if checkpoints_reached.has(id):
+				expected += 1
+		if expected >= required_checkpoints.size() or required_checkpoints[expected] != checkpoint_id:
+			invalidate_run("checkpoint out of order")
+			return
 	if not checkpoints_reached.has(checkpoint_id):
 		checkpoints_reached.append(checkpoint_id)
 		splits[checkpoint_id] = run_time
 		checkpoint_reached.emit(current_course_id, checkpoint_id)
 
-func invalidate_run() -> void:
+func invalidate_run(reason: String = "invalidated") -> void:
 	run_valid = false
+	if invalid_reason.is_empty():
+		invalid_reason = reason
 
 func get_run_time() -> float:
 	return run_time
@@ -203,3 +224,34 @@ func _reset_course_tuning() -> void:
 	var penguin: Node = get_node_or_null("../Penguin")
 	if penguin is SurfMovementController:
 		penguin.reset_air_tuning()
+
+func _route_complete() -> bool:
+	for id in required_checkpoints:
+		if not checkpoints_reached.has(id):
+			return false
+	return true
+
+func _valid_record(record: Dictionary) -> bool:
+	var duration: Variant = record.get("time")
+	if not (duration is float or duration is int) or not is_finite(float(duration)) or float(duration) <= 0.0:
+		return false
+	var frames: Variant = record.get("samples")
+	if not frames is Array or frames.size() < 2 or frames.size() >= MAX_SAMPLES:
+		return false
+	var previous: float = -1.0
+	for frame in frames:
+		if not frame is Array or frame.size() < 4:
+			return false
+		for value in frame:
+			if not (value is float or value is int) or not is_finite(float(value)):
+				return false
+		if float(frame[0]) < previous or float(frame[0]) > float(duration) + 0.001:
+			return false
+		previous = float(frame[0])
+	var saved_splits: Variant = record.get("splits", {})
+	if not saved_splits is Dictionary:
+		return false
+	for id in required_checkpoints:
+		if not saved_splits.has(id):
+			return false
+	return true
