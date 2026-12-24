@@ -31,7 +31,7 @@ var focus := Vector3(0,49,135)
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	data = PeakWorldDefinition.current_world()
-	lane = clampi(PeakWorldDefinition.play_route,0,2)
+	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
 	_build_ui()
 	_refresh()
 	_status("Left-click snow to choose an exploration spawn. Right-drag orbit · middle-drag pan · wheel zoom.")
@@ -95,10 +95,10 @@ func _build_ui() -> void:
 	var library := _panel(body,220)
 	_label(library,"ROUTE / MODULES",18)
 	route_picker = OptionButton.new()
-	for i in range(3):
-		route_picker.add_item("Route %d" % (i+1),i)
 	route_picker.item_selected.connect(_select_route)
 	library.add_child(route_picker)
+	_button(library,"New from seed",_create_course.bind(false))
+	_button(library,"New at pin",_create_course.bind(true))
 	module_list = ItemList.new()
 	module_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	module_list.item_selected.connect(_select_module)
@@ -162,6 +162,11 @@ func _status(message: String) -> void:
 	status.text = "  "+message
 
 func _refresh() -> void:
+	lane = clampi(lane,0,data.routes.size()-1)
+	route_picker.clear()
+	for i in range(data.routes.size()):
+		var route := data.routes[i]
+		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Summit" if i<3 else "Line",route.anchor.x,route.anchor.y],i)
 	seed_field.text = str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else ""
 	route_picker.select(lane)
 	module_list.clear()
@@ -222,10 +227,17 @@ func _physics_process(_delta: float) -> void:
 		return
 	var screen := pending_pick
 	pending_pick = Vector2.INF
-	var origin := camera.project_ray_origin(screen)
-	var direction := camera.project_ray_normal(screen)
-	var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*camera.far,2)
-	var hit := preview_root.get_world_3d().direct_space_state.intersect_ray(query)
+	# Exact triangle vertices can be missed by floating-point ray intersection.
+	# A sub-pixel retry keeps pins reliable at shared patch seams.
+	var space := preview_root.get_world_3d().direct_space_state
+	var hit: Dictionary = {}
+	for offset in [Vector2.ZERO,Vector2(0.5,0),Vector2(-0.5,0),Vector2(0,0.5),Vector2(0,-0.5)]:
+		var origin := camera.project_ray_origin(screen+offset)
+		var direction := camera.project_ray_normal(screen+offset)
+		var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*camera.far,2)
+		hit = space.intersect_ray(query)
+		if not hit.is_empty():
+			break
 	if hit.is_empty():
 		_status("No mountain surface here. Click the snow or ice.")
 		return
@@ -266,6 +278,10 @@ func _select_module(index: int) -> void:
 func _commit(next: PeakWorldDefinition,message: String) -> void:
 	var error := next.validate()
 	if not error.is_empty():
+		# A rejected edit must not leave the inspector pointing past the old profile.
+		module_index = clampi(module_index,0,data.routes[lane].modules.size()-1)
+		module_list.select(module_index)
+		_update_inspector()
 		_status(error)
 		return
 	undo_stack.append(data.copy_world())
@@ -283,9 +299,25 @@ func _generate() -> void:
 		return
 	var next := data.regenerate_route(lane,seed_field.text.to_int())
 	if next == null:
-		_status("Could not regenerate selected route.")
+		_status("Regeneration would exceed this course’s available terrain. Existing route retained.")
 		return
 	_commit(next,"Regenerated selected test route; other routes and base mountain unchanged.")
+
+func _create_course(use_pin: bool) -> void:
+	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
+		_status("Enter a new seed from 1 to 2147483646.")
+		return
+	if use_pin and not picked_spawn.is_finite():
+		_status("Click an unused mountain location first.")
+		return
+	var location := Vector2(picked_spawn.x,picked_spawn.z) if use_pin else Vector2.INF
+	var next := data.create_course(seed_field.text.to_int(),location)
+	if next==null:
+		_status("Course does not fit: occupied terrain, mountain boundary, or registry limit. Choose another seed or pin.")
+		return
+	lane = next.routes.size()-1
+	module_index = 0
+	_commit(next,"New course registered. Existing courses retained.")
 
 func _add() -> void:
 	if data.routes[lane].modules.size() >= PeakWorldDefinition.MAX_MODULES:
@@ -349,7 +381,7 @@ func _redo() -> void:
 
 func _validate() -> void:
 	var error := data.validate()
-	_status("Valid V%d world · %s · 3 connected routes" % [data.version,data.fingerprint().left(12)] if error.is_empty() else error)
+	_status("Valid V%d world · %s · %d registered courses" % [data.version,data.fingerprint().left(12),data.routes.size()] if error.is_empty() else error)
 
 func _save() -> void:
 	var error := data.save_world()

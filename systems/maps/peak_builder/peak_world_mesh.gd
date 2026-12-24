@@ -10,13 +10,22 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	definition = data
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var prev := _row(int(PeakWorldDefinition.Z_MIN),selected_lane,selected_module)
-	for z in range(int(PeakWorldDefinition.Z_MIN)+1,int(PeakWorldDefinition.Z_MAX)+1):
-		var next := _row(z,selected_lane,selected_module)
-		for i in range(prev.size()-1):
-			_vertex(st,prev[i]); _vertex(st,prev[i+1]); _vertex(st,next[i+1])
-			_vertex(st,prev[i]); _vertex(st,next[i+1]); _vertex(st,next[i])
-		prev = next
+	# Each metre-deep strip is partitioned into conserved base terrain and
+	# non-overlapping route footprints. New routes cannot re-tessellate old ones.
+	var order: Array[int] = []
+	for i in range(data.routes.size()):
+		order.append(i)
+	order.sort_custom(func(a,b): return data.routes[a].anchor.x<data.routes[b].anchor.x)
+	for z in range(int(PeakWorldDefinition.Z_MIN),int(PeakWorldDefinition.Z_MAX)):
+		var left := int(PeakWorldDefinition.X_MIN)
+		for lane in order:
+			var area := data.routes[lane].footprint()
+			if z<area.position.y or z>=area.end.y:
+				continue
+			_base_strip(st,left,area.position.x,z)
+			_strip(st,_route_row(lane,z,selected_lane,selected_module),_route_row(lane,z+1,selected_lane,selected_module))
+			left = area.end.x
+		_base_strip(st,left,int(PeakWorldDefinition.X_MAX),z)
 	st.index()
 	st.generate_normals()
 	var mesh := st.commit()
@@ -36,9 +45,10 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 		shape.shape = mesh.create_trimesh_shape()
 		surface.add_child(shape)
 	_decorate()
-	for lane in range(3):
-		_gate(lane,3.0,"START")
-		_gate(lane,definition.routes[lane].length_m()-4.0,"FINISH")
+	for lane in range(data.routes.size()):
+		var route := data.routes[lane]
+		_gate(lane,route.anchor.y+3.0,"START")
+		_gate(lane,route.anchor.y+route.length_m()-4.0,"FINISH")
 
 func _vertex(st: SurfaceTool, v: Array) -> void:
 	st.set_color(v[1])
@@ -48,49 +58,92 @@ func _snow(x: float,z: float) -> Color:
 	var rock := smoothstep(0.5,0.95,sin(x*0.25+z*0.13)*cos(z*0.19+x*0.17))
 	return SNOW.lerp(Color(0.40,0.48,0.56),rock*0.55)
 
-func _row(z: float,selected_lane: int,selected_module: int) -> Array:
+func _base_vertex(x: float,z: float) -> Array:
+	return [Vector3(x,definition.terrain_height(x,z),z),_snow(x,z)]
+
+func _base_row(left: int,right: int,z: int) -> Array:
+	var row: Array = []
+	for x in range(left,right+1,2):
+		row.append(_base_vertex(x,z))
+	return row
+
+func _base_strip(st: SurfaceTool,left: int,right: int,z: int) -> void:
+	if left>=right:
+		return
+	_strip(st,_base_row(left,right,z),_base_row(left,right,z+1))
+
+# The boundary rows of each footprint use exactly the same base grid, so
+# both the neighbouring patches and the unchanged mountain share vertices.
+func _route_row(lane: int,z: int,selected_lane: int,selected_module: int) -> Array:
+	var route := definition.routes[lane]
+	var area := route.footprint()
+	if z==area.position.y or z==area.end.y:
+		return _base_row(area.position.x,area.end.x,z)
+	var local_z := z-route.anchor.y
+	var active := local_z>=0 and local_z<=route.length_m()
+	var highlight := false
+	if lane==selected_lane and selected_module>=0 and selected_module<route.modules.size():
+		var start := 12.0
+		for i in range(selected_module):
+			start += route.modules[i].length_m
+		highlight = local_z>=start and local_z<=start+route.modules[selected_module].length_m
 	var result: Array = []
-	var left := Vector3(PeakWorldDefinition.X_MIN,definition.terrain_height(PeakWorldDefinition.X_MIN,z),z)
-	for lane in range(3):
-		var right := definition.route_point(lane,z,-1.0)
-		_gap(result,left,right,z)
-		var route := definition.routes[lane]
-		var active := z >= 0.0 and z <= route.length_m()
-		var highlight := false
-		if lane == selected_lane and selected_module >= 0 and selected_module < route.modules.size():
-			var start := 12.0
-			for i in range(selected_module):
-				start += route.modules[i].length_m
-			highlight = z >= start and z <= start+route.modules[selected_module].length_m
-		for i in range(11):
-			var u := -1.0+float(i)*0.2
-			var p := definition.route_point(lane,z,u)
-			var color: Color = ICE[lane].lerp(SNOW,absf(u)*0.7) if active else SNOW
-			if highlight:
-				color = color.lerp(Color(1.0,0.86,0.3),0.75)
-			result.append([p,color])
-		left = definition.route_point(lane,z,1.0)
-	var outer := Vector3(PeakWorldDefinition.X_MAX,definition.terrain_height(PeakWorldDefinition.X_MAX,z),z)
-	_gap(result,left,outer,z)
-	result.append([outer,_snow(outer.x,z)])
+	var left := _base_vertex(area.position.x,z)[0] as Vector3
+	var right := _base_vertex(area.end.x,z)[0] as Vector3
+	var a := definition.route_point(lane,z,-1.0)
+	var b := definition.route_point(lane,z,1.0)
+	_shoulder(result,left,a,z,true)
+	for i in range(11):
+		var u := -1.0+float(i)*0.2
+		var point := definition.route_point(lane,z,u)
+		var color: Color = ICE[lane%ICE.size()].lerp(SNOW,absf(u)*0.7) if active else SNOW
+		if highlight:
+			color = color.lerp(Color(1.0,0.86,0.3),0.75)
+		result.append([point,color])
+	_shoulder(result,b,right,z,false)
 	return result
 
-func _gap(result: Array,a: Vector3,b: Vector3,z: float) -> void:
-	# Common snow terrain is recovered away from the adjacent ice edges.
-	for i in range(1,17):
-		var t := float(i-1)/16.0
-		if not result.is_empty() and i == 1:
-			continue
+func _shoulder(result: Array,a: Vector3,b: Vector3,z: float,from_base: bool) -> void:
+	# The core samples are emitted separately; the outer edge is always exact base.
+	for i in range(0,6) if from_base else range(1,7):
+		var t := float(i)/6.0
 		var point := a.lerp(b,t)
-		var influence := smoothstep(0.0,0.38,t)*(1.0-smoothstep(0.62,1.0,t))
-		point.y = lerpf(point.y,definition.terrain_height(point.x,z),influence)
+		var edge := b if from_base else a
+		var strength := smoothstep(0.0,1.0,t if from_base else 1.0-t)
+		var offset := edge.y-definition.terrain_height(edge.x,z)
+		point.y = definition.terrain_height(point.x,z)+offset*strength
 		result.append([point,_snow(point.x,z)])
+
+func _strip(st: SurfaceTool,a: Array,b: Array) -> void:
+	# Normal course rows align at corresponding profile samples.
+	if a.size()==b.size():
+		for i in range(a.size()-1):
+			_vertex(st,a[i]); _vertex(st,a[i+1]); _vertex(st,b[i+1])
+			_vertex(st,a[i]); _vertex(st,b[i+1]); _vertex(st,b[i])
+		return
+	# Stitch the regular base-grid end row to the variable profile row.
+	var i := 0
+	var j := 0
+	while i<a.size()-1 or j<b.size()-1:
+		if i<a.size()-1 and (j==b.size()-1 or a[i+1][0].x<=b[j+1][0].x):
+			_vertex(st,a[i]); _vertex(st,a[i+1]); _vertex(st,b[j])
+			i += 1
+		else:
+			_vertex(st,a[i]); _vertex(st,b[j+1]); _vertex(st,b[j])
+			j += 1
 
 func _decorate() -> void:
 	for lane in range(2):
 		for index in range(12):
 			var z := float(14+index*17)
 			var x: float = (PeakWorldDefinition.LANE_X[lane]+PeakWorldDefinition.LANE_X[lane+1])*0.5 + float((PeakWorldDefinition.TERRAIN_SEED+index*19)%9-4)
+			var occupied := false
+			for route in definition.routes:
+				if route.footprint().has_point(Vector2i(roundi(x),roundi(z))):
+					occupied = true
+					break
+			if occupied:
+				continue
 			var tree := PINE.instantiate() as Node3D
 			add_child(tree)
 			tree.position = Vector3(x,definition.terrain_height(x,z),z)
@@ -99,7 +152,7 @@ func _decorate() -> void:
 func _gate(lane: int,z: float,label_text: String) -> void:
 	var center := definition.route_point(lane,z,0.0)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = ICE[lane]
+	material.albedo_color = ICE[lane%ICE.size()]
 	for side in [-1.0,1.0]:
 		var pole := MeshInstance3D.new()
 		var box := BoxMesh.new()

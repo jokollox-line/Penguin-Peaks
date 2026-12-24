@@ -18,12 +18,21 @@ checks = [
     ("Peak Builder", ["--fixed-fps", "60", "--script", "tests/peak_builder.gd"], "PEAK BUILDER failures=0"),
     ("Mountain Pass integration", ["--script", "tests/mountain_pass_integration.gd"], "MOUNTAIN PASS INTEGRATION failures=0"),
 ]
+failures = []
 for name, arguments, marker in checks:
     print(f"\n=== {name} ===", flush=True)
-    result = subprocess.run([godot, "--headless", "--path", str(root), *arguments],
-                            cwd=root, capture_output=True, text=True, timeout=120)
+    try:
+        result = subprocess.run([godot, "--headless", "--path", str(root), *arguments],
+                                cwd=root, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        print(f"FAILED: {name} (timeout)", flush=True)
+        failures.append(name)
+        continue
     output = result.stdout + result.stderr
     print(output, flush=True)
     if result.returncode or re.search(r"(?m)^(?:SCRIPT ERROR|ERROR|FAIL:|WARNING: Parent path)", output) or (marker and marker not in output):
-        raise SystemExit(f"FAILED: {name}")
+        print(f"FAILED: {name}", flush=True)
+        failures.append(name)
+if failures:
+    raise SystemExit("FAILED SUITES: " + ", ".join(failures))
 print("ALL VALIDATION CHECKS PASSED")

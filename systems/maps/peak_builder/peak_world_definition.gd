@@ -1,11 +1,12 @@
 class_name PeakWorldDefinition extends Resource
 ## The editor and runtime consume the same versioned, offline resource.
-const VERSION := 2
+const VERSION := 3
 const MOUNTAIN_ID := "penguin-peaks"
 const TERRAIN_SEED := 2412
 const TEMPLATE_IDS := ["gentle_glide","wide_meadow","left_sweep","right_sweep",
 	"baby_halfpipe","deep_halfpipe","little_dip","blue_chute","easy_slalom_left","crossbank_right"]
-const SAVE_PATH := "user://peak_builder_world_v2.tres"
+const SAVE_PATH := "user://peak_builder_world_v3.tres"
+const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
 const LEGACY_SAVE_PATH := "user://peak_builder_world_v1.tres"
 const LANE_X := [-64.0,0.0,64.0]
 const X_MIN := -132.0
@@ -13,6 +14,7 @@ const X_MAX := 132.0
 const Z_MIN := -28.0
 const Z_MAX := 320.0
 const MAX_MODULES := 7
+const MAX_COURSES := 24
 @export var version: int = VERSION
 @export var seed: int = 2412
 @export var routes: Array[PeakRoute] = []
@@ -35,7 +37,10 @@ static func generate(value: int) -> PeakWorldDefinition:
 	var state := data.seed
 	for lane in range(3):
 		var generated := _generate_route(state)
-		data.routes.append(generated[0] as PeakRoute)
+		var route := generated[0] as PeakRoute
+		route.course_id = "summit-%02d" % (lane+1)
+		route.anchor = Vector2i(int(LANE_X[lane]),0)
+		data.routes.append(route)
 		state = int(generated[1])
 	return data
 
@@ -72,7 +77,50 @@ func regenerate_route(lane: int,value: int) -> PeakWorldDefinition:
 	if lane < 0 or lane >= routes.size() or value < 1 or value > DeterministicCourseGenerator.MAX_SEED:
 		return null
 	var next := copy_world()
-	next.routes[lane] = _generate_route(value)[0] as PeakRoute
+	var old := next.routes[lane]
+	var replacement := _generate_at(value,old.anchor)
+	if replacement == null:
+		return null
+	replacement.course_id = old.course_id
+	next.routes[lane] = replacement
+	return next if next.validate().is_empty() else null
+
+## Seed alone always maps to the same location, independent of occupied courses.
+## The domain allows the shortest legal profile plus approach/exit blends.
+static func seed_anchor(value: int) -> Vector2i:
+	var state := (value*48271)%2147483647
+	var x_slots := int((X_MAX-X_MIN-2*PeakRoute.HALF_FOOTPRINT)/2.0)+1
+	var x := int(X_MIN)+PeakRoute.HALF_FOOTPRINT+2*(state%x_slots)
+	state = (state*48271)%2147483647
+	var min_z := int(Z_MIN)+PeakRoute.APPROACH
+	var max_z := int(Z_MAX)-PeakRoute.EXIT_BLEND-24-36 # start/finish pads and one full module
+	var z := min_z+state%(max_z-min_z+1)
+	return Vector2i(x,z)
+
+static func _generate_at(value: int,anchor: Vector2i) -> PeakRoute:
+	var route := _generate_route(value)[0] as PeakRoute
+	route.anchor = anchor
+	# Near the valley generate a shorter course, never clip a module or exit.
+	while route.modules.size()>1 and route.footprint().end.y>int(Z_MAX):
+		route.modules.pop_back()
+	if route.footprint().end.y>int(Z_MAX):
+		return null
+	return route
+
+## Append a route at its deterministic seed point or an explicitly picked world point.
+## Occupied terrain is rejected, never silently shifted or replaced.
+func create_course(value: int,location: Vector2 = Vector2.INF) -> PeakWorldDefinition:
+	if value<1 or value>DeterministicCourseGenerator.MAX_SEED or routes.size()>=MAX_COURSES:
+		return null
+	if location!=Vector2.INF and (not location.is_finite() or location.x<X_MIN or location.x>X_MAX or location.y<Z_MIN or location.y>Z_MAX):
+		return null
+	var anchor := seed_anchor(value) if location==Vector2.INF else Vector2i(roundi(location.x/2.0)*2,roundi(location.y))
+	var route := _generate_at(value,anchor)
+	if route==null:
+		return null
+	route.course_id = "line-%d-%d-%d" % [value,anchor.x,anchor.y]
+	var next := copy_world()
+	next.routes.append(route)
 	return next if next.validate().is_empty() else null
 
 func copy_world() -> PeakWorldDefinition:
@@ -82,14 +130,18 @@ func copy_world() -> PeakWorldDefinition:
 	for route in routes:
 		var duplicate_route := PeakRoute.new()
 		duplicate_route.course_seed = route.course_seed
+		duplicate_route.course_id = route.course_id
+		duplicate_route.anchor = route.anchor
 		for module in route.modules:
 			duplicate_route.modules.append(module.duplicate() as ParametricCourseModule)
 		copy.routes.append(duplicate_route)
 	return copy
 
 func validate() -> String:
-	if version != VERSION or seed < 1 or seed > DeterministicCourseGenerator.MAX_SEED or routes.size() != 3:
+	if version != VERSION or seed < 1 or seed > DeterministicCourseGenerator.MAX_SEED or routes.size() < 3 or routes.size() > MAX_COURSES:
 		return "Unsupported world version, seed or route count."
+	var ids := {}
+	var footprints: Array[Rect2i] = []
 	for route in routes:
 		if route == null or route.modules.is_empty() or route.modules.size() > MAX_MODULES:
 			return "Each route needs 1–7 modules."
@@ -102,12 +154,22 @@ func validate() -> String:
 				return "All parameters must be finite."
 			if m.length_m < 16 or m.length_m > 36 or m.length_m != floorf(m.length_m) or m.extra_drop < 0 or m.extra_drop > 5 or m.bank_delta < -1.5 or m.bank_delta > 2.5 or m.width_delta < -2 or m.width_delta > 2 or absf(m.lateral) > 5 or absf(m.bias) > 1.5:
 				return "Module parameters exceed V1 safety bounds."
+		if route.course_id.is_empty() or ids.has(route.course_id):
+			return "Course identities must be unique."
+		ids[route.course_id]=true
+		var area := route.footprint()
+		if route.anchor.x%2!=0 or area.position.x<int(X_MIN) or area.end.x>int(X_MAX) or area.position.y<int(Z_MIN) or area.end.y>int(Z_MAX):
+			return "Course footprint is outside the mountain."
+		for other in footprints:
+			if area.intersects(other):
+				return "Course terrain overlaps an existing course. Pick an unused location."
+		footprints.append(area)
 	return ""
 
 func fingerprint() -> String:
 	var data: Array = [version,MOUNTAIN_ID,TERRAIN_SEED,seed]
 	for route in routes:
-		var items: Array = [route.course_seed]
+		var items: Array = [route.course_id,route.course_seed,route.anchor.x,route.anchor.y]
 		for m in route.modules:
 			items.append([m.id,m.family,m.length_m,m.extra_drop,m.bank_delta,m.width_delta,m.lateral,m.bias,m.difficulty,m.double_curve])
 		data.append(items)
@@ -120,13 +182,22 @@ func save_world(path: String = SAVE_PATH) -> Error:
 
 static func load_world(path: String = SAVE_PATH) -> PeakWorldDefinition:
 	if path == SAVE_PATH and not FileAccess.file_exists(path):
-		path = LEGACY_SAVE_PATH
+		path = V2_SAVE_PATH if FileAccess.file_exists(V2_SAVE_PATH) else LEGACY_SAVE_PATH
 	if not FileAccess.file_exists(path):
 		return null
 	var data := ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_IGNORE) as PeakWorldDefinition
-	if data != null and data.version == 1:
-		# Keep authored module profiles; do not overwrite the old save.
-		data.version = VERSION
+	if data != null and data.routes.size()==3:
+		# Older Resources may omit a version field equal to their original default.
+		var legacy := data.version in [1,2]
+		if data.version == VERSION:
+			legacy = data.routes.all(func(route): return route != null and route.course_id.is_empty())
+		if legacy:
+			for i in range(3):
+				if data.routes[i]==null:
+					return null
+				data.routes[i].course_id = "summit-%02d" % (i+1)
+				data.routes[i].anchor = Vector2i(int(LANE_X[i]),0)
+			data.version = VERSION
 	if data == null or not data.validate().is_empty():
 		return null
 	return data
@@ -149,13 +220,14 @@ func terrain_height(x: float,z: float) -> float:
 
 func route_point(lane: int,z: float,u: float) -> Vector3:
 	var route := routes[lane]
-	var x: float = LANE_X[lane]
-	var base_y := terrain_height(x,0.0)
-	var point := route.sample(clampf(z,0.0,route.length_m()),u)
+	var x := float(route.anchor.x)
+	var local_z := z-float(route.anchor.y)
+	var base_y := terrain_height(x,route.anchor.y)
+	var point := route.sample(clampf(local_z,0.0,route.length_m()),u)
 	point.x += x
 	point.y += base_y
 	point.z = z
 	# Fade into the common summit / valley so free roam never encounters a cliff at a gate.
-	var strength := smoothstep(-24.0,0.0,z)*(1.0-smoothstep(route.length_m(),route.length_m()+36.0,z))
+	var strength := smoothstep(-24.0,0.0,local_z)*(1.0-smoothstep(route.length_m(),route.length_m()+36.0,local_z))
 	point.y = lerpf(terrain_height(point.x,z),point.y,strength)
 	return point

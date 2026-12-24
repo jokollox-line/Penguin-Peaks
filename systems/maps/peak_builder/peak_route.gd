@@ -2,6 +2,16 @@ class_name PeakRoute extends Resource
 ## Stored route profile. Existing ParametricCourseModule supplies the shared seam geometry.
 # Zero denotes an imported V1 route with unknown original independent seed.
 @export var course_seed: int = 0
+# Stable identity survives intentional edits to the course seed or modules.
+@export var course_id: String = ""
+# X is snapped to the 2m mesh lattice; Y is the downhill world Z coordinate in metres.
+@export var anchor: Vector2i = Vector2i.ZERO
+const HALF_FOOTPRINT := 20
+const APPROACH := 24
+const EXIT_BLEND := 36
+
+func footprint() -> Rect2i:
+	return Rect2i(anchor.x-HALF_FOOTPRINT,anchor.y-APPROACH,HALF_FOOTPRINT*2,int(length_m())+APPROACH+EXIT_BLEND)
 @export var modules: Array[ParametricCourseModule] = []
 
 func length_m() -> float:
