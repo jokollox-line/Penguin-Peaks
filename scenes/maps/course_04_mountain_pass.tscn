@@ -631,7 +631,7 @@ position = Vector3(-7, 0, -130)
 position = Vector3(7, 0, -130)
 
 [node name="StartTrigger" type="Area3D" parent="." node_paths=PackedStringArray("course_runner")]
-position = Vector3(0, 25.5, 4)
+position = Vector3(0, 25.5, 9)
 script = ExtResource("ext_11")
 trigger_type = 0
 monitoring = true
