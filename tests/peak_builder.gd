@@ -11,14 +11,39 @@ func _run() -> void:
 	check("ten existing templates",PeakWorldDefinition.templates().size()==10)
 	check("three routes share seeded geometry",data.routes.size()==3 and data.validate().is_empty())
 	check("same seed same full definition",data.fingerprint()==PeakWorldDefinition.generate(2412).fingerprint())
-	check("different seed changes definition and geography",data.fingerprint()!=PeakWorldDefinition.generate(2413).fingerprint() and not is_equal_approx(data.terrain_height(22,90),PeakWorldDefinition.generate(2413).terrain_height(22,90)))
-	var copy := data.copy_world()
+	var other := PeakWorldDefinition.generate(2413)
+	check("different seed changes courses",data.fingerprint()!=other.fingerprint())
+	var same_mountain := true
+	for x in range(-132,133,11):
+		for z in range(-28,321,12):
+			same_mountain = same_mountain and is_equal_approx(data.terrain_height(x,z),other.terrain_height(x,z))
+	check("every seed uses the same canonical base mountain",same_mountain)
+	var original := data.fingerprint()
+	var regenerated := data.regenerate_route(1,756312)
+	check("selected route seed regenerates deterministically",regenerated != null and regenerated.fingerprint()==data.regenerate_route(1,756312).fingerprint() and regenerated.fingerprint()!=original)
+	check("replaying original route seed reproduces bootstrap profile",data.regenerate_route(1,data.routes[1].course_seed).fingerprint()==original)
+	check("invalid route or seed cannot replace an existing course",data.regenerate_route(-1,15)==null and data.regenerate_route(1,0)==null and data.fingerprint()==original)
+	var unaffected := true
+	for lane in [0,2]:
+		for z in range(-28,321,4):
+			for u in [-1.0,0.0,1.0]:
+				unaffected = unaffected and regenerated.route_point(lane,z,u).is_equal_approx(data.route_point(lane,z,u))
+	check("regeneration leaves both neighboring course profiles unchanged",unaffected and data.fingerprint()==original)
+	var copy := regenerated.copy_world()
 	copy.routes[0].modules[0].length_m += 1
-	check("independent editable copy",copy.fingerprint()!=data.fingerprint())
+	check("independent editable copy",copy.fingerprint()!=regenerated.fingerprint())
 	var path := "user://peak_builder_test.tres"
 	check("save world",copy.save_world(path)==OK)
 	var loaded := PeakWorldDefinition.load_world(path)
-	check("exact save/load round trip",loaded != null and loaded.fingerprint()==copy.fingerprint())
+	check("exact save/load round trip includes route seed",loaded != null and loaded.fingerprint()==copy.fingerprint() and loaded.routes[1].course_seed==756312)
+	DirAccess.remove_absolute(path)
+	var legacy := data.copy_world()
+	legacy.version = 1
+	for route in legacy.routes:
+		route.course_seed = 0
+	check("legacy resource fixture saved",ResourceSaver.save(legacy,path)==OK)
+	var migrated := PeakWorldDefinition.load_world(path)
+	check("legacy modules migrate without overwriting original file",migrated != null and migrated.version==PeakWorldDefinition.VERSION and migrated.routes[0].modules[0].id==legacy.routes[0].modules[0].id and (ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_IGNORE) as PeakWorldDefinition).version==1)
 	DirAccess.remove_absolute(path)
 	var valid := true
 	for seed in range(1,101):
@@ -51,6 +76,11 @@ func _run() -> void:
 			visible_controls = visible_controls and root.get_visible_rect().has_point(control.get_global_rect().get_center())
 	check("editor controls fit 1280x720 viewport",visible_controls)
 	var initial := editor.data.fingerprint()
+	editor.seed_field.text = "756312"
+	editor._generate()
+	check("editor seed only regenerates selected route",editor.data.routes[0].course_seed==756312 and editor.data.routes[1].course_seed==data.routes[1].course_seed and editor.data.routes[2].course_seed==data.routes[2].course_seed)
+	editor._undo()
+	check("undo restores the original route and seed",editor.data.fingerprint()==initial)
 	editor._add()
 	check("insert template updates shared document",editor.data.routes[0].modules.size()==6 and editor.data.fingerprint()!=initial)
 	editor._undo()

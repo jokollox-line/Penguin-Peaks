@@ -26,11 +26,11 @@ var focus := Vector3(0,49,135)
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	data = PeakWorldDefinition.working.copy_world() if PeakWorldDefinition.working != null else PeakWorldDefinition.generate(2412)
+	data = PeakWorldDefinition.current_world()
 	lane = clampi(PeakWorldDefinition.play_route,0,2)
 	_build_ui()
 	_refresh()
-	_status("Edit a route or regenerate from a seed. Right-drag orbit · middle-drag pan · wheel zoom.")
+	_status("Edit the selected route on Penguin Peaks. Right-drag orbit · middle-drag pan · wheel zoom.")
 
 func _button(parent: Node, title: String, action: Callable) -> Button:
 	var button := Button.new()
@@ -72,11 +72,11 @@ func _build_ui() -> void:
 	outer.add_child(header)
 	_label(header,"  PEAK BUILDER",22)
 	seed_field = LineEdit.new()
-	seed_field.placeholder_text = "World seed"
+	seed_field.placeholder_text = "Route seed"
 	seed_field.custom_minimum_size.x = 130
 	header.add_child(seed_field)
-	_button(header,"Generate",_generate)
-	_button(header,"Random",func(): seed_field.text = str(randi_range(1,DeterministicCourseGenerator.MAX_SEED)); _generate())
+	_button(header,"Regenerate route",_generate)
+	_button(header,"Random",func(): seed_field.text = str(randi_range(1,DeterministicCourseGenerator.MAX_SEED)))
 	_button(header,"Undo",_undo)
 	_button(header,"Redo",_redo)
 	_button(header,"Save",_save)
@@ -156,7 +156,7 @@ func _status(message: String) -> void:
 	status.text = "  "+message
 
 func _refresh() -> void:
-	seed_field.text = str(data.seed)
+	seed_field.text = str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else ""
 	route_picker.select(lane)
 	module_list.clear()
 	var modules := data.routes[lane].modules
@@ -230,7 +230,11 @@ func _generate() -> void:
 	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
 		_status("Enter a seed from 1 to 2147483646.")
 		return
-	_commit(PeakWorldDefinition.generate(seed_field.text.to_int()),"Generated three connected courses and mountain terrain.")
+	var next := data.regenerate_route(lane,seed_field.text.to_int())
+	if next == null:
+		_status("Could not regenerate selected route.")
+		return
+	_commit(next,"Regenerated selected test route; other routes and base mountain unchanged.")
 
 func _add() -> void:
 	if data.routes[lane].modules.size() >= PeakWorldDefinition.MAX_MODULES:
@@ -298,7 +302,7 @@ func _validate() -> void:
 
 func _save() -> void:
 	var error := data.save_world()
-	_status("Saved editable world to user://peak_builder_world_v1.tres" if error==OK else "Save failed: %s" % error_string(error))
+	_status("Saved editable world to "+PeakWorldDefinition.SAVE_PATH if error==OK else "Save failed: %s" % error_string(error))
 
 func _load() -> void:
 	var loaded := PeakWorldDefinition.load_world()

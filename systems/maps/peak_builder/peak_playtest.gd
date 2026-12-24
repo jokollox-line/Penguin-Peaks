@@ -14,7 +14,7 @@ var previous_z := 0.0
 var finished := false
 
 func _ready() -> void:
-	data = PeakWorldDefinition.working.copy_world() if PeakWorldDefinition.working != null else PeakWorldDefinition.generate(2412)
+	data = PeakWorldDefinition.current_world()
 	PeakWorldDefinition.working = data.copy_world()
 	lane = clampi(PeakWorldDefinition.play_route,0,2)
 	add_child(LIGHTING.instantiate())
@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 				finished=true
 	previous_z=p.z
 	var result := "Free roam" if start_time<0 else ("Finish %.2fs" % elapsed if finished else "Run %.2fs" % elapsed)
-	hud.text = "PEAK BUILDER PLAYTEST  ·  Seed %d  ·  %s\nRoute %d  |  WASD move · Mouse look · Space jump · R retry\n1/2/3 summit starts · Esc return to editor" % [data.seed,result,lane+1]
+	hud.text = "PEAK BUILDER PLAYTEST  ·  Route seed %s  ·  %s\nRoute %d  |  WASD move · Mouse look · Space jump · R retry\n1/2/3 summit starts · Esc return to editor" % [str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,lane+1]
 
 func _inside_route(index: int,point: Vector3) -> bool:
 	return point.x>=data.route_point(index,point.z,-1).x-0.8 and point.x<=data.route_point(index,point.z,1).x+0.8

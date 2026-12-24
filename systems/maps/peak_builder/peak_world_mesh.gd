@@ -90,7 +90,7 @@ func _decorate() -> void:
 	for lane in range(2):
 		for index in range(12):
 			var z := float(14+index*17)
-			var x: float = (PeakWorldDefinition.LANE_X[lane]+PeakWorldDefinition.LANE_X[lane+1])*0.5 + float((definition.seed+index*19)%9-4)
+			var x: float = (PeakWorldDefinition.LANE_X[lane]+PeakWorldDefinition.LANE_X[lane+1])*0.5 + float((PeakWorldDefinition.TERRAIN_SEED+index*19)%9-4)
 			var tree := PINE.instantiate() as Node3D
 			add_child(tree)
 			tree.position = Vector3(x,definition.terrain_height(x,z),z)

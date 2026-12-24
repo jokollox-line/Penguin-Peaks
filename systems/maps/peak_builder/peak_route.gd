@@ -1,5 +1,7 @@
 class_name PeakRoute extends Resource
 ## Stored route profile. Existing ParametricCourseModule supplies the shared seam geometry.
+# Zero denotes an imported V1 route with unknown original independent seed.
+@export var course_seed: int = 0
 @export var modules: Array[ParametricCourseModule] = []
 
 func length_m() -> float:
