@@ -20,11 +20,9 @@ func _process(delta: float) -> void:
 		return
 	var moving := Vector2(movement_controller.velocity.x, movement_controller.velocity.z)
 	var speed := moving.length()
-	var on_ground := movement_controller.is_on_floor()
+	var on_ground := movement_controller.grounded
 	var surfing := on_ground and movement_controller.movement_state == SurfMovementController.MovementState.SURF
-	# Shallow downhill ice also gets the belly-slide presentation. No physics change.
-	var downhill_slide := on_ground and speed > 3.0 and movement_controller.floor_normal.dot(Vector3.UP) < 0.985 and Vector2(movement_controller.floor_normal.x, movement_controller.floor_normal.z).dot(moving) > 0.1
-	var sliding := surfing or downhill_slide
+	var sliding := on_ground and (surfing or movement_controller.belly_sliding)
 
 	# Keep forward facing for backwards waddling. Turn only presentation on other movement.
 	var backwards := Input.is_action_pressed("move_backward") and not Input.is_action_pressed("move_forward")
