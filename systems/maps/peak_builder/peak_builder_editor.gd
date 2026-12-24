@@ -1,0 +1,313 @@
+class_name PeakBuilderEditor extends Control
+## Internal native Godot workspace. Preview and playtest consume the same world data.
+const LIGHTING := preload("res://assets/environments/lighting/sunny_alpine.tscn")
+const PLAYTEST := "res://scenes/maps/peak_builder/playtest.tscn"
+const HUB := "res://scenes/hub/main.tscn"
+
+var data: PeakWorldDefinition
+var lane := 0
+var module_index := 0
+var undo_stack: Array[PeakWorldDefinition] = []
+var redo_stack: Array[PeakWorldDefinition] = []
+var seed_field: LineEdit
+var route_picker: OptionButton
+var module_list: ItemList
+var template_picker: OptionButton
+var inputs: Dictionary = {}
+var status: Label
+var viewport: SubViewport
+var preview_root: Node3D
+var camera: Camera3D
+var mountain: PeakWorldMesh
+var yaw := -0.5
+var pitch := 0.68
+var distance := 350.0
+var focus := Vector3(0,49,135)
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	data = PeakWorldDefinition.working.copy_world() if PeakWorldDefinition.working != null else PeakWorldDefinition.generate(2412)
+	lane = clampi(PeakWorldDefinition.play_route,0,2)
+	_build_ui()
+	_refresh()
+	_status("Edit a route or regenerate from a seed. Right-drag orbit · middle-drag pan · wheel zoom.")
+
+func _button(parent: Node, title: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = title
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+func _label(parent: Node, title: String, size: int = 16) -> Label:
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size",size)
+	parent.add_child(label)
+	return label
+
+func _panel(parent: Node, width: float) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = width
+	parent.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["top","bottom","left","right"]:
+		margin.add_theme_constant_override("margin_"+side,12)
+	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",8)
+	margin.add_child(column)
+	return column
+
+func _build_ui() -> void:
+	var background := ColorRect.new()
+	background.color = Color(0.055,0.085,0.12)
+	add_child(background)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var outer := VBoxContainer.new()
+	add_child(outer)
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("separation",6)
+	var header := HBoxContainer.new()
+	outer.add_child(header)
+	_label(header,"  PEAK BUILDER",22)
+	seed_field = LineEdit.new()
+	seed_field.placeholder_text = "World seed"
+	seed_field.custom_minimum_size.x = 130
+	header.add_child(seed_field)
+	_button(header,"Generate",_generate)
+	_button(header,"Random",func(): seed_field.text = str(randi_range(1,DeterministicCourseGenerator.MAX_SEED)); _generate())
+	_button(header,"Undo",_undo)
+	_button(header,"Redo",_redo)
+	_button(header,"Save",_save)
+	_button(header,"Load",_load)
+	_button(header,"Playtest",_play)
+	_button(header,"Hub",func(): PeakWorldDefinition.working=data.copy_world(); get_tree().change_scene_to_file(HUB))
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(body)
+	var library := _panel(body,220)
+	_label(library,"ROUTE / MODULES",18)
+	route_picker = OptionButton.new()
+	for i in range(3):
+		route_picker.add_item("Route %d" % (i+1),i)
+	route_picker.item_selected.connect(_select_route)
+	library.add_child(route_picker)
+	module_list = ItemList.new()
+	module_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	module_list.item_selected.connect(_select_module)
+	library.add_child(module_list)
+	template_picker = OptionButton.new()
+	for module in PeakWorldDefinition.templates():
+		template_picker.add_item(module.id.replace("_"," ").capitalize())
+	library.add_child(template_picker)
+	_button(library,"Add template",_add)
+	_button(library,"Replace selected",_replace)
+	var moves := HBoxContainer.new()
+	library.add_child(moves)
+	_button(moves,"↑",_move.bind(-1))
+	_button(moves,"↓",_move.bind(1))
+	_button(moves,"Remove",_remove)
+
+	var container := SubViewportContainer.new()
+	container.stretch = true
+	container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	container.custom_minimum_size = Vector2(280,300)
+	body.add_child(container)
+	container.gui_input.connect(_preview_input)
+	viewport = SubViewport.new()
+	viewport.size = Vector2i(640,480)
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport)
+	preview_root = Node3D.new()
+	viewport.add_child(preview_root)
+	preview_root.add_child(LIGHTING.instantiate())
+	camera = Camera3D.new()
+	camera.far = 1500
+	preview_root.add_child(camera)
+	camera.current = true
+	_update_camera()
+
+	var inspector := _panel(body,240)
+	_label(inspector,"MODULE INSPECTOR",18)
+	_property(inspector,"length_m","Length (m)",16,36,1)
+	_property(inspector,"extra_drop","Extra descent (m)",0,5,0.1)
+	_property(inspector,"bank_delta","Bank rise offset (m)",-1.5,2.5,0.1)
+	_property(inspector,"width_delta","Half-width offset (m)",-2,2,0.1)
+	_property(inspector,"lateral","Curvature offset (m)",-5,5,0.1)
+	_property(inspector,"bias","Bank bias (m)",-1.5,1.5,0.1)
+	_button(inspector,"Apply parameters",_apply)
+	_button(inspector,"Validate world",_validate)
+	status = _label(outer,"",14)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func _property(parent: Node,key: String,label_text: String,minimum: float,maximum: float,step: float) -> void:
+	_label(parent,label_text,14)
+	var field := SpinBox.new()
+	field.min_value = minimum
+	field.max_value = maximum
+	field.step = step
+	parent.add_child(field)
+	inputs[key] = field
+
+func _status(message: String) -> void:
+	status.text = "  "+message
+
+func _refresh() -> void:
+	seed_field.text = str(data.seed)
+	route_picker.select(lane)
+	module_list.clear()
+	var modules := data.routes[lane].modules
+	module_index = clampi(module_index,0,modules.size()-1)
+	for m in modules:
+		module_list.add_item(m.id.replace("_"," ").capitalize()+"  ·  %dm" % int(m.length_m))
+	module_list.select(module_index)
+	_update_inspector()
+	_rebuild_preview()
+
+func _update_inspector() -> void:
+	var module := data.routes[lane].modules[module_index]
+	for key in inputs:
+		(inputs[key] as SpinBox).value = float(module.get(key))
+
+func _rebuild_preview() -> void:
+	if is_instance_valid(mountain):
+		preview_root.remove_child(mountain)
+		mountain.queue_free()
+	mountain = PeakWorldMesh.new()
+	preview_root.add_child(mountain)
+	mountain.build(data,false,lane,module_index)
+
+func _update_camera() -> void:
+	camera.position = focus + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
+	camera.look_at(focus,Vector3.UP)
+
+func _preview_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+			yaw -= event.relative.x*0.008
+			pitch = clampf(pitch+event.relative.y*0.008,0.12,1.48)
+			_update_camera()
+		elif event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+			focus -= camera.global_basis.x*event.relative.x*distance*0.002
+			focus += Vector3(0,0,1)*event.relative.y*distance*0.002
+			_update_camera()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			distance = maxf(35.0,distance*0.88)
+			_update_camera()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			distance = minf(750.0,distance*1.14)
+			_update_camera()
+
+func _select_route(index: int) -> void:
+	lane = index
+	module_index = 0
+	_refresh()
+
+func _select_module(index: int) -> void:
+	module_index = index
+	_update_inspector()
+	_rebuild_preview()
+
+func _commit(next: PeakWorldDefinition,message: String) -> void:
+	var error := next.validate()
+	if not error.is_empty():
+		_status(error)
+		return
+	undo_stack.append(data.copy_world())
+	if undo_stack.size()>32:
+		undo_stack.pop_front()
+	redo_stack.clear()
+	data = next
+	PeakWorldDefinition.working = data.copy_world()
+	_refresh()
+	_status(message)
+
+func _generate() -> void:
+	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
+		_status("Enter a seed from 1 to 2147483646.")
+		return
+	_commit(PeakWorldDefinition.generate(seed_field.text.to_int()),"Generated three connected courses and mountain terrain.")
+
+func _add() -> void:
+	if data.routes[lane].modules.size() >= PeakWorldDefinition.MAX_MODULES:
+		_status("V1 supports up to seven modules per route.")
+		return
+	var next := data.copy_world()
+	var m := PeakWorldDefinition.templates()[template_picker.selected]
+	next.routes[lane].modules.insert(module_index+1,m)
+	module_index += 1
+	_commit(next,"Module added and snapped to the course.")
+
+func _replace() -> void:
+	var next := data.copy_world()
+	next.routes[lane].modules[module_index] = PeakWorldDefinition.templates()[template_picker.selected]
+	_commit(next,"Template replaced.")
+
+func _remove() -> void:
+	if data.routes[lane].modules.size() <= 1:
+		_status("Keep at least one module on each course.")
+		return
+	var next := data.copy_world()
+	next.routes[lane].modules.remove_at(module_index)
+	_commit(next,"Module removed.")
+
+func _move(direction: int) -> void:
+	var target := module_index+direction
+	if target < 0 or target >= data.routes[lane].modules.size():
+		return
+	var next := data.copy_world()
+	var module := next.routes[lane].modules.pop_at(module_index) as ParametricCourseModule
+	next.routes[lane].modules.insert(target,module)
+	module_index = target
+	_commit(next,"Module reordered.")
+
+func _apply() -> void:
+	var next := data.copy_world()
+	var module := next.routes[lane].modules[module_index]
+	for key in inputs:
+		module.set(key,(inputs[key] as SpinBox).value)
+	_commit(next,"Parameters applied to the live world.")
+
+func _undo() -> void:
+	if undo_stack.is_empty():
+		_status("Nothing to undo.")
+		return
+	redo_stack.append(data.copy_world())
+	data = undo_stack.pop_back()
+	PeakWorldDefinition.working = data.copy_world()
+	_refresh()
+	_status("Undone.")
+
+func _redo() -> void:
+	if redo_stack.is_empty():
+		_status("Nothing to redo.")
+		return
+	undo_stack.append(data.copy_world())
+	data = redo_stack.pop_back()
+	PeakWorldDefinition.working = data.copy_world()
+	_refresh()
+	_status("Redone.")
+
+func _validate() -> void:
+	var error := data.validate()
+	_status("Valid V%d world · %s · 3 connected routes" % [data.version,data.fingerprint().left(12)] if error.is_empty() else error)
+
+func _save() -> void:
+	var error := data.save_world()
+	_status("Saved editable world to user://peak_builder_world_v1.tres" if error==OK else "Save failed: %s" % error_string(error))
+
+func _load() -> void:
+	var loaded := PeakWorldDefinition.load_world()
+	if loaded == null:
+		_status("No valid saved world found.")
+		return
+	_commit(loaded,"Saved world loaded.")
+
+func _play() -> void:
+	PeakWorldDefinition.working = data.copy_world()
+	PeakWorldDefinition.play_route = lane
+	get_tree().change_scene_to_file(PLAYTEST)
