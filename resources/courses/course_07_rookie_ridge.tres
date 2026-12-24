@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CourseDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/courses/course_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+course_id = "course_07"
+version = 1
+name = "Rookie Ridge"
+mountain = "Rookie Ridge"
+difficulty = "Easy"
+description = "A large alpine trail with ten continuous banked ice modules. Fixed V1 seed 2412."
+scene_path = "res://scenes/maps/course_07_rookie_ridge.tscn"
+start_position = Vector3(0, 86.75, 3)
+start_rotation = Vector3(0, 180, 0)
+par_bronze = 45.0
+par_silver = 30.0
+par_gold = 22.0
+par_platinum = 18.0
+target_completion_min = 20.0
+target_completion_max = 50.0
+out_of_bounds_y = -100.0

@@ -1,0 +1,26 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://systems/maps/procedural/rookie_ridge_course.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/environments/lighting/sunny_alpine.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/player/penguin.tscn" id="3"]
+[ext_resource type="Script" path="res://systems/timing/course_runner.gd" id="4"]
+[ext_resource type="Script" path="res://systems/camera/game_camera.gd" id="5"]
+
+[node name="RookieRidge" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Lighting" parent="." instance=ExtResource("2")]
+
+[node name="CourseRunner" type="Node" parent="."]
+script = ExtResource("4")
+course_definition_path = "res://resources/courses/course_07_rookie_ridge.tres"
+
+[node name="Penguin" parent="." instance=ExtResource("3")]
+position = Vector3(0, 86.75, 3)
+
+[node name="GameCamera" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("5")
+target = NodePath("../Penguin")
+yaw = 180.0
+distance = 8.0
+height = 2.2
