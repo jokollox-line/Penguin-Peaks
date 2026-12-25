@@ -15,6 +15,7 @@ checks = [
     ("Playground integration", ["--script", "tests/playground_smoke.gd"], "PLAYGROUND SMOKE failures=0"),
     ("Course navigation", ["--fixed-fps", "60", "--script", "tests/course_navigation.gd"], "COURSE NAVIGATION failures=0"),
     ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
+    ("Peak Route Graph", ["--script", "tests/peak_route_graph.gd"], "PEAK ROUTE GRAPH failures=0"),
     ("Peak Builder", ["--fixed-fps", "60", "--script", "tests/peak_builder.gd"], "PEAK BUILDER failures=0"),
     ("Mountain Pass integration", ["--script", "tests/mountain_pass_integration.gd"], "MOUNTAIN PASS INTEGRATION failures=0"),
 ]
