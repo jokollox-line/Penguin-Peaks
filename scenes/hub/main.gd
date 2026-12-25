@@ -1,72 +1,74 @@
 extends Node
-## Prototype entry: unlock every existing course for QA without changing progression data.
 class_name Main
 
+const EDITOR := "res://scenes/maps/peak_builder/editor.tscn"
+const PLAYTEST := "res://scenes/maps/peak_builder/playtest.tscn"
 const LAB := "res://scenes/maps/physics_lab.tscn"
 const SHOWCASE := "res://scenes/player/character_showcase.tscn"
-
-@onready var grid: GridContainer = $CourseSelection/CanvasLayer/RootPanel/VBoxContainer/CourseGrid
+var menu: VBoxContainer
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	DeterministicCourseGenerator.selected_seed = DeterministicCourseGenerator.OFFICIAL_SEED
-	DeterministicCourseGenerator.practice = false
-	var files := DirAccess.get_files_at("res://resources/courses")
-	var index := 0
-	for file in files:
-		if file.begins_with("course_") and file.ends_with(".tres"):
-			var definition := load("res://resources/courses/" + file) as CourseDefinition
-			if definition == null or not ResourceLoader.exists(definition.scene_path):
-				continue
-			index += 1
-			var button := grid.get_node_or_null("BtnCourse%02d" % index) as Button
-			if button == null:
-				button = Button.new()
-				button.name = "BtnCourse%02d" % index
-				button.custom_minimum_size = Vector2(300, 66)
-				button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				button.add_theme_font_size_override("font_size", 20)
-				grid.add_child(button)
-			button.disabled = false
-			button.text = "%02d  ·  %s  —  %s" % [index, definition.name, definition.difficulty]
-			button.pressed.connect(_open.bind(definition.scene_path))
-	var stack := grid.get_parent()
-	grid.add_theme_constant_override("v_separation", 12)
-	stack.add_theme_constant_override("separation", 12)
-	var seed_row := HBoxContainer.new()
-	seed_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var seed_field := LineEdit.new()
-	seed_field.name = "PracticeSeed"
-	seed_field.placeholder_text = "Seed 1–2147483646"
-	seed_field.custom_minimum_size.x = 265
-	seed_field.text = str(DeterministicCourseGenerator.OFFICIAL_SEED)
-	seed_row.add_child(seed_field)
-	var random_button := Button.new()
-	random_button.text = "Random seed"
-	random_button.pressed.connect(func(): seed_field.text = str(randi_range(1, DeterministicCourseGenerator.MAX_SEED)))
-	seed_row.add_child(random_button)
-	var practice_button := Button.new()
-	practice_button.text = "Practice this seed"
-	practice_button.pressed.connect(func():
-		if not seed_field.text.is_valid_int() or seed_field.text.to_int() < 1 or seed_field.text.to_int() > DeterministicCourseGenerator.MAX_SEED:
-			seed_field.text = ""
-			seed_field.grab_focus()
-			return
-		DeterministicCourseGenerator.selected_seed = seed_field.text.to_int()
-		DeterministicCourseGenerator.practice = true
-		_open("res://scenes/maps/course_07_rookie_ridge.tscn")
-	)
-	seed_row.add_child(practice_button)
-	var builder_button := Button.new()
-	builder_button.name = "PeakBuilderButton"
-	builder_button.text = "Peak Builder"
-	builder_button.pressed.connect(_open.bind("res://scenes/maps/peak_builder/editor.tscn"))
-	seed_row.add_child(builder_button)
-	stack.add_child(seed_row)
-	stack.move_child(seed_row, grid.get_index()+1)
-	(stack.get_node("BtnBack") as Button).pressed.connect(_open.bind(LAB))
-	(stack.get_node("BtnShowcase") as Button).pressed.connect(_open.bind(SHOWCASE))
-	(grid.get_child(0) as Button).grab_focus()
+	menu = $CourseSelection/CanvasLayer/RootPanel/VBoxContainer
+	_show_home()
+
+func _clear() -> void:
+	for child in menu.get_children():
+		menu.remove_child(child)
+		child.queue_free()
+
+func _heading(title: String) -> void:
+	var label := Label.new()
+	label.text = title
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size",32)
+	menu.add_child(label)
+
+func _button(parent: Node, title: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = title
+	button.custom_minimum_size = Vector2(320,56)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+func _show_home() -> void:
+	_clear()
+	_heading("PENGUIN PEAKS")
+	_button(menu,"Explore Mountain",_open.bind(EDITOR)).grab_focus()
+	_button(menu,"Race",_show_races)
+	var builder := _button(menu,"Peak Builder",_open.bind(EDITOR))
+	builder.name = "PeakBuilderButton"
+	_button(menu,"Developer Tools",_show_tools)
+
+func _show_races() -> void:
+	_clear()
+	_heading("MOUNTAIN LINES")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(520,360)
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	menu.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var world := PeakWorldDefinition.current_world()
+	for i in range(world.routes.size()):
+		var route := world.routes[i]
+		_button(list,"%s  ·  %dm" % [route.course_id,int(route.length_m())],_race.bind(i))
+	_button(menu,"Back",_show_home)
+
+func _show_tools() -> void:
+	_clear()
+	_heading("DEVELOPER TOOLS")
+	_button(menu,"Physics Lab",_open.bind(LAB))
+	_button(menu,"Penguin Animation Preview",_open.bind(SHOWCASE))
+	_button(menu,"Back",_show_home)
+
+func _race(index: int) -> void:
+	PeakWorldDefinition.play_route = index
+	PeakWorldDefinition.roam_spawn = Vector3.INF
+	_open(PLAYTEST)
 
 func _open(path: String) -> void:
 	get_tree().change_scene_to_file(path)
