@@ -12,6 +12,8 @@ var start_time := -1.0
 var elapsed := 0.0
 var previous_z := 0.0
 var finished := false
+var transfer_air_seen := false
+var transfer_crossed := false
 var roam_spawn := Vector3.INF
 
 func _ready() -> void:
@@ -57,6 +59,8 @@ func _reset(index: int) -> void:
 	start_time = -1.0
 	elapsed = 0.0
 	finished = false
+	transfer_air_seen = false
+	transfer_crossed = false
 	previous_z = penguin.position.z
 
 func _input(event: InputEvent) -> void:
@@ -89,6 +93,8 @@ func _physics_process(delta: float) -> void:
 			start_time=0.0
 			elapsed=0.0
 			finished=false
+			transfer_air_seen=false
+			transfer_crossed=false
 			break
 	var route := data.routes[lane]
 	var inside := _inside_route(lane,p)
@@ -96,12 +102,33 @@ func _physics_process(delta: float) -> void:
 		if not inside or p.z<route.anchor.y:
 			start_time=-1.0
 		else:
-			elapsed+=delta
-			if p.z>=route.anchor.y+route.length_m()-4.0:
-				finished=true
+			# An authored transfer requires an airborne crossing above the ravine.
+			# Falling to the gully is free-roam recovery, never a valid timed shortcut.
+			if route.is_transfer():
+				_validate_transfer(route,p)
+			if start_time>=0.0:
+				elapsed+=delta
+				if p.z>=route.anchor.y+route.length_m()-4.0:
+					finished=not route.is_transfer() or transfer_crossed
+					if not finished:
+						start_time=-1.0
 	previous_z=p.z
 	var result := "Free roam" if start_time<0 else ("Finish %.2fs" % elapsed if finished else "Run %.2fs" % elapsed)
-	hud.text = "PEAK BUILDER PLAYTEST  ·  Route seed %s  ·  %s\nRoute %d  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 course starts · Esc return to editor" % [str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,lane+1]
+	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 course starts · Esc return to mountain map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
+
+func _validate_transfer(route: PeakRoute,p: Vector3) -> void:
+	var launch := route.anchor.y+12.0+ParametricCourseModule.GAP_START
+	var catch := route.anchor.y+12.0+ParametricCourseModule.GAP_END
+	var lip_y := data.route_point(lane,launch,0.0).y
+	if p.z>launch+0.6 and p.z<catch-0.6:
+		if p.y<lip_y-3.0 or penguin.grounded:
+			start_time=-1.0
+		else:
+			transfer_air_seen=true
+	if previous_z<catch and p.z>=catch:
+		transfer_crossed=transfer_air_seen and p.y>=lip_y-3.0
+		if not transfer_crossed:
+			start_time=-1.0
 
 func _inside_route(index: int,point: Vector3) -> bool:
 	if point.z<data.routes[index].anchor.y or point.z>data.routes[index].anchor.y+data.routes[index].length_m()+1.0:

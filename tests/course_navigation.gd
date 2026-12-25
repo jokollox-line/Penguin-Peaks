@@ -90,6 +90,39 @@ func _run() -> void:
 	# Verify the real mountain-first menu using actual pointer clicks, not obsolete node names.
 	var hub := current_scene as Main
 	_check("mountain-first menu visible", _find_button(hub, "Explore Mountain") != null and _find_button(hub, "Peak Builder") != null)
+	await _click(_find_button(hub, "Explore Mountain"))
+	await _frames()
+	var map := current_scene as PeakBuilderEditor
+	_check("public mountain map is read only", map!=null and map.map_only and not map.seed_field.is_visible_in_tree() and not map.route_picker.is_visible_in_tree() and map.explore_button.is_visible_in_tree())
+	if map==null:
+		quit(1)
+		return
+	for i in range(3):
+		await physics_frame
+	# Actual map click projects onto the expanded basin collision.
+	map.camera.position=Vector3(10,180,420)
+	map.camera.look_at(Vector3(10,0,420),Vector3.FORWARD)
+	var pin := Vector3(10,map.data.terrain_height(10,420),420)
+	var click := InputEventMouseButton.new()
+	click.button_index=MOUSE_BUTTON_LEFT
+	click.pressed=true
+	click.position=map.camera.unproject_position(pin)
+	map._preview_input(click)
+	for i in range(3):
+		await physics_frame
+	_check("outer mountain map pin picks precise collidable terrain",map.picked_spawn.is_finite() and Vector2(map.picked_spawn.x,map.picked_spawn.z).distance_to(Vector2(10,420))<1.0)
+	if not map.picked_spawn.is_finite():
+		quit(1)
+		return
+	await _click(map.explore_button)
+	await _frames()
+	var roam := current_scene as PeakWorldPlaytest
+	for i in range(50):
+		await physics_frame
+	_check("free roam spawns in outer basin without a race timer",roam!=null and roam.penguin.grounded and roam.start_time<0 and Vector2(roam.penguin.position.x,roam.penguin.position.z).distance_to(Vector2(10,420))<2.0)
+	change_scene_to_file("res://scenes/hub/main.tscn")
+	await _frames()
+	hub=current_scene as Main
 	await _click(_find_button(hub, "Race"))
 	await _frames()
 	var route_button: Button

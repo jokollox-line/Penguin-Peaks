@@ -27,7 +27,7 @@ func _run() -> void:
 	check("new course stores snapped anchor and stable identity",registered.routes[3].anchor==Vector2i(-108,30) and not registered.routes[3].course_id.is_empty() and registered.routes[3].course_seed==12345)
 	check("same seed and picked location yield identical registry",registered.fingerprint()==data.create_course(12345,Vector2(-108,30)).fingerprint())
 	check("duplicate and conflicting additions are rejected without changing registry",registered.create_course(12345,Vector2(-108,30))==null and registered.create_course(98765,Vector2(-64,50))==null and registered.routes.size()==4)
-	check("invalid seed and locations outside buildable terrain are rejected",data.create_course(0)==null and data.create_course(1,Vector2(1000,50))==null and data.create_course(1,Vector2(108,319))==null)
+	check("invalid seed and locations outside buildable terrain are rejected",data.create_course(0)==null and data.create_course(1,Vector2(1000,50))==null and data.create_course(1,Vector2(108,PeakWorldDefinition.Z_MAX-1))==null)
 	var random_seed := 0
 	var seeded: PeakWorldDefinition
 	for seed in range(1,200):
@@ -36,7 +36,7 @@ func _run() -> void:
 			random_seed=seed
 			break
 	check("seed alone chooses a reproducible usable geographic location",seeded!=null and seeded.routes[3].anchor==PeakWorldDefinition.seed_anchor(random_seed) and data.create_course(random_seed).fingerprint()==seeded.fingerprint())
-	var short_course := data.create_course(12345,Vector2(108,224))
+	var short_course := data.create_course(12345,Vector2(108,PeakWorldDefinition.Z_MAX-96))
 	check("near-valley courses shorten to fit without clipping",short_course!=null and short_course.routes[3].modules.size()<5 and short_course.routes[3].footprint().end.y<=PeakWorldDefinition.Z_MAX)
 	# The registry is geographical, not merely a wider set of fixed X lanes.
 	var sequential: PeakWorldDefinition
@@ -107,6 +107,8 @@ func _run() -> void:
 	check("100 seed definitions validated",valid)
 	check("editor scene exists",ResourceLoader.exists("res://scenes/maps/peak_builder/editor.tscn"))
 	check("playtest scene exists",ResourceLoader.exists("res://scenes/maps/peak_builder/playtest.tscn"))
+	# Test the original three-route fixture, independently of the new default showcase.
+	PeakWorldDefinition.working = data.copy_world()
 	# Test the real editor, its mutation history and scene transition.
 	change_scene_to_file("res://scenes/hub/main.tscn")
 	await process_frame

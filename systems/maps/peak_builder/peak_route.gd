@@ -14,6 +14,12 @@ func footprint() -> Rect2i:
 	return Rect2i(anchor.x-HALF_FOOTPRINT,anchor.y-APPROACH,HALF_FOOTPRINT*2,int(length_m())+APPROACH+EXIT_BLEND)
 @export var modules: Array[ParametricCourseModule] = []
 
+func is_transfer() -> bool:
+	return modules.size()==1 and modules[0].is_transfer()
+
+func display_name() -> String:
+	return "Glacier Transfer" if is_transfer() else course_id
+
 func length_m() -> float:
 	var length := 12.0
 	for module in modules:

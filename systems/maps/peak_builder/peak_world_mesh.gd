@@ -5,46 +5,69 @@ const ICE := [Color(0.26,0.71,0.58),Color(0.29,0.63,0.90),Color(0.85,0.41,0.28)]
 const PINE := preload("res://assets/environments/meshes/decoration/pine_tree.tscn")
 var definition: PeakWorldDefinition
 var surface: StaticBody3D
+var chunk_count := 0
+var triangle_count := 0
+var build_ms := 0
+var _base_cache: Dictionary = {}
 
-func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int = -1, selected_module: int = -1) -> void:
+func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int = -1, selected_module: int = -1, preview: bool = false) -> void:
 	definition = data
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Each metre-deep strip is partitioned into conserved base terrain and
-	# non-overlapping route footprints. New routes cannot re-tessellate old ones.
+	# 64 m collision strips share the same exact grid rows at their seams.
+	# No terrain is regenerated from the player's current course seed.
 	var order: Array[int] = []
 	for i in range(data.routes.size()):
 		order.append(i)
 	order.sort_custom(func(a,b): return data.routes[a].anchor.x<data.routes[b].anchor.x)
-	for z in range(int(PeakWorldDefinition.Z_MIN),int(PeakWorldDefinition.Z_MAX)):
-		var left := int(PeakWorldDefinition.X_MIN)
-		for lane in order:
-			var area := data.routes[lane].footprint()
-			if z<area.position.y or z>=area.end.y:
-				continue
-			_base_strip(st,left,area.position.x,z)
-			_strip(st,_route_row(lane,z,selected_lane,selected_module),_route_row(lane,z+1,selected_lane,selected_module))
-			left = area.end.x
-		_base_strip(st,left,int(PeakWorldDefinition.X_MAX),z)
-	st.index()
-	st.generate_normals()
-	var mesh := st.commit()
+	var started := Time.get_ticks_msec()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.76
-	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
-	visual.material_override = material
-	surface = StaticBody3D.new()
-	surface.collision_layer = 2
-	surface.collision_mask = 1
-	add_child(surface)
-	surface.add_child(visual)
-	if collision:
-		var shape := CollisionShape3D.new()
-		shape.shape = mesh.create_trimesh_shape()
-		surface.add_child(shape)
+	for chunk_z in range(int(PeakWorldDefinition.Z_MIN),int(PeakWorldDefinition.Z_MAX),64):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for z in range(chunk_z,mini(chunk_z+64,int(PeakWorldDefinition.Z_MAX))):
+			var left := int(PeakWorldDefinition.X_MIN)
+			for lane in order:
+				var area := data.routes[lane].footprint()
+				if z<area.position.y or z>=area.end.y:
+					continue
+				_base_strip(st,left,area.position.x,z)
+				_strip(st,_route_row(lane,z,selected_lane,selected_module),_route_row(lane,z+1,selected_lane,selected_module))
+				left = area.end.x
+			_base_strip(st,left,int(PeakWorldDefinition.X_MAX),z)
+			_base_cache.erase(z)
+		st.index()
+		st.generate_normals()
+		var mesh := st.commit()
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		visual.material_override = material
+		var body := StaticBody3D.new()
+		body.name = "Terrain_%d" % chunk_z
+		body.collision_layer = 2
+		body.collision_mask = 1
+		add_child(body)
+		body.add_child(visual)
+		if surface == null:
+			surface = body
+		if collision:
+			var shape := CollisionShape3D.new()
+			shape.shape = mesh.create_trimesh_shape()
+			body.add_child(shape)
+		chunk_count += 1
+		triangle_count += int(mesh.surface_get_array_index_len(0)/3.0)
+	_base_cache.clear()
+	build_ms = Time.get_ticks_msec()-started
 	_decorate()
+	if preview:
+		for feature in PeakWorldDefinition.LANDMARKS:
+			var label := Label3D.new()
+			label.text = feature[0]
+			label.font_size = 100
+			label.pixel_size = 0.065
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.position = Vector3(feature[1],data.terrain_height(feature[1],feature[2])+8.0,feature[2])
+			add_child(label)
 	for lane in range(data.routes.size()):
 		var route := data.routes[lane]
 		_gate(lane,route.anchor.y+3.0,"START")
@@ -59,7 +82,10 @@ func _snow(x: float,z: float) -> Color:
 	return SNOW.lerp(Color(0.40,0.48,0.56),rock*0.55)
 
 func _base_vertex(x: float,z: float) -> Array:
-	return [Vector3(x,definition.terrain_height(x,z),z),_snow(x,z)]
+	var row: Dictionary = _base_cache.get_or_add(int(z),{})
+	if not row.has(int(x)):
+		row[int(x)] = [Vector3(x,definition.terrain_height(x,z),z),_snow(x,z)]
+	return row[int(x)]
 
 func _base_row(left: int,right: int,z: int) -> Array:
 	var row: Array = []

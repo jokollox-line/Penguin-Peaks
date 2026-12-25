@@ -25,12 +25,14 @@ var pending_pick := Vector2.INF
 var picked_spawn := Vector3.INF
 var yaw := -0.5
 var pitch := 0.68
-var distance := 350.0
-var focus := Vector3(0,49,135)
+var distance := 650.0
+var focus := Vector3(0,65,164)
+var map_only := false
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	data = PeakWorldDefinition.current_world()
+	map_only = PeakWorldDefinition.explore_map_only
 	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
 	_build_ui()
 	_refresh()
@@ -74,7 +76,7 @@ func _build_ui() -> void:
 	outer.add_theme_constant_override("separation",6)
 	var header := HBoxContainer.new()
 	outer.add_child(header)
-	_label(header,"  PEAK BUILDER",22)
+	_label(header,"  MOUNTAIN MAP" if map_only else "  PEAK BUILDER",22)
 	seed_field = LineEdit.new()
 	seed_field.placeholder_text = "Route seed"
 	seed_field.custom_minimum_size.x = 130
@@ -86,6 +88,10 @@ func _build_ui() -> void:
 	_button(header,"Save",_save)
 	_button(header,"Load",_load)
 	_button(header,"Playtest",_play)
+	# The public map is a read-only view of the same editor document.
+	if map_only:
+		for i in range(1,header.get_child_count()):
+			(header.get_child(i) as Control).hide()
 	explore_button = _button(header,"Explore pin",_explore)
 	explore_button.disabled = true
 	_button(header,"Hub",func(): PeakWorldDefinition.working=data.copy_world(); get_tree().change_scene_to_file(HUB))
@@ -99,12 +105,14 @@ func _build_ui() -> void:
 	library.add_child(route_picker)
 	_button(library,"New from seed",_create_course.bind(false))
 	_button(library,"New at pin",_create_course.bind(true))
+	_button(library,"Glacier transfer at pin",_create_transfer)
+	_button(library,"Add showcase",_add_showcase)
 	module_list = ItemList.new()
 	module_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	module_list.item_selected.connect(_select_module)
 	library.add_child(module_list)
 	template_picker = OptionButton.new()
-	for module in PeakWorldDefinition.templates():
+	for module in PeakWorldDefinition.builder_templates():
 		template_picker.add_item(module.id.replace("_"," ").capitalize())
 	library.add_child(template_picker)
 	_button(library,"Add template",_add)
@@ -131,7 +139,7 @@ func _build_ui() -> void:
 	viewport.add_child(preview_root)
 	preview_root.add_child(LIGHTING.instantiate())
 	camera = Camera3D.new()
-	camera.far = 1500
+	camera.far = 2200
 	preview_root.add_child(camera)
 	camera.current = true
 	_update_camera()
@@ -146,6 +154,9 @@ func _build_ui() -> void:
 	_property(inspector,"bias","Bank bias (m)",-1.5,1.5,0.1)
 	_button(inspector,"Apply parameters",_apply)
 	_button(inspector,"Validate world",_validate)
+	if map_only:
+		(library.get_parent().get_parent() as Control).hide()
+		(inspector.get_parent().get_parent() as Control).hide()
 	status = _label(outer,"",14)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -166,7 +177,7 @@ func _refresh() -> void:
 	route_picker.clear()
 	for i in range(data.routes.size()):
 		var route := data.routes[i]
-		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Summit" if i<3 else "Line",route.anchor.x,route.anchor.y],i)
+		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Transfer" if route.is_transfer() else ("Summit" if i<3 else "Line"),route.anchor.x,route.anchor.y],i)
 	seed_field.text = str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else ""
 	route_picker.select(lane)
 	module_list.clear()
@@ -181,7 +192,10 @@ func _refresh() -> void:
 func _update_inspector() -> void:
 	var module := data.routes[lane].modules[module_index]
 	for key in inputs:
-		(inputs[key] as SpinBox).value = float(module.get(key))
+		var field := inputs[key] as SpinBox
+		field.max_value = ParametricCourseModule.TRANSFER_LENGTH if key=="length_m" and module.is_transfer() else (36.0 if key=="length_m" else field.max_value)
+		field.value = float(module.get(key))
+		field.editable = not module.is_transfer()
 
 func _rebuild_preview() -> void:
 	if is_instance_valid(mountain):
@@ -190,7 +204,7 @@ func _rebuild_preview() -> void:
 	mountain = PeakWorldMesh.new()
 	preview_root.add_child(mountain)
 	# Use the same collision as runtime for exact preview picking.
-	mountain.build(data,true,lane,module_index)
+	mountain.build(data,true,-1 if map_only else lane,-1 if map_only else module_index,true)
 	picked_spawn = Vector3.INF
 	pending_pick = Vector2.INF
 	explore_button.disabled = true
@@ -219,7 +233,7 @@ func _preview_input(event: InputEvent) -> void:
 			distance = maxf(35.0,distance*0.88)
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			distance = minf(750.0,distance*1.14)
+			distance = minf(1200.0,distance*1.14)
 			_update_camera()
 
 func _physics_process(_delta: float) -> void:
@@ -319,19 +333,40 @@ func _create_course(use_pin: bool) -> void:
 	module_index = 0
 	_commit(next,"New course registered. Existing courses retained.")
 
+func _create_transfer() -> void:
+	if not picked_spawn.is_finite() or not seed_field.text.is_valid_int():
+		_status("Choose an unused mountain pin and enter a route seed.")
+		return
+	var next := data.create_transfer_course(seed_field.text.to_int(),Vector2(picked_spawn.x,picked_spawn.z))
+	if next == null:
+		_status("Transfer does not fit here. Choose another pin.")
+		return
+	lane = next.routes.size()-1
+	module_index = 0
+	_commit(next,"Glacier Transfer added to shared terrain.")
+
+func _add_showcase() -> void:
+	var next := data.with_showcase()
+	if next==null:
+		_status("Showcase location is already occupied. Existing routes retained.")
+		return
+	lane = next.routes.size()-1
+	module_index = 0
+	_commit(next,"Glacier Transfer showcase registered on Crown Peak.")
+
 func _add() -> void:
 	if data.routes[lane].modules.size() >= PeakWorldDefinition.MAX_MODULES:
 		_status("V1 supports up to seven modules per route.")
 		return
 	var next := data.copy_world()
-	var m := PeakWorldDefinition.templates()[template_picker.selected]
+	var m := PeakWorldDefinition.builder_templates()[template_picker.selected]
 	next.routes[lane].modules.insert(module_index+1,m)
 	module_index += 1
 	_commit(next,"Module added and snapped to the course.")
 
 func _replace() -> void:
 	var next := data.copy_world()
-	next.routes[lane].modules[module_index] = PeakWorldDefinition.templates()[template_picker.selected]
+	next.routes[lane].modules[module_index] = PeakWorldDefinition.builder_templates()[template_picker.selected]
 	_commit(next,"Template replaced.")
 
 func _remove() -> void:
@@ -355,6 +390,9 @@ func _move(direction: int) -> void:
 func _apply() -> void:
 	var next := data.copy_world()
 	var module := next.routes[lane].modules[module_index]
+	if module.is_transfer():
+		_status("Glacier Transfer has fixed, tested geometry. Reposition by registering a new pin.")
+		return
 	for key in inputs:
 		module.set(key,(inputs[key] as SpinBox).value)
 	_commit(next,"Parameters applied to the live world.")
