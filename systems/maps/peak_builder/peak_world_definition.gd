@@ -13,11 +13,12 @@ const LANE_X := [-64.0,0.0,64.0]
 const CORE_X := 132.0
 const CORE_Z_MIN := -28.0
 const CORE_Z_MAX := 320.0
-const X_MIN := -256.0
-const X_MAX := 256.0
-const Z_MIN := -128.0
-const Z_MAX := 512.0
-const TERRAIN_REVISION := 2
+const LEGACY_REGION := Rect2i(-256,-128,512,640)
+const X_MIN := -5000.0
+const X_MAX := 5000.0
+const Z_MIN := -5000.0
+const Z_MAX := 5000.0
+const TERRAIN_REVISION := 3
 const LANDMARKS := [["Crown Peak", -180.0, -48.0], ["Emperor Summit", 180.0, -35.0],
 	["Western Bowl", -178.0, 130.0], ["Eastern Ridge", 181.0, 145.0], ["Glacial Basin", 0.0, 420.0]]
 const MAX_MODULES := 7
@@ -29,6 +30,7 @@ static var working: PeakWorldDefinition
 static var play_route: int = 0
 # Session UI mode; not persisted and never changes terrain data.
 static var explore_map_only := false
+static var summit_descent := false
 # Session-only picked surface point. Infinity means use the selected course start.
 static var roam_spawn: Vector3 = Vector3.INF
 
@@ -199,6 +201,10 @@ func validate() -> String:
 			return "Course identities must be unique."
 		ids[route.course_id]=true
 		var area := route.footprint()
+		# Keep the introductory summit fall line clear of newly carved tracks.
+		var descent := Rect2i(int(PeakRangeTerrain.SUMMIT_X)-40,int(PeakRangeTerrain.SUMMIT_Z)-24,80,6000)
+		if area.intersects(descent):
+			return "Course overlaps the protected summit-to-river fall line. Pick a nearby slope."
 		if route.anchor.x%2!=0 or area.position.x<int(X_MIN) or area.end.x>int(X_MAX) or area.position.y<int(Z_MIN) or area.end.y>int(Z_MAX):
 			return "Course footprint is outside the mountain."
 		for other in footprints:
@@ -256,6 +262,16 @@ static func current_world() -> PeakWorldDefinition:
 
 ## Mountain-first heightfield. Shared summit shoulder and valley provide traversable connections.
 func terrain_height(x: float,z: float) -> float:
+	# All V2 terrain and stored course anchors keep their exact elevations.
+	var outside_legacy := maxf(maxf(absf(x)-256.0,-128.0-z),z-512.0)
+	if outside_legacy<=0.0:
+		return _alpine_v2_height(x,z)
+	var broad := PeakRangeTerrain.height(x,z)
+	if outside_legacy>=480.0:
+		return broad
+	return lerpf(_alpine_v2_height(x,z),broad,smoothstep(0.0,480.0,outside_legacy))
+
+func _alpine_v2_height(x: float,z: float) -> float:
 	var outside := maxf(maxf(absf(x)-CORE_X,CORE_Z_MIN-z),z-CORE_Z_MAX)
 	if outside <= 0.0:
 		return _core_height(x,z)

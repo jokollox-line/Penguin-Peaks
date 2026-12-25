@@ -33,6 +33,10 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	data = PeakWorldDefinition.current_world()
 	map_only = PeakWorldDefinition.explore_map_only
+	if map_only:
+		distance=12500.0
+		focus=Vector3(0,600,0)
+		pitch=1.13
 	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
 	_build_ui()
 	_refresh()
@@ -94,6 +98,10 @@ func _build_ui() -> void:
 			(header.get_child(i) as Control).hide()
 	explore_button = _button(header,"Explore pin",_explore)
 	explore_button.disabled = true
+	if map_only:
+		_button(header,"Start at Summit",_summit)
+	else:
+		_button(header,"Overview",_overview)
 	_button(header,"Hub",func(): PeakWorldDefinition.working=data.copy_world(); get_tree().change_scene_to_file(HUB))
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -139,7 +147,7 @@ func _build_ui() -> void:
 	viewport.add_child(preview_root)
 	preview_root.add_child(LIGHTING.instantiate())
 	camera = Camera3D.new()
-	camera.far = 2200
+	camera.far = 30000
 	preview_root.add_child(camera)
 	camera.current = true
 	_update_camera()
@@ -213,6 +221,7 @@ func _rebuild_preview() -> void:
 		spawn_pin = null
 
 func _update_camera() -> void:
+	camera.near=maxf(0.1,distance*0.0007)
 	camera.position = focus + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
 	camera.look_at(focus,Vector3.UP)
 
@@ -233,7 +242,7 @@ func _preview_input(event: InputEvent) -> void:
 			distance = maxf(35.0,distance*0.88)
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			distance = minf(1200.0,distance*1.14)
+			distance = minf(18000.0,distance*1.14)
 			_update_camera()
 
 func _physics_process(_delta: float) -> void:
@@ -267,15 +276,29 @@ func _physics_process(_delta: float) -> void:
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		spawn_pin.material_override = material
 		preview_root.add_child(spawn_pin)
-	spawn_pin.position = picked_spawn+Vector3.UP*1.25
+	spawn_pin.scale=Vector3.ONE*clampf(distance/120.0,1.0,100.0)
+	spawn_pin.position = picked_spawn+Vector3.UP*spawn_pin.scale.y
 	explore_button.disabled = false
 	_status("Exploration pin · X %dm  Z %dm · Explore pin to spawn here." % [roundi(picked_spawn.x),roundi(picked_spawn.z)])
+
+func _overview() -> void:
+	distance=12500.0
+	focus=Vector3(0,600,0)
+	pitch=1.13
+	_update_camera()
+
+func _summit() -> void:
+	PeakWorldDefinition.working=data.copy_world()
+	PeakWorldDefinition.summit_descent=true
+	PeakWorldDefinition.roam_spawn=Vector3.INF
+	get_tree().change_scene_to_file(PLAYTEST)
 
 func _explore() -> void:
 	if not picked_spawn.is_finite():
 		return
 	PeakWorldDefinition.working = data.copy_world()
 	PeakWorldDefinition.play_route = lane
+	PeakWorldDefinition.summit_descent=false
 	PeakWorldDefinition.roam_spawn = picked_spawn
 	get_tree().change_scene_to_file(PLAYTEST)
 
@@ -433,6 +456,7 @@ func _load() -> void:
 	_commit(loaded,"Saved world loaded.")
 
 func _play() -> void:
+	PeakWorldDefinition.summit_descent=false
 	PeakWorldDefinition.roam_spawn = Vector3.INF
 	PeakWorldDefinition.working = data.copy_world()
 	PeakWorldDefinition.play_route = lane
