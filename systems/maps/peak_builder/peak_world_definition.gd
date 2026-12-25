@@ -9,10 +9,17 @@ const SAVE_PATH := "user://peak_builder_world_v3.tres"
 const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
 const LEGACY_SAVE_PATH := "user://peak_builder_world_v1.tres"
 const LANE_X := [-64.0,0.0,64.0]
-const X_MIN := -132.0
-const X_MAX := 132.0
-const Z_MIN := -28.0
-const Z_MAX := 320.0
+# The original build zone remains a stable piece of the new continuous world.
+const CORE_X := 132.0
+const CORE_Z_MIN := -28.0
+const CORE_Z_MAX := 320.0
+const X_MIN := -256.0
+const X_MAX := 256.0
+const Z_MIN := -128.0
+const Z_MAX := 512.0
+const TERRAIN_REVISION := 2
+const LANDMARKS := [["Crown Peak", -180.0, -48.0], ["Emperor Summit", 180.0, -35.0],
+	["Western Bowl", -178.0, 130.0], ["Eastern Ridge", 181.0, 145.0], ["Glacial Basin", 0.0, 420.0]]
 const MAX_MODULES := 7
 const MAX_COURSES := 24
 @export var version: int = VERSION
@@ -20,6 +27,8 @@ const MAX_COURSES := 24
 @export var routes: Array[PeakRoute] = []
 static var working: PeakWorldDefinition
 static var play_route: int = 0
+# Session UI mode; not persisted and never changes terrain data.
+static var explore_map_only := false
 # Session-only picked surface point. Infinity means use the selected course start.
 static var roam_spawn: Vector3 = Vector3.INF
 
@@ -28,6 +37,11 @@ static func templates() -> Array[ParametricCourseModule]:
 	for module in CourseModuleCatalog.all():
 		if module.id in TEMPLATE_IDS:
 			result.append(module)
+	return result
+
+static func builder_templates() -> Array[ParametricCourseModule]:
+	var result := templates()
+	result.append(ParametricCourseModule.transfer_template())
 	return result
 
 static func generate(value: int) -> PeakWorldDefinition:
@@ -123,6 +137,27 @@ func create_course(value: int,location: Vector2 = Vector2.INF) -> PeakWorldDefin
 	next.routes.append(route)
 	return next if next.validate().is_empty() else null
 
+## The proven transfer can be registered at any unused geographical pin.
+## It stays fixed until variable-length jump validation is implemented.
+func create_transfer_course(value: int,location: Vector2) -> PeakWorldDefinition:
+	if value<1 or value>DeterministicCourseGenerator.MAX_SEED or not location.is_finite() or routes.size()>=MAX_COURSES:
+		return null
+	if location.x<X_MIN or location.x>X_MAX or location.y<Z_MIN or location.y>Z_MAX:
+		return null
+	var anchor := Vector2i(roundi(location.x/2.0)*2,roundi(location.y))
+	var route := PeakRoute.new()
+	route.course_seed = value
+	route.course_id = "transfer-%d-%d-%d" % [value,anchor.x,anchor.y]
+	route.anchor = anchor
+	route.modules.append(ParametricCourseModule.transfer_template())
+	var next := copy_world()
+	next.routes.append(route)
+	return next if next.validate().is_empty() else null
+
+func with_showcase() -> PeakWorldDefinition:
+	# Stable authored location on the western mountain; never replace any route.
+	return create_transfer_course(2412,Vector2(-180,-8))
+
 func copy_world() -> PeakWorldDefinition:
 	var copy := PeakWorldDefinition.new()
 	copy.version = version
@@ -148,7 +183,13 @@ func validate() -> String:
 		if route.course_seed < 0 or route.course_seed > DeterministicCourseGenerator.MAX_SEED:
 			return "Invalid course seed."
 		for m in route.modules:
-			if m == null or not m.id in TEMPLATE_IDS:
+			if m == null:
+				return "Unknown module template."
+			if m.is_transfer():
+				if route.modules.size()!=1 or m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
+					return "Glacier Transfer must remain a standalone fixed 82m module while its trajectory is validated."
+				continue
+			if not m.id in TEMPLATE_IDS:
 				return "Unknown module template."
 			if not is_finite(m.length_m) or not is_finite(m.extra_drop) or not is_finite(m.bank_delta) or not is_finite(m.width_delta) or not is_finite(m.lateral) or not is_finite(m.bias):
 				return "All parameters must be finite."
@@ -167,7 +208,7 @@ func validate() -> String:
 	return ""
 
 func fingerprint() -> String:
-	var data: Array = [version,MOUNTAIN_ID,TERRAIN_SEED,seed]
+	var data: Array = [version,MOUNTAIN_ID,TERRAIN_SEED,TERRAIN_REVISION,seed]
 	for route in routes:
 		var items: Array = [route.course_id,route.course_seed,route.anchor.x,route.anchor.y]
 		for m in route.modules:
@@ -207,10 +248,36 @@ static func current_world() -> PeakWorldDefinition:
 	if working != null:
 		return working.copy_world()
 	var saved := load_world()
-	return saved if saved != null else generate(TERRAIN_SEED)
+	if saved != null:
+		return saved
+	var fresh := generate(TERRAIN_SEED)
+	var showcase := fresh.with_showcase()
+	return showcase if showcase != null else fresh
 
 ## Mountain-first heightfield. Shared summit shoulder and valley provide traversable connections.
 func terrain_height(x: float,z: float) -> float:
+	var outside := maxf(maxf(absf(x)-CORE_X,CORE_Z_MIN-z),z-CORE_Z_MAX)
+	if outside <= 0.0:
+		return _core_height(x,z)
+	# Smoothly join the exact original registry terrain to the surrounding
+	# mountain massif. Compact ridges, two high cirques and a broad basin.
+	var legacy := _core_height(x,z)
+	var valley := 15.0 + 48.0*(1.0-smoothstep(-90.0,410.0,z))
+	var west := 119.0*_massif(x,z,-180.0,-48.0,64.0,113.0)
+	var east := 133.0*_massif(x,z,180.0,-35.0,69.0,104.0)
+	var north := 45.0*_massif(x,z,-12.0,-110.0,99.0,38.0)
+	var ridge := 55.0*_massif(x,z,196.0,145.0,53.0,97.0)
+	var spur := 41.0*_massif(x,z,-201.0,171.0,49.0,106.0)
+	var cirque := 19.0*_massif(x,z,-178.0,130.0,31.0,44.0)
+	var detail := (3.2*sin(x*0.082+z*0.033)+1.4*sin(z*0.13-x*0.101))*smoothstep(20.0,75.0,valley+west+east+ridge+spur)
+	var alpine := valley+west+east+north+ridge+spur-cirque+detail
+	return lerpf(legacy,alpine,smoothstep(0.0,42.0,outside))
+
+func _massif(x: float,z: float,cx: float,cz: float,rx: float,rz: float) -> float:
+	var radius_squared := ((x-cx)/rx)**2+((z-cz)/rz)**2
+	return exp(-radius_squared*1.6)
+
+func _core_height(x: float,z: float) -> float:
 	var phase := float(TERRAIN_SEED%997)/997.0*TAU
 	var downhill := 76.0 - clampf(z,0.0,280.0)*0.20
 	var mountain := 13.0*sin(x*0.042+phase)*cos(z*0.014+phase) + 7.0*cos(x*0.071-z*0.021+phase)
