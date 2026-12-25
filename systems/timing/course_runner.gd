@@ -11,7 +11,8 @@ var start_time: float = 0.0
 var current_course_id: String = ""
 var checkpoints_reached: Array = []
 var run_valid: bool = true
-const PHYSICS_VERSION: String = "surf-v1-preview-integrity2"
+# Physics rules changed: retain old record files without comparing unlike runs.
+const PHYSICS_VERSION: String = "surf-v2-tangent-momentum1"
 @export var required_checkpoints: Array[String] = []
 var invalid_reason: String = ""
 var active_record_path: String = ""

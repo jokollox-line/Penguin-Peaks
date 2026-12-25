@@ -13,6 +13,7 @@ checks = [
     ("Progression", ["res://tests/progression/runner.tscn"], "PROGRESSION TESTS: ALL TESTS PASSED"),
     ("F5 startup", ["--quit-after", "120"], None),
     ("Playground integration", ["--script", "tests/playground_smoke.gd"], "PLAYGROUND SMOKE failures=0"),
+    ("Surf Lab 2.0", ["--fixed-fps", "60", "--script", "tests/surf_lab_v2.gd"], "SURF LAB V2 failures=0"),
     ("Course navigation", ["--fixed-fps", "60", "--script", "tests/course_navigation.gd"], "COURSE NAVIGATION failures=0"),
     ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
     ("Peak Route Graph", ["--script", "tests/peak_route_graph.gd"], "PEAK ROUTE GRAPH failures=0"),

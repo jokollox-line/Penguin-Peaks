@@ -268,6 +268,16 @@ func _physics_process(delta: float) -> void:
 		floor_normal = get_floor_normal()
 		surface_normal = floor_normal
 		movement_state = MovementState.SURF if _is_surf_surface(floor_normal) else MovementState.GROUND
+		# CharacterBody3D's grounded move_and_slide clears vertical velocity.
+		# Repeatedly projecting that flattened vector on a steep ramp destroys
+		# tangential speed every tick. Carry the pre-move tangent through a
+		# clean floor contact; never restore momentum through a wall/corner.
+		var clean_floor_contact := true
+		for i in range(collision_count):
+			if get_slide_collision(i).get_normal().dot(floor_normal) < 0.95:
+				clean_floor_contact = false
+		if on_floor and clean_floor_contact and not launch:
+			velocity = _project_onto_plane(incoming, floor_normal)
 		if previous_state == MovementState.AIR and not launch:
 			var tangent: Vector3 = _project_onto_plane(incoming, floor_normal)
 			landing_quality = clampf(tangent.length() / maxf(incoming.length(), 0.001), 0.0, 1.0)

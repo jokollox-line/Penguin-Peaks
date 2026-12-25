@@ -4,6 +4,7 @@ class_name Main
 const EDITOR := "res://scenes/maps/peak_builder/editor.tscn"
 const PLAYTEST := "res://scenes/maps/peak_builder/playtest.tscn"
 const LAB := "res://scenes/maps/physics_lab.tscn"
+const SURF_LAB_V2 := "res://scenes/maps/surf_lab_v2.tscn"
 const SHOWCASE := "res://scenes/player/character_showcase.tscn"
 var menu: VBoxContainer
 
@@ -61,7 +62,8 @@ func _show_races() -> void:
 func _show_tools() -> void:
 	_clear()
 	_heading("DEVELOPER TOOLS")
-	_button(menu,"Physics Lab",_open.bind(LAB))
+	_button(menu,"Surf Lab 2.0",_open.bind(SURF_LAB_V2))
+	_button(menu,"Legacy Physics Lab",_open.bind(LAB))
 	_button(menu,"Penguin Animation Preview",_open.bind(SHOWCASE))
 	_button(menu,"Back",_show_home)
 

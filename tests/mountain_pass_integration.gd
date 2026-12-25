@@ -78,10 +78,24 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	_check("start trigger starts timing", started)
 	_check("downhill route uses belly slide", slide_seen)
-	_check("leaving slide recovers to upright", recover_seen)
 	_check("forward-only route reaches finish", runner.run_state == CourseRunner.RunState.FINISHED)
 	print("final position=", penguin.global_position, " run state=", runner.run_state)
 	_check("finish records positive elapsed time", runner.run_time > 0)
+	var old_key := JSON.stringify([runner.current_course_id, runner.world_seed, runner.layout_revision, runner.course_def.version, runner.required_checkpoints, "surf-v1-preview-integrity2", Engine.physics_ticks_per_second])
+	_check("old physics ghost/record key remains separate", runner.record_path() != "user://peak_record_" + old_key.sha256_text() + ".json")
+	# With preserved momentum, a clean descent no longer has to stop mid-run.
+	# Explicitly brake on the runout and observe the actual recovery animation.
+	if runner.run_state == CourseRunner.RunState.FINISHED:
+		Input.action_press("move_backward")
+		for i in range(160):
+			await physics_frame
+			if not is_instance_valid(penguin):
+				break
+			if penguin.get_node("AnimationController").current_animation == "recover_waddle":
+				recover_seen = true
+				break
+		Input.action_release("move_backward")
+	_check("leaving slide recovers to upright", recover_seen)
 	Input.action_press("restart")
 	await process_frame
 	Input.action_release("restart")
