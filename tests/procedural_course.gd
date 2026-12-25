@@ -71,18 +71,15 @@ func _run() -> void:
 	check("canonical route can finish with real input", is_instance_valid(course) and course.runner.run_state == CourseRunner.RunState.FINISHED)
 	if is_instance_valid(course):
 		print("Official completion: ", course.runner.run_time, " s")
-	change_scene_to_file("res://scenes/hub/main.tscn")
-	await process_frame
-	await process_frame
-	var main := current_scene as Main
-	var seed_row := main.grid.get_parent().get_child(main.grid.get_index()+1)
-	var seed_field := seed_row.get_node("PracticeSeed") as LineEdit
-	seed_field.text = "12345"
-	(seed_row.get_child(2) as Button).pressed.emit()
+	# The old standalone seed selector is retired; keep its generation/restart
+	# contract tested directly. Canonical geographic seeds have separate tests.
+	DeterministicCourseGenerator.selected_seed = 12345
+	DeterministicCourseGenerator.practice = true
+	change_scene_to_file(path)
 	await process_frame
 	await process_frame
 	course = current_scene as CoursePlay
-	check("seed entry launches practice route", course.runner.course_def.course_id == "practice_ridge_v1_12345")
+	check("legacy practice seed launches correct route", course.runner.course_def.course_id == "practice_ridge_v1_12345")
 	var practice_route := (course.get_node("RookieRidgeRange") as RookieRidgeWorld).route.identity()
 	reload_current_scene()
 	await process_frame
@@ -90,19 +87,12 @@ func _run() -> void:
 	course = current_scene as CoursePlay
 	check("restart preserves exact practice layout", (course.get_node("RookieRidgeRange") as RookieRidgeWorld).route.identity() == practice_route)
 	check("practice identity is isolated from fixed course",course.runner.course_def.course_id == "practice_ridge_v1_12345")
-	change_scene_to_file("res://scenes/hub/main.tscn")
-	await process_frame
-	await process_frame
-	main = current_scene as Main
-	var fixed_button := main.grid.get_node_or_null("BtnCourse07") as Button
-	check("fixed course button visible and accessible", fixed_button != null and fixed_button.is_visible_in_tree() and root.get_visible_rect().has_point(fixed_button.get_global_rect().get_center()))
-	if fixed_button == null:
-		quit(1)
-		return
-	fixed_button.pressed.emit()
+	DeterministicCourseGenerator.selected_seed = DeterministicCourseGenerator.OFFICIAL_SEED
+	DeterministicCourseGenerator.practice = false
+	change_scene_to_file(path)
 	await process_frame
 	await process_frame
 	course = current_scene as CoursePlay
-	check("hub fixed course resets practice seed", course.runner.course_def.course_id == "course_07" and (course.get_node("RookieRidgeRange") as RookieRidgeWorld).route.identity() == route.identity())
+	check("fixed course identity restored after practice", course.runner.course_def.course_id == "course_07" and (course.get_node("RookieRidgeRange") as RookieRidgeWorld).route.identity() == route.identity())
 	print("PROCEDURAL COURSE failures=", failures)
 	quit(failures)

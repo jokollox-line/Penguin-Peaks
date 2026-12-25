@@ -33,12 +33,11 @@ func _click(button: Button) -> void:
 func _run() -> void:
 	change_scene_to_file("res://scenes/hub/main.tscn")
 	await _frames()
+	# Legacy courses are still regression fixtures, but are no longer public menu entries.
+	var fixture_paths := ["course_01_first_flight", "course_02_cold_rush", "course_03_against_gravity", "course_04_mountain_pass", "course_05_flipper_forest", "course_06_glacier_valley"]
 	for i in range(1, 7):
-		var main := current_scene
-		var grid := main.get_node("CourseSelection/CanvasLayer/RootPanel/VBoxContainer/CourseGrid")
-		var button := grid.get_node("BtnCourse%02d" % i) as Button
-		_check("course %d selectable" % i, not button.disabled and button.is_visible_in_tree() and button.size.x > 0)
-		await _click(button)
+		var path := "res://scenes/maps/%s.tscn" % fixture_paths[i - 1]
+		_check("legacy course %d fixture loads" % i, change_scene_to_file(path) == OK)
 		await _frames()
 		var course := current_scene as CoursePlay
 		_check("course %d enters correct scene" % i, course != null and course.runner.course_def.course_id == "course_%02d" % i)
@@ -88,18 +87,53 @@ func _run() -> void:
 		await _click(nav.menu.get_node("RootPanel/VBoxContainer/BtnMainMenu") as Button)
 		await _frames()
 		_check("course %d returns to selector" % i, current_scene is Main and not paused)
-	var stack := (current_scene as Main).grid.get_parent()
-	await _click(stack.get_node("BtnBack") as Button)
+	# Verify the real mountain-first menu using actual pointer clicks, not obsolete node names.
+	var hub := current_scene as Main
+	_check("mountain-first menu visible", _find_button(hub, "Explore Mountain") != null and _find_button(hub, "Peak Builder") != null)
+	await _click(_find_button(hub, "Race"))
 	await _frames()
-	_check("physics laboratory selectable", current_scene.scene_file_path.ends_with("physics_lab.tscn"))
+	var route_button: Button
+	for candidate in hub.menu.find_children("*", "Button", true, false):
+		if candidate.text != "Back":
+			route_button = candidate
+			break
+	_check("mountain race list contains a route", route_button != null)
+	if route_button == null:
+		quit(1)
+		return
+	await _click(route_button)
+	await _frames()
+	_check("race opens canonical mountain", current_scene is PeakWorldPlaytest)
+	change_scene_to_file("res://scenes/hub/main.tscn")
+	await _frames()
+	hub = current_scene as Main
+	await _click(_find_button(hub, "Developer Tools"))
+	await _frames()
+	await _click(_find_button(hub, "Surf Lab 2.0"))
+	await _frames()
+	_check("Surf Lab 2.0 selectable", current_scene is SurfTransferLab)
 	var lab_nav := current_scene.get_node("PlaytestNavigation") as PlaytestNavigation
 	lab_nav._pause()
 	await _frames()
 	await _click(lab_nav.menu.get_node("RootPanel/VBoxContainer/BtnMainMenu") as Button)
 	await _frames()
-	_check("physics lab returns to selector", current_scene is Main)
-	stack = (current_scene as Main).grid.get_parent()
-	await _click(stack.get_node("BtnShowcase") as Button)
+	_check("surf lab returns to hub", current_scene is Main)
+	hub = current_scene as Main
+	await _click(_find_button(hub, "Developer Tools"))
+	await _frames()
+	await _click(_find_button(hub, "Legacy Physics Lab"))
+	await _frames()
+	_check("legacy physics laboratory selectable", current_scene.scene_file_path.ends_with("physics_lab.tscn"))
+	lab_nav = current_scene.get_node("PlaytestNavigation") as PlaytestNavigation
+	lab_nav._pause()
+	await _frames()
+	await _click(lab_nav.menu.get_node("RootPanel/VBoxContainer/BtnMainMenu") as Button)
+	await _frames()
+	_check("legacy lab returns to hub", current_scene is Main)
+	hub = current_scene as Main
+	await _click(_find_button(hub, "Developer Tools"))
+	await _frames()
+	await _click(_find_button(hub, "Penguin Animation Preview"))
 	await _frames()
 	_check("character preview selectable", current_scene.scene_file_path.ends_with("character_showcase.tscn"))
 	var back := InputEventAction.new()
@@ -107,6 +141,12 @@ func _run() -> void:
 	back.pressed = true
 	root.push_input(back, true)
 	await _frames()
-	_check("character preview returns to selector", current_scene is Main)
+	_check("character preview returns to hub", current_scene is Main)
 	print("COURSE NAVIGATION failures=", failures)
 	quit(failures)
+
+func _find_button(hub: Main, title: String) -> Button:
+	for node in hub.menu.find_children("*", "Button", true, false):
+		if node.text == title:
+			return node as Button
+	return null
