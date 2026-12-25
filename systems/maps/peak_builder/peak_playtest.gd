@@ -15,13 +15,25 @@ var finished := false
 var transfer_air_seen := false
 var transfer_crossed := false
 var roam_spawn := Vector3.INF
+var summit_descent := false
+var river_reached := false
+var descent_elapsed := 0.0
+var reset_count := 0
 
 func _ready() -> void:
 	data = PeakWorldDefinition.current_world()
 	PeakWorldDefinition.working = data.copy_world()
 	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
 	roam_spawn = PeakWorldDefinition.roam_spawn
-	add_child(LIGHTING.instantiate())
+	summit_descent=PeakWorldDefinition.summit_descent
+	var lighting := LIGHTING.instantiate()
+	add_child(lighting)
+	var environment_node := lighting.get_node("WorldEnvironment") as WorldEnvironment
+	# Gentle atmospheric distance haze on the large runtime range only.
+	environment_node.environment=environment_node.environment.duplicate() as Environment
+	environment_node.environment.fog_enabled=true
+	environment_node.environment.fog_light_color=Color(0.73,0.88,0.99)
+	environment_node.environment.fog_density=0.00008
 	world = PeakWorldMesh.new()
 	add_child(world)
 	world.build(data,true)
@@ -33,6 +45,7 @@ func _ready() -> void:
 	camera.yaw = 180.0
 	camera.position = penguin.position+Vector3(0,4,-7)
 	add_child(camera)
+	camera.camera.far=18000.0
 	penguin.aim_node = camera
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -46,6 +59,8 @@ func _ready() -> void:
 	_reset(lane)
 
 func _spawn_position() -> Vector3:
+	if summit_descent:
+		return PeakRangeTerrain.summit()+Vector3.UP*0.75
 	var surface_point := roam_spawn if roam_spawn.is_finite() else data.route_point(lane,float(data.routes[lane].anchor.y),0.0)
 	return surface_point+Vector3.UP*0.75
 
@@ -59,6 +74,8 @@ func _reset(index: int) -> void:
 	start_time = -1.0
 	elapsed = 0.0
 	finished = false
+	river_reached=false
+	descent_elapsed=0.0
 	transfer_air_seen = false
 	transfer_crossed = false
 	previous_z = penguin.position.z
@@ -73,6 +90,8 @@ func _input(event: InputEvent) -> void:
 		_reset(lane)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
+			summit_descent=false
+			PeakWorldDefinition.summit_descent=false
 			roam_spawn = Vector3.INF
 			PeakWorldDefinition.roam_spawn = Vector3.INF
 			_reset(event.keycode-KEY_1)
@@ -82,7 +101,18 @@ func _physics_process(delta: float) -> void:
 		return
 	var p := penguin.position
 	if p.x<PeakWorldDefinition.X_MIN-3 or p.x>PeakWorldDefinition.X_MAX+3 or p.z<PeakWorldDefinition.Z_MIN-3 or p.z>PeakWorldDefinition.Z_MAX+3 or p.y<-10:
+		reset_count+=1
 		_reset(lane)
+		return
+	if summit_descent:
+		if not river_reached:
+			descent_elapsed+=delta
+			if penguin.grounded and PeakRangeTerrain.river_reached(p):
+				river_reached=true
+		var remaining := maxf(0.0,PeakRangeTerrain.river_z(p.x)-PeakRangeTerrain.RIVER_HALF_WIDTH-p.z)
+		var objective := "FROZEN RIVER REACHED!  ·  %.0fs descent" % descent_elapsed if river_reached else "Ski to the frozen river  ·  %.2f km downhill" % (remaining/1000.0)
+		hud.text="PENGUIN PEAK  |  10 × 10 km  ·  %s\n%.0f m elevation  ·  %.1f km/h\nWASD · Space jump · R summit · Esc mountain map" % [objective,p.y,penguin.velocity.length()*3.6]
+		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
 	# Cross the start plane of any route in the registry; no fixed summit grid.

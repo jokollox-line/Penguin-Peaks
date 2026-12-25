@@ -27,7 +27,7 @@ func _run() -> void:
 	check("new course stores snapped anchor and stable identity",registered.routes[3].anchor==Vector2i(-108,30) and not registered.routes[3].course_id.is_empty() and registered.routes[3].course_seed==12345)
 	check("same seed and picked location yield identical registry",registered.fingerprint()==data.create_course(12345,Vector2(-108,30)).fingerprint())
 	check("duplicate and conflicting additions are rejected without changing registry",registered.create_course(12345,Vector2(-108,30))==null and registered.create_course(98765,Vector2(-64,50))==null and registered.routes.size()==4)
-	check("invalid seed and locations outside buildable terrain are rejected",data.create_course(0)==null and data.create_course(1,Vector2(1000,50))==null and data.create_course(1,Vector2(108,PeakWorldDefinition.Z_MAX-1))==null)
+	check("invalid seed and locations outside buildable terrain are rejected",data.create_course(0)==null and data.create_course(1,Vector2(PeakWorldDefinition.X_MAX+1,50))==null and data.create_course(1,Vector2(108,PeakWorldDefinition.Z_MAX-1))==null)
 	var random_seed := 0
 	var seeded: PeakWorldDefinition
 	for seed in range(1,200):

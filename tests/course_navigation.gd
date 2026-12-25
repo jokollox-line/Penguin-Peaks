@@ -90,6 +90,19 @@ func _run() -> void:
 	# Verify the real mountain-first menu using actual pointer clicks, not obsolete node names.
 	var hub := current_scene as Main
 	_check("mountain-first menu visible", _find_button(hub, "Explore Mountain") != null and _find_button(hub, "Peak Builder") != null)
+	var summit_button := _find_button(hub,"Start at Summit")
+	_check("summit descent is available from the hub",summit_button!=null)
+	if summit_button==null:
+		quit(1)
+		return
+	await _click(summit_button)
+	await _frames()
+	var summit := current_scene as PeakWorldPlaytest
+	for i in range(50): await physics_frame
+	_check("hub summit action starts at actual mountain top",summit!=null and summit.summit_descent and summit.penguin.grounded and summit.penguin.position.distance_to(PeakRangeTerrain.summit())<2.0)
+	change_scene_to_file("res://scenes/hub/main.tscn")
+	await _frames()
+	hub=current_scene as Main
 	await _click(_find_button(hub, "Explore Mountain"))
 	await _frames()
 	var map := current_scene as PeakBuilderEditor

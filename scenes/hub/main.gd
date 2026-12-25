@@ -37,7 +37,8 @@ func _button(parent: Node, title: String, action: Callable) -> Button:
 func _show_home() -> void:
 	_clear()
 	_heading("PENGUIN PEAKS")
-	_button(menu,"Explore Mountain",_open_map.bind(true)).grab_focus()
+	_button(menu,"Start at Summit",_start_summit).grab_focus()
+	_button(menu,"Explore Mountain",_open_map.bind(true))
 	_button(menu,"Race",_show_races)
 	var builder := _button(menu,"Peak Builder",_open_map.bind(false))
 	builder.name = "PeakBuilderButton"
@@ -67,12 +68,19 @@ func _show_tools() -> void:
 	_button(menu,"Penguin Animation Preview",_open.bind(SHOWCASE))
 	_button(menu,"Back",_show_home)
 
+func _start_summit() -> void:
+	PeakWorldDefinition.explore_map_only = true
+	PeakWorldDefinition.summit_descent = true
+	PeakWorldDefinition.roam_spawn = Vector3.INF
+	_open(PLAYTEST)
+
 func _open_map(read_only: bool) -> void:
 	PeakWorldDefinition.explore_map_only = read_only
 	_open(EDITOR)
 
 func _race(index: int) -> void:
 	PeakWorldDefinition.explore_map_only = true
+	PeakWorldDefinition.summit_descent = false
 	PeakWorldDefinition.play_route = index
 	PeakWorldDefinition.roam_spawn = Vector3.INF
 	_open(PLAYTEST)

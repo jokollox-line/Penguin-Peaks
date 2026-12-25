@@ -1,5 +1,5 @@
 class_name PeakWorldMesh extends Node3D
-## Single watertight terrain surface, including carved course profiles. Mesh is the collision.
+## One continuous terrain surface, with coarse massifs and detailed carved courses. Mesh is the collision.
 const SNOW := Color(0.86,0.94,0.98)
 const ICE := [Color(0.26,0.71,0.58),Color(0.29,0.63,0.90),Color(0.85,0.41,0.28)]
 const PINE := preload("res://assets/environments/meshes/decoration/pine_tree.tscn")
@@ -10,81 +10,220 @@ var triangle_count := 0
 var build_ms := 0
 var _base_cache: Dictionary = {}
 
+# 40 m distant terrain; full 2 x 1 m resolution in the old range and
+# around each registered route. Coarse/fine edges share exact vertices.
+const GRID := 40
+const TILE := 800
+static var macro_cache_key := ""
+static var macro_cache: Array = []
+var detail_regions: Array[Rect2i] = []
+
 func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int = -1, selected_module: int = -1, preview: bool = false) -> void:
 	definition = data
-	# 64 m collision strips share the same exact grid rows at their seams.
-	# No terrain is regenerated from the player's current course seed.
-	var order: Array[int] = []
-	for i in range(data.routes.size()):
-		order.append(i)
-	order.sort_custom(func(a,b): return data.routes[a].anchor.x<data.routes[b].anchor.x)
 	var started := Time.get_ticks_msec()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.76
-	for chunk_z in range(int(PeakWorldDefinition.Z_MIN),int(PeakWorldDefinition.Z_MAX),64):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for z in range(chunk_z,mini(chunk_z+64,int(PeakWorldDefinition.Z_MAX))):
-			var left := int(PeakWorldDefinition.X_MIN)
-			for lane in order:
-				var area := data.routes[lane].footprint()
-				if z<area.position.y or z>=area.end.y:
-					continue
-				_base_strip(st,left,area.position.x,z)
-				_strip(st,_route_row(lane,z,selected_lane,selected_module),_route_row(lane,z+1,selected_lane,selected_module))
-				left = area.end.x
-			_base_strip(st,left,int(PeakWorldDefinition.X_MAX),z)
-			_base_cache.erase(z)
-		st.index()
-		st.generate_normals()
-		var mesh := st.commit()
-		var visual := MeshInstance3D.new()
-		visual.mesh = mesh
-		visual.material_override = material
-		var body := StaticBody3D.new()
-		body.name = "Terrain_%d" % chunk_z
-		body.collision_layer = 2
-		body.collision_mask = 1
-		add_child(body)
-		body.add_child(visual)
-		if surface == null:
-			surface = body
-		if collision:
-			var shape := CollisionShape3D.new()
-			shape.shape = mesh.create_trimesh_shape()
-			body.add_child(shape)
-		chunk_count += 1
-		triangle_count += int(mesh.surface_get_array_index_len(0)/3.0)
+	var order: Array[int] = []
+	for i in range(data.routes.size()):
+		order.append(i)
+	order.sort_custom(func(a,b): return data.routes[a].anchor.x<data.routes[b].anchor.x)
+	detail_regions = _regions(data)
+	# Cache the immutable coarse mesh for repeated preview/playtest edits.
+	# Adding a remote route changes only the coarse partition key; base heights
+	# remain deterministic. Never instantiate duplicate overlapping colliders.
+	var key := str(detail_regions)
+	if key!=macro_cache_key:
+		macro_cache.clear()
+		_build_macro()
+		macro_cache_key=key
+	for entry in macro_cache:
+		_attach(entry[0],entry[1],material,collision)
+	for region in detail_regions:
+		_build_detail(region,order,material,collision,selected_lane,selected_module)
 	_base_cache.clear()
 	build_ms = Time.get_ticks_msec()-started
 	_decorate()
 	if preview:
 		for feature in PeakWorldDefinition.LANDMARKS:
-			var label := Label3D.new()
-			label.text = feature[0]
-			label.font_size = 100
-			label.pixel_size = 0.065
-			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			label.position = Vector3(feature[1],data.terrain_height(feature[1],feature[2])+8.0,feature[2])
-			add_child(label)
+			_landmark(feature[0],feature[1],feature[2],0.065)
+		_landmark("PENGUIN PEAK SUMMIT",PeakRangeTerrain.SUMMIT_X,PeakRangeTerrain.SUMMIT_Z,1.8)
+		_landmark("FROZEN RIVER",PeakRangeTerrain.SUMMIT_X,PeakRangeTerrain.river_z(PeakRangeTerrain.SUMMIT_X),1.5)
+		_landmark("EAST MASSIF",2700.0,-3120.0,1.5)
+		_landmark("WEST RIDGE",-4300.0,-1400.0,1.4)
+	else:
+		_landmark("SUMMIT  ·  RIVER ↓",PeakRangeTerrain.SUMMIT_X-20,PeakRangeTerrain.SUMMIT_Z+35,0.12)
+		_landmark("FROZEN RIVER",PeakRangeTerrain.SUMMIT_X-35,PeakRangeTerrain.river_z(PeakRangeTerrain.SUMMIT_X),0.20)
 	for lane in range(data.routes.size()):
 		var route := data.routes[lane]
 		_gate(lane,route.anchor.y+3.0,"START")
 		_gate(lane,route.anchor.y+route.length_m()-4.0,"FINISH")
 
+func _landmark(title: String,x: float,z: float,scale_m: float) -> void:
+	var label := Label3D.new()
+	label.text = title
+	label.font_size = 100
+	label.pixel_size = scale_m
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = Vector3(x,definition.terrain_height(x,z)+maxf(8.0,scale_m*95.0),z)
+	add_child(label)
+
+func _regions(data: PeakWorldDefinition) -> Array[Rect2i]:
+	var result: Array[Rect2i] = [PeakWorldDefinition.LEGACY_REGION]
+	for route in data.routes:
+		var area := route.footprint()
+		var i := 0
+		while i<result.size():
+			if area.grow(1).intersects(result[i]):
+				area=area.merge(result[i])
+				result.remove_at(i)
+				i=0
+			else:
+				i+=1
+		result.append(area)
+	result.sort_custom(func(a,b): return a.position.x<b.position.x or (a.position.x==b.position.x and a.position.y<b.position.y))
+	return result
+
+func _axis(minimum: int,maximum: int,horizontal: bool) -> Array:
+	var axis := {}
+	for coordinate in range(minimum,maximum+1,GRID):
+		axis[coordinate]=true
+	for region in detail_regions:
+		axis[region.position.x if horizontal else region.position.y]=true
+		axis[region.end.x if horizontal else region.end.y]=true
+	var values := axis.keys()
+	values.sort()
+	return values
+
+func _build_macro() -> void:
+	var xs := _axis(int(PeakWorldDefinition.X_MIN),int(PeakWorldDefinition.X_MAX),true)
+	var zs := _axis(int(PeakWorldDefinition.Z_MIN),int(PeakWorldDefinition.Z_MAX),false)
+	# Batch the coarse cells into regular tiles. The axis includes every fine
+	# region boundary and tile boundary, so neighbours agree on every edge.
+	var tiles: Dictionary = {}
+	for zi in range(zs.size()-1):
+		var z0 := int(zs[zi]); var z1 := int(zs[zi+1])
+		var nearby: Array[Rect2i] = []
+		for region in detail_regions:
+			if z0<=region.end.y and z1>=region.position.y:
+				nearby.append(region)
+		for xi in range(xs.size()-1):
+			var x0 := int(xs[xi]); var x1 := int(xs[xi+1])
+			var inside := false
+			var edges := 0
+			for r in nearby:
+				if r.has_point(Vector2i(x0,z0)):
+					inside=true
+					break
+				if x0>=r.position.x and x1<=r.end.x:
+					if z0==r.end.y: edges |= 1
+					if z1==r.position.y: edges |= 4
+				if z0>=r.position.y and z1<=r.end.y:
+					if x1==r.position.x: edges |= 2
+					if x0==r.end.x: edges |= 8
+			if inside:
+				continue
+			var tile := Vector2i(floori((x0-PeakWorldDefinition.X_MIN)/TILE),floori((z0-PeakWorldDefinition.Z_MIN)/TILE))
+			if not tiles.has(tile):
+				var tool := SurfaceTool.new()
+				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tiles[tile]=tool
+			_macro_cell(tiles[tile],x0,x1,z0,z1,edges)
+		_base_cache.erase(z0)
+	for tool in tiles.values():
+		tool.index()
+		tool.generate_normals()
+		var mesh: ArrayMesh = tool.commit()
+		macro_cache.append([mesh,mesh.create_trimesh_shape()])
+	_base_cache.clear()
+
+func _macro_cell(st: SurfaceTool,x0: int,x1: int,z0: int,z1: int,edges: int) -> void:
+	var a := _base_vertex(x0,z0)
+	var b := _base_vertex(x1,z0)
+	var c := _base_vertex(x1,z1)
+	var d := _base_vertex(x0,z1)
+	if edges==0:
+		_vertex(st,a); _vertex(st,b); _vertex(st,c)
+		_vertex(st,a); _vertex(st,c); _vertex(st,d)
+		return
+	# Fan triangulation only next to a fine region. Its perimeter exactly
+	# matches the detailed 2m horizontal / 1m vertical boundary samples.
+	var ring: Array = [a]
+	if edges&1:
+		for x in range(x0+2,x1,2): ring.append(_base_vertex(x,z0))
+	ring.append(b)
+	if edges&2:
+		for z in range(z0+1,z1): ring.append(_base_vertex(x1,z))
+	ring.append(c)
+	if edges&4:
+		for x in range(x1-2,x0,-2): ring.append(_base_vertex(x,z1))
+	ring.append(d)
+	if edges&8:
+		for z in range(z1-1,z0,-1): ring.append(_base_vertex(x0,z))
+	var x := (x0+x1)*0.5
+	var z := (z0+z1)*0.5
+	var middle := [Vector3(x,definition.terrain_height(x,z),z),_snow(x,z)]
+	for i in range(ring.size()):
+		_vertex(st,ring[i]); _vertex(st,ring[(i+1)%ring.size()]); _vertex(st,middle)
+
+func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D,collision: bool,selected_lane: int,selected_module: int) -> void:
+	var local_order: Array[int] = []
+	for lane in order:
+		if region.encloses(definition.routes[lane].footprint()):
+			local_order.append(lane)
+	for chunk_z in range(region.position.y,region.end.y,64):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for z in range(chunk_z,mini(chunk_z+64,region.end.y)):
+			var left := region.position.x
+			for lane in local_order:
+				var area := definition.routes[lane].footprint()
+				if z<area.position.y or z>=area.end.y:
+					continue
+				_base_strip(st,left,area.position.x,z)
+				_strip(st,_route_row(lane,z,selected_lane,selected_module),_route_row(lane,z+1,selected_lane,selected_module))
+				left=area.end.x
+			_base_strip(st,left,region.end.x,z)
+			_base_cache.erase(z)
+		st.index()
+		st.generate_normals()
+		var mesh := st.commit()
+		_attach(mesh,mesh.create_trimesh_shape() if collision else null,material,collision)
+	_base_cache.clear()
+
+func _attach(mesh: ArrayMesh,shape: Shape3D,material: StandardMaterial3D,collision: bool) -> void:
+	var visual := MeshInstance3D.new()
+	visual.mesh=mesh
+	visual.material_override=material
+	var body := StaticBody3D.new()
+	body.name="Terrain_%d" % chunk_count
+	body.collision_layer=2
+	body.collision_mask=1
+	add_child(body)
+	body.add_child(visual)
+	if surface==null: surface=body
+	if collision:
+		var node := CollisionShape3D.new()
+		node.shape=shape
+		body.add_child(node)
+	chunk_count+=1
+	triangle_count+=int(mesh.surface_get_array_index_len(0)/3.0)
+
 func _vertex(st: SurfaceTool, v: Array) -> void:
 	st.set_color(v[1])
 	st.add_vertex(v[0])
 
-func _snow(x: float,z: float) -> Color:
+func _snow(x: float,z: float,y: float = INF) -> Color:
+	if absf(x)>256.0 or z< -128.0 or z>512.0:
+		return PeakRangeTerrain.color(x,z,y if is_finite(y) else definition.terrain_height(x,z))
 	var rock := smoothstep(0.5,0.95,sin(x*0.25+z*0.13)*cos(z*0.19+x*0.17))
 	return SNOW.lerp(Color(0.40,0.48,0.56),rock*0.55)
 
 func _base_vertex(x: float,z: float) -> Array:
 	var row: Dictionary = _base_cache.get_or_add(int(z),{})
 	if not row.has(int(x)):
-		row[int(x)] = [Vector3(x,definition.terrain_height(x,z),z),_snow(x,z)]
+		var y := definition.terrain_height(x,z)
+		row[int(x)] = [Vector3(x,y,z),_snow(x,z,y)]
 	return row[int(x)]
 
 func _base_row(left: int,right: int,z: int) -> Array:
