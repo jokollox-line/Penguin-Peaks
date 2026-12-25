@@ -19,6 +19,10 @@ var viewport: SubViewport
 var preview_root: Node3D
 var camera: Camera3D
 var mountain: PeakWorldMesh
+var spawn_pin: MeshInstance3D
+var explore_button: Button
+var pending_pick := Vector2.INF
+var picked_spawn := Vector3.INF
 var yaw := -0.5
 var pitch := 0.68
 var distance := 350.0
@@ -26,11 +30,11 @@ var focus := Vector3(0,49,135)
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	data = PeakWorldDefinition.working.copy_world() if PeakWorldDefinition.working != null else PeakWorldDefinition.generate(2412)
-	lane = clampi(PeakWorldDefinition.play_route,0,2)
+	data = PeakWorldDefinition.current_world()
+	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
 	_build_ui()
 	_refresh()
-	_status("Edit a route or regenerate from a seed. Right-drag orbit · middle-drag pan · wheel zoom.")
+	_status("Left-click snow to choose an exploration spawn. Right-drag orbit · middle-drag pan · wheel zoom.")
 
 func _button(parent: Node, title: String, action: Callable) -> Button:
 	var button := Button.new()
@@ -72,16 +76,18 @@ func _build_ui() -> void:
 	outer.add_child(header)
 	_label(header,"  PEAK BUILDER",22)
 	seed_field = LineEdit.new()
-	seed_field.placeholder_text = "World seed"
+	seed_field.placeholder_text = "Route seed"
 	seed_field.custom_minimum_size.x = 130
 	header.add_child(seed_field)
-	_button(header,"Generate",_generate)
-	_button(header,"Random",func(): seed_field.text = str(randi_range(1,DeterministicCourseGenerator.MAX_SEED)); _generate())
+	_button(header,"Regenerate route",_generate)
+	_button(header,"Random",func(): seed_field.text = str(randi_range(1,DeterministicCourseGenerator.MAX_SEED)))
 	_button(header,"Undo",_undo)
 	_button(header,"Redo",_redo)
 	_button(header,"Save",_save)
 	_button(header,"Load",_load)
 	_button(header,"Playtest",_play)
+	explore_button = _button(header,"Explore pin",_explore)
+	explore_button.disabled = true
 	_button(header,"Hub",func(): PeakWorldDefinition.working=data.copy_world(); get_tree().change_scene_to_file(HUB))
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -89,10 +95,10 @@ func _build_ui() -> void:
 	var library := _panel(body,220)
 	_label(library,"ROUTE / MODULES",18)
 	route_picker = OptionButton.new()
-	for i in range(3):
-		route_picker.add_item("Route %d" % (i+1),i)
 	route_picker.item_selected.connect(_select_route)
 	library.add_child(route_picker)
+	_button(library,"New from seed",_create_course.bind(false))
+	_button(library,"New at pin",_create_course.bind(true))
 	module_list = ItemList.new()
 	module_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	module_list.item_selected.connect(_select_module)
@@ -156,7 +162,12 @@ func _status(message: String) -> void:
 	status.text = "  "+message
 
 func _refresh() -> void:
-	seed_field.text = str(data.seed)
+	lane = clampi(lane,0,data.routes.size()-1)
+	route_picker.clear()
+	for i in range(data.routes.size()):
+		var route := data.routes[i]
+		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Summit" if i<3 else "Line",route.anchor.x,route.anchor.y],i)
+	seed_field.text = str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else ""
 	route_picker.select(lane)
 	module_list.clear()
 	var modules := data.routes[lane].modules
@@ -178,7 +189,14 @@ func _rebuild_preview() -> void:
 		mountain.queue_free()
 	mountain = PeakWorldMesh.new()
 	preview_root.add_child(mountain)
-	mountain.build(data,false,lane,module_index)
+	# Use the same collision as runtime for exact preview picking.
+	mountain.build(data,true,lane,module_index)
+	picked_spawn = Vector3.INF
+	pending_pick = Vector2.INF
+	explore_button.disabled = true
+	if is_instance_valid(spawn_pin):
+		spawn_pin.queue_free()
+		spawn_pin = null
 
 func _update_camera() -> void:
 	camera.position = focus + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
@@ -195,12 +213,57 @@ func _preview_input(event: InputEvent) -> void:
 			focus += Vector3(0,0,1)*event.relative.y*distance*0.002
 			_update_camera()
 	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			pending_pick = event.position
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			distance = maxf(35.0,distance*0.88)
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distance = minf(750.0,distance*1.14)
 			_update_camera()
+
+func _physics_process(_delta: float) -> void:
+	if not pending_pick.is_finite():
+		return
+	var screen := pending_pick
+	pending_pick = Vector2.INF
+	# Exact triangle vertices can be missed by floating-point ray intersection.
+	# A sub-pixel retry keeps pins reliable at shared patch seams.
+	var space := preview_root.get_world_3d().direct_space_state
+	var hit: Dictionary = {}
+	for offset in [Vector2.ZERO,Vector2(0.5,0),Vector2(-0.5,0),Vector2(0,0.5),Vector2(0,-0.5)]:
+		var origin := camera.project_ray_origin(screen+offset)
+		var direction := camera.project_ray_normal(screen+offset)
+		var query := PhysicsRayQueryParameters3D.create(origin,origin+direction*camera.far,2)
+		hit = space.intersect_ray(query)
+		if not hit.is_empty():
+			break
+	if hit.is_empty():
+		_status("No mountain surface here. Click the snow or ice.")
+		return
+	picked_spawn = hit.position
+	if not is_instance_valid(spawn_pin):
+		spawn_pin = MeshInstance3D.new()
+		var marker := SphereMesh.new()
+		marker.radius = 1.0
+		marker.height = 2.0
+		spawn_pin.mesh = marker
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(1.0,0.65,0.1)
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spawn_pin.material_override = material
+		preview_root.add_child(spawn_pin)
+	spawn_pin.position = picked_spawn+Vector3.UP*1.25
+	explore_button.disabled = false
+	_status("Exploration pin · X %dm  Z %dm · Explore pin to spawn here." % [roundi(picked_spawn.x),roundi(picked_spawn.z)])
+
+func _explore() -> void:
+	if not picked_spawn.is_finite():
+		return
+	PeakWorldDefinition.working = data.copy_world()
+	PeakWorldDefinition.play_route = lane
+	PeakWorldDefinition.roam_spawn = picked_spawn
+	get_tree().change_scene_to_file(PLAYTEST)
 
 func _select_route(index: int) -> void:
 	lane = index
@@ -215,6 +278,10 @@ func _select_module(index: int) -> void:
 func _commit(next: PeakWorldDefinition,message: String) -> void:
 	var error := next.validate()
 	if not error.is_empty():
+		# A rejected edit must not leave the inspector pointing past the old profile.
+		module_index = clampi(module_index,0,data.routes[lane].modules.size()-1)
+		module_list.select(module_index)
+		_update_inspector()
 		_status(error)
 		return
 	undo_stack.append(data.copy_world())
@@ -230,7 +297,27 @@ func _generate() -> void:
 	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
 		_status("Enter a seed from 1 to 2147483646.")
 		return
-	_commit(PeakWorldDefinition.generate(seed_field.text.to_int()),"Generated three connected courses and mountain terrain.")
+	var next := data.regenerate_route(lane,seed_field.text.to_int())
+	if next == null:
+		_status("Regeneration would exceed this course’s available terrain. Existing route retained.")
+		return
+	_commit(next,"Regenerated selected test route; other routes and base mountain unchanged.")
+
+func _create_course(use_pin: bool) -> void:
+	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
+		_status("Enter a new seed from 1 to 2147483646.")
+		return
+	if use_pin and not picked_spawn.is_finite():
+		_status("Click an unused mountain location first.")
+		return
+	var location := Vector2(picked_spawn.x,picked_spawn.z) if use_pin else Vector2.INF
+	var next := data.create_course(seed_field.text.to_int(),location)
+	if next==null:
+		_status("Course does not fit: occupied terrain, mountain boundary, or registry limit. Choose another seed or pin.")
+		return
+	lane = next.routes.size()-1
+	module_index = 0
+	_commit(next,"New course registered. Existing courses retained.")
 
 func _add() -> void:
 	if data.routes[lane].modules.size() >= PeakWorldDefinition.MAX_MODULES:
@@ -294,11 +381,11 @@ func _redo() -> void:
 
 func _validate() -> void:
 	var error := data.validate()
-	_status("Valid V%d world · %s · 3 connected routes" % [data.version,data.fingerprint().left(12)] if error.is_empty() else error)
+	_status("Valid V%d world · %s · %d registered courses" % [data.version,data.fingerprint().left(12),data.routes.size()] if error.is_empty() else error)
 
 func _save() -> void:
 	var error := data.save_world()
-	_status("Saved editable world to user://peak_builder_world_v1.tres" if error==OK else "Save failed: %s" % error_string(error))
+	_status("Saved editable world to "+PeakWorldDefinition.SAVE_PATH if error==OK else "Save failed: %s" % error_string(error))
 
 func _load() -> void:
 	var loaded := PeakWorldDefinition.load_world()
@@ -308,6 +395,7 @@ func _load() -> void:
 	_commit(loaded,"Saved world loaded.")
 
 func _play() -> void:
+	PeakWorldDefinition.roam_spawn = Vector3.INF
 	PeakWorldDefinition.working = data.copy_world()
 	PeakWorldDefinition.play_route = lane
 	get_tree().change_scene_to_file(PLAYTEST)

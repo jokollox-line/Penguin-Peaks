@@ -2,9 +2,9 @@ name: Validate Penguin Peaks project
 
 on:
   push:
-    branches: [main, 'fix/**']
+    branches: [main, 'fix/**', 'feature/canonical-mountain']
   pull_request:
-    branches: [main]
+    branches: [main, 'fix/**']
 
 jobs:
   validate:
