@@ -67,11 +67,17 @@ static func height(x: float,z: float) -> float:
 	return lerpf(river_height(x),mountain,smoothstep(RIVER_HALF_WIDTH,280.0,dist))
 
 static func color(x: float,z: float,y: float) -> Color:
-	var snow := Color(0.90,0.95,0.99)
-	var rock := Color(0.40,0.48,0.57)
-	var ice := Color(0.30,0.72,0.88)
-	var noise := sin(x*0.012+z*0.007)*cos(z*0.017-x*0.011)
-	var exposed := smoothstep(0.30,0.86,noise)*smoothstep(180.0,950.0,y)
-	var shade := snow.lerp(rock,exposed*0.72)
-	var icy := 1.0-smoothstep(RIVER_HALF_WIDTH-35.0,RIVER_HALF_WIDTH+30.0,river_distance(x,z))
-	return shade.lerp(ice.lerp(Color(0.66,0.88,0.94),0.14+0.12*noise),icy)
+	# Warm ivory crests, cool blue slate shoulders and saturated glacier ice.
+	# Broad flowing strata follow the existing mountain; this is palette only.
+	var snow := Color(0.96,0.97,0.92)
+	var blue_snow := Color(0.77,0.88,0.93)
+	var rock := Color(0.35,0.48,0.58)
+	var ice := Color(0.12,0.61,0.70)
+	var fine := sin(x*0.012+z*0.007)*cos(z*0.017-x*0.011)
+	var strata := sin(x*0.004-z*0.003+0.54*sin(z*0.007))
+	var exposed := smoothstep(0.40,0.92,strata*0.73+fine*0.27)*smoothstep(220.0,900.0,y)
+	var shade := snow.lerp(blue_snow,0.25+0.14*fine).lerp(rock,exposed*0.80)
+	var distance := river_distance(x,z)
+	var icy := 1.0-smoothstep(RIVER_HALF_WIDTH-35.0,RIVER_HALF_WIDTH+30.0,distance)
+	var ribbon := 0.14+0.10*sin(x*0.018+z*0.009)+0.08*fine
+	return shade.lerp(ice.lerp(Color(0.57,0.86,0.92),ribbon),icy)

@@ -1,5 +1,5 @@
 class_name PeakWorldPlaytest extends Node3D
-const LIGHTING := preload("res://assets/environments/lighting/sunny_alpine.tscn")
+const LIGHTING := preload("res://assets/environments/lighting/alpine_surf.tscn")
 const PLAYER := preload("res://scenes/player/penguin.tscn")
 const EDITOR := "res://scenes/maps/peak_builder/editor.tscn"
 var data: PeakWorldDefinition
@@ -32,7 +32,7 @@ func _ready() -> void:
 	# Gentle atmospheric distance haze on the large runtime range only.
 	environment_node.environment=environment_node.environment.duplicate() as Environment
 	environment_node.environment.fog_enabled=true
-	environment_node.environment.fog_light_color=Color(0.73,0.88,0.99)
+	environment_node.environment.fog_light_color=Color(0.73,0.88,0.95)
 	environment_node.environment.fog_density=0.00008
 	world = PeakWorldMesh.new()
 	add_child(world)

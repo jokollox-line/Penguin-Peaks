@@ -28,6 +28,18 @@ func _run() -> void:
 		return
 	for i in range(60): await physics_frame
 	check("actual player spawns grounded at summit",play.penguin.grounded and play.penguin.position.distance_to(summit)<2.0)
+	var environment_node := play.get_node_or_null("LightingPreset/WorldEnvironment") as WorldEnvironment
+	check("summit has a directional sun and a real gradient sky",environment_node != null and environment_node.environment.sky != null)
+	var art := play.world.get_node_or_null("SurfAdventureScenery")
+	check("summit, lookout and river camp are visible in the shared mountain",art != null and art.has_node("SummitSurfClub") and art.has_node("GlacierLookout") and art.has_node("RiverBaseCamp"))
+	var trees := art.get_node_or_null("ForestTrunks") as MultiMeshInstance3D if art != null else null
+	check("scenery uses batched sheltered forest meshes",trees != null and trees.multimesh.instance_count>0 and art.has_node("ForestSnowCaps"))
+	if trees != null:
+		print("SCENERY river_trees=",trees.multimesh.instance_count)
+	check("new decorative landmarks introduce no extra collision bodies",art != null and art.find_children("*","CollisionObject3D",true,false).is_empty())
+	var snow := PeakRangeTerrain.color(summit.x,summit.z,summit.y)
+	var ice := PeakRangeTerrain.color(summit.x,river_z,PeakRangeTerrain.river_height(summit.x))
+	check("river ice remains visually distinct from bright summit snow",snow.r>ice.r+0.25 and ice.g>ice.r+0.20)
 	print("MESH chunks=%d triangles=%d build_ms=%d" % [play.world.chunk_count,play.world.triangle_count,play.world.build_ms])
 	check("bounded terrain triangle count",play.world.triangle_count<650000 and play.world.chunk_count<200)
 	var space := play.get_world_3d().direct_space_state

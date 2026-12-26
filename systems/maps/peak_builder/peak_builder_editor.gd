@@ -1,6 +1,6 @@
 class_name PeakBuilderEditor extends Control
 ## Internal native Godot workspace. Preview and playtest consume the same world data.
-const LIGHTING := preload("res://assets/environments/lighting/sunny_alpine.tscn")
+const LIGHTING := preload("res://assets/environments/lighting/alpine_surf.tscn")
 const PLAYTEST := "res://scenes/maps/peak_builder/playtest.tscn"
 const HUB := "res://scenes/hub/main.tscn"
 
