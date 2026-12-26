@@ -26,6 +26,10 @@ var reset_count := 0
 var descent_peak_speed := 0.0
 var descent_splits: Array[float] = []
 var descent_best := INF
+var descent_best_splits: Array[float] = []
+var descent_split_delta := 0.0
+var descent_new_best := false
+const DESCENT_RECORD_PATH := "user://great_descent_v1.cfg"
 const DESCENT_SPLIT_FRACTIONS := [0.25, 0.5, 0.75]
 
 func _ready() -> void:
@@ -64,6 +68,8 @@ func _ready() -> void:
 	hud.add_theme_constant_override("shadow_offset_x",2)
 	hud.add_theme_constant_override("shadow_offset_y",2)
 	layer.add_child(hud)
+	if summit_descent:
+		_load_descent_record()
 	_reset(lane)
 
 func _spawn_position() -> Vector3:
@@ -86,6 +92,8 @@ func _reset(index: int) -> void:
 	descent_elapsed=0.0
 	descent_peak_speed=0.0
 	descent_splits.clear()
+	descent_split_delta=0.0
+	descent_new_best=false
 	transfer_air_seen = false
 	transfer_crossed = false
 	wave_gap_index=0
@@ -128,17 +136,27 @@ func _physics_process(delta: float) -> void:
 				var gate := lerpf(summit.z,finish_z,DESCENT_SPLIT_FRACTIONS[descent_splits.size()])
 				if p.z<gate:
 					break
+				var split_index := descent_splits.size()
 				descent_splits.append(descent_elapsed)
+				if split_index<descent_best_splits.size():
+					descent_split_delta=descent_elapsed-descent_best_splits[split_index]
 			if penguin.grounded and PeakRangeTerrain.river_reached(p):
 				river_reached=true
-				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size():
-					descent_best=minf(descent_best,descent_elapsed)
+				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size() and descent_elapsed<descent_best:
+					descent_best=descent_elapsed
+					descent_best_splits.assign(descent_splits)
+					descent_new_best=true
+					_save_descent_record()
 		var remaining := maxf(0.0,PeakRangeTerrain.river_z(p.x)-PeakRangeTerrain.RIVER_HALF_WIDTH-p.z)
 		var objective := "FROZEN RIVER REACHED!  ·  %.0fs descent" % descent_elapsed if river_reached else "Ski to the frozen river  ·  %.2f km downhill" % (remaining/1000.0)
 		hud.text="PENGUIN PEAK  |  10 × 10 km  ·  %s\n%.0f m elevation  ·  %.1f km/h\nWASD · Space jump · R summit · Esc mountain map" % [objective,p.y,penguin.velocity.length()*3.6]
 		hud.text+="\nTHE GREAT DESCENT  ·  %.2fs  ·  Splits %d/3  ·  Peak %.1f km/h" % [descent_elapsed,descent_splits.size(),descent_peak_speed*3.6]
 		if is_finite(descent_best):
-			hud.text+="  ·  Session best %.2fs" % descent_best
+			hud.text+="  ·  Personal best %.2fs" % descent_best
+		if not descent_splits.is_empty() and not descent_best_splits.is_empty() and not descent_new_best:
+			hud.text+="  ·  Split %+.2fs" % descent_split_delta
+		if descent_new_best:
+			hud.text+="  ·  NEW PERSONAL BEST!"
 		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
@@ -237,3 +255,30 @@ func _inside_route(index: int,point: Vector3) -> bool:
 	if point.z<data.routes[index].anchor.y or point.z>data.routes[index].anchor.y+data.routes[index].length_m()+1.0:
 		return false
 	return point.x>=data.route_point(index,point.z,-1).x-0.8 and point.x<=data.route_point(index,point.z,1).x+0.8
+
+func _load_descent_record(path: String = DESCENT_RECORD_PATH) -> void:
+	var config := ConfigFile.new()
+	if config.load(path)!=OK:
+		return
+	var time = config.get_value("descent","time",INF)
+	var splits = config.get_value("descent","splits",[])
+	if not (time is float or time is int) or not is_finite(float(time)) or float(time)<=0.0:
+		return
+	if not splits is Array or splits.size()!=DESCENT_SPLIT_FRACTIONS.size():
+		return
+	var validated: Array[float] = []
+	var last := 0.0
+	for value in splits:
+		if not (value is float or value is int) or not is_finite(float(value)) or float(value)<=last or float(value)>=float(time):
+			return
+		last=float(value)
+		validated.append(last)
+	descent_best=float(time)
+	descent_best_splits.assign(validated)
+
+func _save_descent_record(path: String = DESCENT_RECORD_PATH) -> void:
+	var config := ConfigFile.new()
+	config.set_value("descent","time",descent_best)
+	config.set_value("descent","splits",descent_best_splits)
+	if config.save(path)!=OK:
+		push_warning("Could not save Great Descent personal best")
