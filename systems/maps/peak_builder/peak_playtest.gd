@@ -29,6 +29,12 @@ var descent_best := INF
 var descent_best_splits: Array[float] = []
 var descent_split_delta := 0.0
 var descent_new_best := false
+var ghost_samples: Array[Vector3] = []
+var ghost_best_samples: Array[Vector3] = []
+var ghost: MeshInstance3D
+var ghost_sample_clock := 0.0
+const GHOST_INTERVAL := 0.1
+const GHOST_MAX_SAMPLES := 36000
 const DESCENT_RECORD_PATH := "user://great_descent_v1.cfg"
 const DESCENT_SPLIT_FRACTIONS := [0.25, 0.5, 0.75]
 
@@ -70,6 +76,7 @@ func _ready() -> void:
 	layer.add_child(hud)
 	if summit_descent:
 		_load_descent_record()
+		_create_descent_ghost()
 	_reset(lane)
 
 func _spawn_position() -> Vector3:
@@ -94,6 +101,11 @@ func _reset(index: int) -> void:
 	descent_splits.clear()
 	descent_split_delta=0.0
 	descent_new_best=false
+	ghost_samples.clear()
+	ghost_samples.append(penguin.position)
+	ghost_sample_clock=0.0
+	if is_instance_valid(ghost):
+		ghost.visible=false
 	transfer_air_seen = false
 	transfer_crossed = false
 	wave_gap_index=0
@@ -129,6 +141,7 @@ func _physics_process(delta: float) -> void:
 	if summit_descent:
 		if not river_reached:
 			descent_elapsed+=delta
+			_update_descent_ghost(p)
 			descent_peak_speed=maxf(descent_peak_speed,penguin.velocity.length())
 			var summit := PeakRangeTerrain.summit()
 			var finish_z := PeakRangeTerrain.river_z(summit.x)-PeakRangeTerrain.RIVER_HALF_WIDTH
@@ -146,7 +159,12 @@ func _physics_process(delta: float) -> void:
 					descent_best=descent_elapsed
 					descent_best_splits.assign(descent_splits)
 					descent_new_best=true
+					ghost_best_samples.clear()
+					if ghost_samples.size()<GHOST_MAX_SAMPLES:
+						ghost_best_samples.assign(ghost_samples)
 					_save_descent_record()
+				if is_instance_valid(ghost):
+					ghost.visible=false
 		var remaining := maxf(0.0,PeakRangeTerrain.river_z(p.x)-PeakRangeTerrain.RIVER_HALF_WIDTH-p.z)
 		var objective := "FROZEN RIVER REACHED!  ·  %.0fs descent" % descent_elapsed if river_reached else "Ski to the frozen river  ·  %.2f km downhill" % (remaining/1000.0)
 		hud.text="PENGUIN PEAK  |  10 × 10 km  ·  %s\n%.0f m elevation  ·  %.1f km/h\nWASD · Space jump · R summit · Esc mountain map" % [objective,p.y,penguin.velocity.length()*3.6]
@@ -275,10 +293,44 @@ func _load_descent_record(path: String = DESCENT_RECORD_PATH) -> void:
 		validated.append(last)
 	descent_best=float(time)
 	descent_best_splits.assign(validated)
+	var samples = config.get_value("descent","ghost",PackedVector3Array())
+	if samples is PackedVector3Array and samples.size()>1 and samples.size()<GHOST_MAX_SAMPLES and absf(float(samples.size()-1)*GHOST_INTERVAL-descent_best)<0.25:
+		for sample in samples:
+			if not sample.is_finite():
+				return
+		ghost_best_samples.assign(Array(samples))
 
 func _save_descent_record(path: String = DESCENT_RECORD_PATH) -> void:
 	var config := ConfigFile.new()
 	config.set_value("descent","time",descent_best)
 	config.set_value("descent","splits",descent_best_splits)
+	config.set_value("descent","ghost",PackedVector3Array(ghost_best_samples))
 	if config.save(path)!=OK:
 		push_warning("Could not save Great Descent personal best")
+
+func _create_descent_ghost() -> void:
+	ghost=MeshInstance3D.new()
+	var shape := CapsuleMesh.new()
+	shape.radius=0.32
+	shape.height=0.9
+	ghost.mesh=shape
+	var material := StandardMaterial3D.new()
+	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color=Color(0.35,0.85,1.0,0.38)
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	ghost.material_override=material
+	ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ghost)
+	ghost.visible=false
+
+func _update_descent_ghost(p: Vector3) -> void:
+	while ghost_samples.size()<GHOST_MAX_SAMPLES and ghost_sample_clock+GHOST_INTERVAL<=descent_elapsed:
+		ghost_sample_clock+=GHOST_INTERVAL
+		ghost_samples.append(p)
+	if not is_instance_valid(ghost):
+		return
+	var frame := descent_elapsed/GHOST_INTERVAL
+	var index := floori(frame)
+	ghost.visible=index>=0 and index+1<ghost_best_samples.size()
+	if ghost.visible:
+		ghost.position=ghost_best_samples[index].lerp(ghost_best_samples[index+1],frame-float(index))+Vector3.UP*0.45
