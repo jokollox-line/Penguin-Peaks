@@ -19,6 +19,7 @@ func build(data: PeakWorldDefinition) -> void:
 	_forest(data)
 	_populate_camps()
 	_natural_assets(data)
+	_camp_props()
 
 func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
 	var point := Vector2i(roundi(xz.x),roundi(xz.y))
@@ -239,3 +240,44 @@ func _natural_assets(data: PeakWorldDefinition) -> void:
 	_batch("SlateBoulders",stone,_material(Color(0.30,0.39,0.46)),rocks)
 	_batch("BoulderSnow",stone,_material(CREAM),snow)
 	_batch("GlacialCrystals",shard,_material(Color(0.19,0.72,0.82),0.32),crystals)
+
+# Small-scale surf culture props reuse the camp deck coordinate system.
+func _camp_props() -> void:
+	var timber := _material(WOOD)
+	var cream := _material(CREAM)
+	var teal := _material(TEAL)
+	var coral := _material(CORAL)
+	var dark := _material(DARK)
+	for id in ["SummitSurfClub","GlacierLookout","RiverBaseCamp"]:
+		var camp := get_node_or_null(id) as Node3D
+		if camp == null:
+			continue
+		var props := Node3D.new()
+		props.name="SurfCultureProps"
+		camp.add_child(props)
+		# Equipment rack, outside the central visitor standing area.
+		for x in [-2.9,-2.1]:
+			_box(props,Vector3(x,1.8,0.65),Vector3(0.10,1.25,0.10),timber)
+		_box(props,Vector3(-2.5,2.1,0.65),Vector3(0.95,0.10,0.10),timber)
+		var board := SphereMesh.new()
+		board.radial_segments=12
+		board.rings=6
+		for i in range(3):
+			var item := _mesh(props,board,[coral,teal,cream][i],Vector3(-2.85+float(i)*0.32,1.88,0.78),Vector3(0.24,1.18,0.12))
+			item.rotation.z=0.14
+		# Timber supply crates, each with a contrasting lid.
+		for i in range(2):
+			var at := Vector3(2.6,1.48+float(i)*0.46,-0.65)
+			_box(props,at,Vector3(0.65,0.44,0.58),timber)
+			_box(props,at+Vector3.UP*0.23,Vector3(0.70,0.07,0.63),cream)
+		# A compact event noticeboard with an original club identity.
+		if id=="RiverBaseCamp":
+			_box(props,Vector3(2.65,2.05,1.0),Vector3(0.10,1.65,0.10),dark)
+			_box(props,Vector3(2.65,2.5,1.0),Vector3(1.0,0.68,0.12),teal)
+			var label := Label3D.new()
+			label.text="FLIGHTLESS\nFREERIDE"
+			label.font_size=40
+			label.pixel_size=0.007
+			label.modulate=CREAM
+			label.position=Vector3(2.65,2.5,1.07)
+			props.add_child(label)
