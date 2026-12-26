@@ -112,7 +112,7 @@ static func technical_relief(offset: float,z: float) -> float:
 	var meadow_line := 420.0+90.0*sin(z*0.002)
 	var meadow_window := smoothstep(950.0,1200.0,z)*(1.0-smoothstep(1850.0,2150.0,z))
 	var meadow := -9.0*exp(-pow((offset-meadow_line)/125.0,2.0))*meadow_window
-	return avalanche+falls_cross*falls+meadow
+	return avalanche+falls_cross*falls+meadow+specialty_relief(offset,z)
 
 # Route metadata for discovery, map overlays and future start gates.
 static func freeride_routes() -> Array[Dictionary]:
@@ -122,7 +122,12 @@ static func freeride_routes() -> Array[Dictionary]:
 		{"id":"freestyle_ridge","name":"Freestyle Ridge","difficulty":3,"offset":300.0,"start_z":-1900.0,"end_z":1200.0},
 		{"id":"avalanche_pass","name":"Avalanche Pass","difficulty":4,"offset":-570.0,"start_z":-2800.0,"end_z":-400.0},
 		{"id":"frozen_falls","name":"Frozen Falls","difficulty":4,"offset":570.0,"start_z":-1450.0,"end_z":1150.0},
-		{"id":"glacier_meadows","name":"Glacier Meadows","difficulty":1,"offset":420.0,"start_z":1200.0,"end_z":1850.0}
+		{"id":"glacier_meadows","name":"Glacier Meadows","difficulty":1,"offset":420.0,"start_z":1200.0,"end_z":1850.0},
+		{"id":"halfpipe","name":"Glacier Halfpipe","difficulty":3,"offset":-820.0,"start_z":-2200.0,"end_z":-1100.0},
+		{"id":"twin_peaks","name":"Twin Peaks","difficulty":4,"offset":820.0,"start_z":-2700.0,"end_z":-1400.0},
+		{"id":"serpent","name":"Serpent Valley","difficulty":2,"offset":-410.0,"start_z":-100.0,"end_z":1600.0},
+		{"id":"ice_canyon","name":"Ice Canyon","difficulty":4,"offset":-820.0,"start_z":-850.0,"end_z":750.0},
+		{"id":"playground","name":"Penguin Playground","difficulty":1,"offset":790.0,"start_z":1200.0,"end_z":1800.0}
 	]
 
 static func freeride_center(route_id: String,z: float) -> float:
@@ -132,6 +137,11 @@ static func freeride_center(route_id: String,z: float) -> float:
 		"avalanche_pass": return SUMMIT_X-570.0+70.0*sin((z+2900.0)*0.005)
 		"frozen_falls": return SUMMIT_X+570.0+55.0*sin((z+1200.0)*0.003)
 		"glacier_meadows": return SUMMIT_X+420.0+90.0*sin(z*0.002)
+		"halfpipe": return SUMMIT_X-820.0
+		"twin_peaks": return SUMMIT_X+820.0
+		"serpent": return SUMMIT_X-410.0+110.0*sin(z*0.006)
+		"ice_canyon": return SUMMIT_X-820.0+40.0*sin(z*0.004)
+		"playground": return SUMMIT_X+790.0
 		_: return SUMMIT_X
 
 static func freeride_route_points(route: Dictionary,spacing: float = 25.0) -> PackedVector3Array:
@@ -144,3 +154,17 @@ static func freeride_route_points(route: Dictionary,spacing: float = 25.0) -> Pa
 		var x := freeride_center(str(route["id"]),z)
 		points.append(Vector3(x,height(x,z),z))
 	return points
+
+static func _route_window(z: float,start: float,finish: float) -> float:
+	return smoothstep(start-180.0,start,z)*(1.0-smoothstep(finish,finish+180.0,z))
+
+static func specialty_relief(offset: float,z: float) -> float:
+	var pipe_cross := (offset+820.0)/90.0
+	var pipe := (-42.0*exp(-pipe_cross*pipe_cross)+28.0*exp(-pow((absf(pipe_cross)-1.0)/0.38,2.0)))*_route_window(z,-2200.0,-1100.0)
+	var twin := (38.0*exp(-pow((z+2350.0)/150.0,2.0))+42.0*exp(-pow((z+1750.0)/150.0,2.0))-16.0*exp(-pow((z+2050.0)/120.0,2.0)))*exp(-pow((offset-820.0)/120.0,2.0))*_route_window(z,-2700.0,-1400.0)
+	var serpent_cross := (offset+410.0-110.0*sin(z*0.006))/85.0
+	var serpent := -24.0*exp(-serpent_cross*serpent_cross)*_route_window(z,-100.0,1600.0)
+	var canyon_cross := (offset+820.0-40.0*sin(z*0.004))/65.0
+	var canyon := (-52.0*exp(-canyon_cross*canyon_cross)+20.0*exp(-pow((absf(canyon_cross)-1.3)/0.5,2.0)))*_route_window(z,-850.0,750.0)
+	var playground := (6.0*sin(z*0.045)+3.0*sin(z*0.075))*exp(-pow((offset-790.0)/130.0,2.0))*_route_window(z,1200.0,1800.0)
+	return pipe+twin+serpent+canyon+playground
