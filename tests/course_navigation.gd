@@ -134,6 +134,22 @@ func _run() -> void:
 	for i in range(50):
 		await physics_frame
 	_check("free roam spawns in outer basin without a race timer",roam!=null and roam.penguin.grounded and roam.start_time<0 and Vector2(roam.penguin.position.x,roam.penguin.position.z).distance_to(Vector2(10,420))<2.0)
+	# Return through the real public map, then use its direct freeride action.
+	var return_to_map := InputEventAction.new()
+	return_to_map.action="ui_cancel"
+	return_to_map.pressed=true
+	root.push_input(return_to_map,true)
+	await _frames()
+	map=current_scene as PeakBuilderEditor
+	_check("map contains both formations and the direct Crest freeride action",map!=null and map.mountain.has_node("IceCathedral") and map.mountain.has_node("CrestCurl") and map.crest_button!=null and not map.crest_button.disabled)
+	if map==null or map.crest_button==null:
+		quit(1)
+		return
+	await _click(map.crest_button)
+	await _frames()
+	var crest := current_scene as PeakWorldPlaytest
+	await _ticks(60)
+	_check("Crest freeride button spawns on rideable shelf in canonical world",crest!=null and crest.penguin.grounded and crest.start_time<0 and crest.penguin.position.distance_to(FrozenWavesFormations.shelf_spawn())<1.5)
 	change_scene_to_file("res://scenes/hub/main.tscn")
 	await _frames()
 	hub=current_scene as Main

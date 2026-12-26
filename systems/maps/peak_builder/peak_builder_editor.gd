@@ -21,6 +21,7 @@ var camera: Camera3D
 var mountain: PeakWorldMesh
 var spawn_pin: MeshInstance3D
 var explore_button: Button
+var crest_button: Button
 var pending_pick := Vector2.INF
 var picked_spawn := Vector3.INF
 var yaw := -0.5
@@ -100,6 +101,7 @@ func _build_ui() -> void:
 	explore_button.disabled = true
 	if map_only:
 		_button(header,"Start at Summit",_summit)
+		crest_button=_button(header,"Crest freeride",_explore_crest)
 	else:
 		_button(header,"Overview",_overview)
 	_button(header,"Hub",func(): PeakWorldDefinition.working=data.copy_world(); get_tree().change_scene_to_file(HUB))
@@ -194,6 +196,8 @@ func _refresh() -> void:
 	for m in modules:
 		module_list.add_item(m.id.replace("_"," ").capitalize()+"  ·  %dm" % int(m.length_m))
 	module_list.select(module_index)
+	if is_instance_valid(crest_button):
+		crest_button.disabled=not data.routes.any(func(route): return route.is_frozen_waves())
 	_update_inspector()
 	_rebuild_preview()
 
@@ -292,6 +296,14 @@ func _summit() -> void:
 	PeakWorldDefinition.summit_descent=true
 	PeakWorldDefinition.roam_spawn=Vector3.INF
 	get_tree().change_scene_to_file(PLAYTEST)
+
+func _explore_crest() -> void:
+	for index in range(data.routes.size()):
+		if data.routes[index].is_frozen_waves():
+			lane=index
+			picked_spawn=FrozenWavesFormations.shelf_spawn()
+			_explore()
+			return
 
 func _explore() -> void:
 	if not picked_spawn.is_finite():

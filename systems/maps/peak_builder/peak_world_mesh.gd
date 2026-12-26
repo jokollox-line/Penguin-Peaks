@@ -42,6 +42,10 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	for region in detail_regions:
 		_build_detail(region,order,material,collision,selected_lane,selected_module)
 	_base_cache.clear()
+	for route in data.routes:
+		if route.is_frozen_waves():
+			_build_frozen_formations(material,collision,preview)
+			break
 	build_ms = Time.get_ticks_msec()-started
 	_decorate()
 	var scenery := PeakRangeArt.new()
@@ -206,12 +210,12 @@ func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D
 		_attach(mesh,mesh.create_trimesh_shape() if collision else null,material,collision)
 	_base_cache.clear()
 
-func _attach(mesh: ArrayMesh,shape: Shape3D,material: StandardMaterial3D,collision: bool) -> void:
+func _attach(mesh: ArrayMesh,shape: Shape3D,material: StandardMaterial3D,collision: bool,body_name: String = "") -> void:
 	var visual := MeshInstance3D.new()
 	visual.mesh=mesh
 	visual.material_override=material
 	var body := StaticBody3D.new()
-	body.name="Terrain_%d" % chunk_count
+	body.name=body_name if not body_name.is_empty() else "Terrain_%d" % chunk_count
 	body.collision_layer=2
 	body.collision_mask=1
 	add_child(body)
@@ -219,6 +223,7 @@ func _attach(mesh: ArrayMesh,shape: Shape3D,material: StandardMaterial3D,collisi
 	if surface==null: surface=body
 	if collision:
 		var node := CollisionShape3D.new()
+		node.name="CollisionShape3D"
 		node.shape=shape
 		body.add_child(node)
 	chunk_count+=1
@@ -282,10 +287,10 @@ func _route_row(lane: int,z: int,selected_lane: int,selected_module: int) -> Arr
 		if highlight:
 			color = color.lerp(Color(1.0,0.86,0.3),0.75)
 		result.append([point,color])
-	_shoulder(result,b,right,z,false)
+	_shoulder(result,b,right,z,false,route.is_frozen_waves())
 	return result
 
-func _shoulder(result: Array,a: Vector3,b: Vector3,z: float,from_base: bool) -> void:
+func _shoulder(result: Array,a: Vector3,b: Vector3,z: float,from_base: bool,crest: bool = false) -> void:
 	# The core samples are emitted separately; the outer edge is always exact base.
 	for i in range(0,6) if from_base else range(1,7):
 		var t := float(i)/6.0
@@ -294,7 +299,11 @@ func _shoulder(result: Array,a: Vector3,b: Vector3,z: float,from_base: bool) -> 
 		var strength := smoothstep(0.0,1.0,t if from_base else 1.0-t)
 		var offset := edge.y-definition.terrain_height(edge.x,z)
 		point.y = definition.terrain_height(point.x,z)+offset*strength
-		result.append([point,_snow(point.x,z)])
+		var color := _snow(point.x,z)
+		if crest:
+			point.y=FrozenWavesFormations.shelf_height(z,t,point.y)
+			color=color.lerp(Color(0.22,0.70,0.78),FrozenWavesFormations.shelf_strength(z)*sin(t*PI)*0.84)
+		result.append([point,color])
 
 func _strip(st: SurfaceTool,a: Array,b: Array) -> void:
 	# Normal course rows align at corresponding profile samples.
@@ -372,4 +381,25 @@ func _wave_bank_gate(lane: int,index: int) -> void:
 	label.modulate=Color(1.0,0.90,0.65)
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.position=definition.route_point(lane,z,center_u)+Vector3.UP*6.0
+	add_child(label)
+
+func _build_frozen_formations(material: StandardMaterial3D,collision: bool,preview: bool) -> void:
+	for arch in [true,false]:
+		var mesh := FrozenWavesFormations.shell_mesh(arch)
+		var shape := mesh.create_trimesh_shape() if collision else null
+		if shape!=null:
+			shape.backface_collision=true
+		_attach(mesh,shape,material,collision,"IceCathedral" if arch else "CrestCurl")
+	var arch_z := float(FrozenWavesProfile.ANCHOR.y)+FrozenWavesFormations.ARCH_START-10.0
+	_formation_label("ICE CATHEDRAL",FrozenWavesProfile.point(arch_z,0.0),preview)
+	_formation_label("CREST FREERIDE",FrozenWavesFormations.shelf_spawn(),preview)
+
+func _formation_label(title: String,p: Vector3,preview: bool) -> void:
+	var label := Label3D.new()
+	label.text=title
+	label.font_size=96
+	label.pixel_size=0.5 if preview else 0.045
+	label.modulate=Color(0.99,0.91,0.66)
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=p+Vector3.UP*(65.0 if preview else 8.0)
 	add_child(label)
