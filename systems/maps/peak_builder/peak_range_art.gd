@@ -18,6 +18,7 @@ func build(data: PeakWorldDefinition) -> void:
 	_camp(data,"RiverBaseCamp","RIVER BASE CAMP",Vector2(-1880,2720),2.8,true)
 	_forest(data)
 	_populate_camps()
+	_natural_assets(data)
 
 func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
 	var point := Vector2i(roundi(xz.x),roundi(xz.y))
@@ -195,3 +196,46 @@ func _populate_camps() -> void:
 			var tween := penguin.create_tween().set_loops()
 			tween.tween_property(penguin,"rotation:z",0.045,0.8+float(i)*0.2).set_trans(Tween.TRANS_SINE)
 			tween.tween_property(penguin,"rotation:z",-0.045,0.8+float(i)*0.2).set_trans(Tween.TRANS_SINE)
+
+# Deterministic decorative clusters, batched by mesh/material.
+func _natural_assets(data: PeakWorldDefinition) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed=82041
+	var rocks: Array[Transform3D] = []
+	var snow: Array[Transform3D] = []
+	var crystals: Array[Transform3D] = []
+	for gx in range(-4800,4801,240):
+		for gz in range(-4800,4801,240):
+			var x := float(gx)
+			var z := float(gz)
+			if not _clear_site(data,Vector2(x,z),80):
+				continue
+			if absf(x-PeakRangeTerrain.SUMMIT_X)<450.0 or PeakRangeTerrain.river_distance(x,z)<200.0:
+				continue
+			var y := data.terrain_height(x,z)
+			if absf(data.terrain_height(x+20.0,z)-y)>9.0 or absf(data.terrain_height(x,z+20.0)-y)>9.0:
+				continue
+			if rng.randf()>0.48:
+				continue
+			var size := rng.randf_range(2.0,7.0)
+			var scale_by := Vector3(size,size*rng.randf_range(0.55,0.9),size*rng.randf_range(0.65,1.3))
+			var basis := Basis(Vector3.UP,rng.randf_range(0.0,TAU)).scaled(scale_by)
+			rocks.append(Transform3D(basis,Vector3(x,y+size*0.12,z)))
+			snow.append(Transform3D(basis.scaled(Vector3(0.88,0.42,0.88)),Vector3(x,y+size*0.42,z)))
+			if y>400.0 and rng.randf()<0.32:
+				for i in range(3):
+					var h := rng.randf_range(1.5,4.0)
+					var tilt := Basis(Vector3.FORWARD,rng.randf_range(-0.3,0.3)).scaled(Vector3(h*0.35,h,h*0.35))
+					crystals.append(Transform3D(tilt,Vector3(x+size+float(i)*1.1,y+h*0.35,z)))
+	var stone := SphereMesh.new()
+	stone.radial_segments=7
+	stone.rings=4
+	var shard := CylinderMesh.new()
+	shard.top_radius=0.02
+	shard.bottom_radius=0.5
+	shard.height=1.0
+	shard.radial_segments=5
+	shard.rings=1
+	_batch("SlateBoulders",stone,_material(Color(0.30,0.39,0.46)),rocks)
+	_batch("BoulderSnow",stone,_material(CREAM),snow)
+	_batch("GlacialCrystals",shard,_material(Color(0.19,0.72,0.82),0.32),crystals)
