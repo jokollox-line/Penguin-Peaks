@@ -31,6 +31,8 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	# Adding a remote route changes only the coarse partition key; base heights
 	# remain deterministic. Never instantiate duplicate overlapping colliders.
 	var key := str(detail_regions)
+	for route in data.routes:
+		key += str(route.footprint())
 	if key!=macro_cache_key:
 		macro_cache.clear()
 		_build_macro()
