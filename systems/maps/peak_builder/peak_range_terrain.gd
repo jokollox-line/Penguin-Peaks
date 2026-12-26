@@ -137,7 +137,16 @@ static func freeride_routes() -> Array[Dictionary]:
 		{"id":"highway","name":"Penguin Highway","difficulty":1,"offset":1280.0,"start_z":-3000.0,"end_z":-1300.0},
 		{"id":"corkscrew","name":"The Corkscrew","difficulty":3,"offset":-1280.0,"start_z":-950.0,"end_z":450.0},
 		{"id":"frostbite","name":"Frostbite Valley","difficulty":4,"offset":1280.0,"start_z":-950.0,"end_z":450.0},
-		{"id":"sunset","name":"Sunset Slopes","difficulty":1,"offset":-1000.0,"start_z":1300.0,"end_z":2000.0}
+		{"id":"sunset","name":"Sunset Slopes","difficulty":1,"offset":-1000.0,"start_z":1300.0,"end_z":2000.0},
+		{"id":"divide","name":"The Great Divide","difficulty":4,"offset":-650,"start_z":-3300,"end_z":-2850},
+		{"id":"paradise","name":"Penguin Paradise","difficulty":1,"offset":650,"start_z":450,"end_z":1050},
+		{"id":"blue_ice","name":"Blue Ice Run","difficulty":3,"offset":-650,"start_z":850,"end_z":1750},
+		{"id":"devil","name":"Devil's Drop","difficulty":4,"offset":450,"start_z":-3100,"end_z":-2400},
+		{"id":"snowpark","name":"Snowpark Valley","difficulty":2,"offset":-250,"start_z":450,"end_z":1500},
+		{"id":"rollercoaster","name":"The Rollercoaster","difficulty":3,"offset":850,"start_z":-1300,"end_z":-400},
+		{"id":"hidden","name":"Hidden Glacier","difficulty":3,"offset":-1250,"start_z":700,"end_z":1600},
+		{"id":"aurora","name":"Aurora Ridge","difficulty":2,"offset":1250,"start_z":650,"end_z":1550},
+		{"id":"finale","name":"Flightless Finale","difficulty":4,"offset":250,"start_z":1550,"end_z":2150}
 	]
 
 static func freeride_center(route_id: String,z: float) -> float:
@@ -162,6 +171,15 @@ static func freeride_center(route_id: String,z: float) -> float:
 		"corkscrew": return SUMMIT_X-1280.0+45.0*sin(z*0.012)
 		"frostbite": return SUMMIT_X+1280.0+35.0*sin(z*0.009)
 		"sunset": return SUMMIT_X-1000.0
+		"divide": return SUMMIT_X-650.0
+		"paradise": return SUMMIT_X+650.0
+		"blue_ice": return SUMMIT_X-650.0
+		"devil": return SUMMIT_X+450.0
+		"snowpark": return SUMMIT_X-250.0
+		"rollercoaster": return SUMMIT_X+850.0
+		"hidden": return SUMMIT_X-1250.0
+		"aurora": return SUMMIT_X+1250.0
+		"finale": return SUMMIT_X+250.0
 		_: return SUMMIT_X
 
 static func freeride_route_points(route: Dictionary,spacing: float = 25.0) -> PackedVector3Array:
@@ -215,4 +233,17 @@ static func outer_relief(offset: float,z: float) -> float:
 	var frost_cross := (offset-1280.0-35.0*sin(z*0.009))/45.0
 	var frost := -42.0*exp(-frost_cross*frost_cross)*_route_window(z,-950.0,450.0)
 	var sunset := (4.0*sin(z*0.018)-10.0)*exp(-pow((offset+1000.0)/130.0,2.0))*_route_window(z,1300.0,2000.0)
-	return thunder+highway+cork+frost+sunset
+	return thunder+highway+cork+frost+sunset+signature_relief(offset,z)
+
+static func signature_relief(offset: float,z: float) -> float:
+	var divide := -48.0*exp(-pow((z+3070.0)/95.0,2.0))*exp(-pow((offset+650.0)/100.0,2.0))*_route_window(z,-3300.0,-2850.0)
+	var paradise_r := pow((offset-650.0)/140.0,2.0)+pow((z-750.0)/270.0,2.0)
+	var paradise := -24.0*exp(-paradise_r*2.0)+10.0*exp(-pow((sqrt(paradise_r)-0.85)/0.3,2.0))
+	var blue := -22.0*exp(-pow((offset+650.0)/75.0,2.0))*_route_window(z,850.0,1750.0)
+	var devil := (28.0*exp(-pow((z+2900.0)/110.0,2.0))-38.0*exp(-pow((z+2700.0)/140.0,2.0)))*exp(-pow((offset-450.0)/80.0,2.0))*_route_window(z,-3100.0,-2400.0)
+	var park := (8.0*sin(z*0.045)+4.0*sin(z*0.075))*exp(-pow((offset+250.0)/65.0,2.0))*_route_window(z,450.0,1500.0)
+	var roller := 20.0*sin(z*0.027)*exp(-pow((offset-850.0)/75.0,2.0))*_route_window(z,-1300.0,-400.0)
+	var hidden := -45.0*exp(-pow((offset+1250.0)/80.0,2.0))*_route_window(z,700.0,1600.0)
+	var aurora := 45.0*exp(-pow((offset-1250.0)/75.0,2.0))*_route_window(z,650.0,1550.0)
+	var finale := (12.0*sin(z*0.055)-15.0)*exp(-pow((offset-250.0)/60.0,2.0))*_route_window(z,1550.0,2150.0)
+	return divide+paradise+blue+devil+park+roller+hidden+aurora+finale
