@@ -37,7 +37,11 @@ func _ready() -> void:
 	environment_node.environment=environment_node.environment.duplicate() as Environment
 	environment_node.environment.fog_enabled=true
 	environment_node.environment.fog_light_color=Color(0.73,0.88,0.95)
-	environment_node.environment.fog_density=0.00008
+	environment_node.environment.fog_density=0.000065
+	environment_node.environment.fog_height=320.0
+	environment_node.environment.fog_height_density=0.0015
+	environment_node.environment.fog_sky_affect=0.35
+	environment_node.environment.fog_sun_scatter=0.12
 	world = PeakWorldMesh.new()
 	add_child(world)
 	world.build(data,true)
@@ -51,6 +55,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.camera.far=36000.0
 	_add_alpine_weather()
+	_add_valley_clouds()
 	penguin.aim_node = camera
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -250,3 +255,34 @@ func _add_alpine_weather() -> void:
 	camera.add_child(snow)
 	snow.position=Vector3(0,5,0)
 	snow.emitting=true
+
+# Soft visual cloud banks, deliberately outside the playable footprint.
+func _add_valley_clouds() -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float edge = 1.0-smoothstep(0.25,1.0,length(p));
+	float wisps = 0.75+0.15*sin(p.x*11.0+p.y*5.0+TIME*0.025)+0.1*cos(p.y*13.0-p.x*4.0);
+	ALBEDO = vec3(0.83,0.91,0.96);
+	ALPHA = edge*wisps*0.24;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader=shader
+	var rng := RandomNumberGenerator.new()
+	rng.seed=41762
+	for i in range(24):
+		var angle := TAU*float(i)/24.0
+		var distance := rng.randf_range(8200.0,12500.0)
+		var cloud := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size=Vector2(rng.randf_range(1800.0,3600.0),rng.randf_range(900.0,1800.0))
+		cloud.mesh=plane
+		cloud.material_override=material
+		cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cloud)
+		cloud.position=Vector3(cos(angle)*distance,rng.randf_range(360.0,720.0),sin(angle)*distance)
+		cloud.rotation.y=angle
