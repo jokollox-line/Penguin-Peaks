@@ -61,7 +61,7 @@ static func height(x: float,z: float) -> float:
 	var shoulder := 58.0*smoothstep(85.0,330.0,dx)*(1.0-smoothstep(330.0,840.0,dx))
 	shoulder *= smoothstep(-3300.0,-2800.0,z)*(1.0-smoothstep(1650.0,2200.0,z))
 	var shoulder_detail := 18.0*sin(z*0.006+x*0.004)*smoothstep(100.0,450.0,dx)
-	var glacier := _descent_height(z)+shoulder+shoulder_detail
+	var glacier := _descent_height(z)+shoulder+shoulder_detail+freeride_relief(x,z)
 	var mountain := lerpf(other,glacier,spine)
 	# Continuous frozen water surface integrated into terrain, with broad banks.
 	return lerpf(river_height(x),mountain,smoothstep(RIVER_HALF_WIDTH,280.0,dist))
@@ -81,3 +81,18 @@ static func color(x: float,z: float,y: float) -> Color:
 	var icy := 1.0-smoothstep(RIVER_HALF_WIDTH-35.0,RIVER_HALF_WIDTH+30.0,distance)
 	var ribbon := 0.14+0.10*sin(x*0.018+z*0.009)+0.08*fine
 	return shade.lerp(ice.lerp(Color(0.57,0.86,0.92),ribbon),icy)
+
+# Off-axis terrain features preserve the original central descent.
+# Smooth envelopes avoid discontinuities in streamed terrain collision.
+static func freeride_relief(x: float,z: float) -> float:
+	var offset := x-SUMMIT_X
+	var west_line := -260.0+45.0*sin((z+2800.0)*0.004)
+	var east_line := 300.0+55.0*sin((z+1900.0)*0.003)
+	var west_envelope := smoothstep(-3100.0,-2800.0,z)*(1.0-smoothstep(-650.0,-250.0,z))
+	var east_envelope := smoothstep(-2300.0,-1900.0,z)*(1.0-smoothstep(1200.0,1700.0,z))
+	var west := exp(-pow((offset-west_line)/65.0,2.0))*west_envelope
+	var east := exp(-pow((offset-east_line)/80.0,2.0))*east_envelope
+	var central_guard := smoothstep(100.0,175.0,absf(offset))
+	# West: a winding recessed gully. East: broad rolling freestyle terrain.
+	var rollers := 13.0*sin((z+1900.0)*0.045)+5.0*sin((z+1900.0)*0.09)
+	return central_guard*(-32.0*west+east*rollers)
