@@ -24,6 +24,39 @@ var river_reached := false
 var descent_elapsed := 0.0
 var reset_count := 0
 var alpine_audio: Dictionary = {}
+var trick_visual: Node3D
+var trick_axis := Vector3.ZERO
+var trick_progress := 0.0
+var trick_pending := 0
+var trick_types: Array[String] = []
+var freestyle_best := 0
+const FREESTYLE_RECORD_PATH := "user://great_descent_freestyle_v1.cfg"
+var trick_name := ""
+const TRICK_DURATION := 0.65
+var freestyle_score := 0
+var freestyle_airtime := 0.0
+var freestyle_combo := 0
+var freestyle_last_award := 0
+var freestyle_airborne := false
+var freestyle_armed := false
+var freestyle_peak_speed := 0.0
+var descent_peak_speed := 0.0
+var descent_splits: Array[float] = []
+var descent_best := INF
+var descent_best_splits: Array[float] = []
+var descent_split_delta := 0.0
+var descent_new_best := false
+const DESCENT_GOLD_SECONDS := 180.0
+const DESCENT_SILVER_SECONDS := 210.0
+const DESCENT_BRONZE_SECONDS := 260.0
+var ghost_samples: Array[Vector3] = []
+var ghost_best_samples: Array[Vector3] = []
+var ghost: MeshInstance3D
+var ghost_sample_clock := 0.0
+const GHOST_INTERVAL := 0.1
+const GHOST_MAX_SAMPLES := 36000
+const DESCENT_RECORD_PATH := "user://great_descent_v1.cfg"
+const DESCENT_SPLIT_FRACTIONS := [0.25, 0.5, 0.75]
 
 func _ready() -> void:
 	data = PeakWorldDefinition.current_world()
@@ -49,6 +82,9 @@ func _ready() -> void:
 	penguin = PLAYER.instantiate() as SurfMovementController
 	penguin.position = _spawn_position()
 	add_child(penguin)
+	trick_visual=penguin.get_node_or_null("Visuals") as Node3D
+	penguin.landing_evaluated.connect(_freestyle_landing)
+	penguin.wall_hit.connect(_freestyle_wall_hit)
 	camera = GameCamera.new()
 	camera.target = penguin
 	camera.yaw = 180.0
@@ -68,6 +104,10 @@ func _ready() -> void:
 	hud.add_theme_constant_override("shadow_offset_y",2)
 	layer.add_child(hud)
 	_setup_alpine_audio()
+	if summit_descent:
+		_load_descent_record()
+		_load_freestyle_record()
+		_create_descent_ghost()
 	_reset(lane)
 
 func _spawn_position() -> Vector3:
@@ -88,6 +128,23 @@ func _reset(index: int) -> void:
 	finished = false
 	river_reached=false
 	descent_elapsed=0.0
+	descent_peak_speed=0.0
+	descent_splits.clear()
+	_clear_tricks()
+	freestyle_score=0
+	freestyle_combo=0
+	freestyle_last_award=0
+	freestyle_airtime=0.0
+	freestyle_peak_speed=0.0
+	freestyle_airborne=false
+	freestyle_armed=false
+	descent_split_delta=0.0
+	descent_new_best=false
+	ghost_samples.clear()
+	ghost_samples.append(penguin.position)
+	ghost_sample_clock=0.0
+	if is_instance_valid(ghost):
+		ghost.visible=false
 	transfer_air_seen = false
 	transfer_crossed = false
 	wave_gap_index=0
@@ -105,7 +162,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_reset(lane)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
+		if summit_descent and not river_reached and event.physical_keycode in [KEY_Q,KEY_E,KEY_T,KEY_Y]:
+			_start_trick(event.physical_keycode)
+		elif event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
 			summit_descent=false
 			PeakWorldDefinition.summit_descent=false
 			roam_spawn = Vector3.INF
@@ -123,12 +182,54 @@ func _physics_process(delta: float) -> void:
 		return
 	if summit_descent:
 		if not river_reached:
+			_update_freestyle(delta)
+			_update_trick(delta)
 			descent_elapsed+=delta
+			_update_descent_ghost(p)
+			descent_peak_speed=maxf(descent_peak_speed,penguin.velocity.length())
+			var summit := PeakRangeTerrain.summit()
+			var finish_z := PeakRangeTerrain.river_z(summit.x)-PeakRangeTerrain.RIVER_HALF_WIDTH
+			while descent_splits.size()<DESCENT_SPLIT_FRACTIONS.size():
+				var gate := lerpf(summit.z,finish_z,DESCENT_SPLIT_FRACTIONS[descent_splits.size()])
+				if p.z<gate:
+					break
+				var split_index := descent_splits.size()
+				descent_splits.append(descent_elapsed)
+				if split_index<descent_best_splits.size():
+					descent_split_delta=descent_elapsed-descent_best_splits[split_index]
 			if penguin.grounded and PeakRangeTerrain.river_reached(p):
 				river_reached=true
+				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size() and freestyle_score>freestyle_best:
+					freestyle_best=freestyle_score
+					_save_freestyle_record()
+				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size() and descent_elapsed<descent_best:
+					descent_best=descent_elapsed
+					descent_best_splits.assign(descent_splits)
+					descent_new_best=true
+					ghost_best_samples.clear()
+					if ghost_samples.size()<GHOST_MAX_SAMPLES:
+						ghost_best_samples.assign(ghost_samples)
+					_save_descent_record()
+				if is_instance_valid(ghost):
+					ghost.visible=false
 		var remaining := maxf(0.0,PeakRangeTerrain.river_z(p.x)-PeakRangeTerrain.RIVER_HALF_WIDTH-p.z)
 		var objective := "FROZEN RIVER REACHED!  ·  %.0fs descent" % descent_elapsed if river_reached else "Ski to the frozen river  ·  %.2f km downhill" % (remaining/1000.0)
 		hud.text="PENGUIN PEAK  |  10 × 10 km  ·  %s\n%.0f m elevation  ·  %.1f km/h\nWASD · Space jump · R summit · Esc mountain map" % [objective,p.y,penguin.velocity.length()*3.6]
+		hud.text+="\nTHE GREAT DESCENT  ·  %.2fs  ·  Splits %d/3  ·  Peak %.1f km/h" % [descent_elapsed,descent_splits.size(),descent_peak_speed*3.6]
+		if is_finite(descent_best):
+			hud.text+="  ·  Personal best %.2fs" % descent_best
+		if not descent_splits.is_empty() and not descent_best_splits.is_empty() and not descent_new_best:
+			hud.text+="  ·  Split %+.2fs" % descent_split_delta
+		if descent_new_best:
+			hud.text+="  ·  NEW PERSONAL BEST!"
+		if river_reached and descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size():
+			hud.text+="\n"+descent_medal(descent_elapsed)+"  ·  Summit to river completed"
+		elif not river_reached:
+			hud.text+="\nMedal targets: Gold 3:00 · Silver 3:30 · Bronze 4:20"
+		hud.text+="\nFREESTYLE %d pts · Chain x%d · Last +%d · Q/E spin · T flip · Y roll" % [freestyle_score,freestyle_combo,freestyle_last_award]
+		hud.text+=" · Best %d" % freestyle_best
+		if not trick_name.is_empty():
+			hud.text+=" · "+trick_name
 		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
@@ -227,6 +328,163 @@ func _inside_route(index: int,point: Vector3) -> bool:
 	if point.z<data.routes[index].anchor.y or point.z>data.routes[index].anchor.y+data.routes[index].length_m()+1.0:
 		return false
 	return point.x>=data.route_point(index,point.z,-1).x-0.8 and point.x<=data.route_point(index,point.z,1).x+0.8
+
+func _load_descent_record(path: String = DESCENT_RECORD_PATH) -> void:
+	var config := ConfigFile.new()
+	if config.load(path)!=OK:
+		return
+	var time = config.get_value("descent","time",INF)
+	var splits = config.get_value("descent","splits",[])
+	if not (time is float or time is int) or not is_finite(float(time)) or float(time)<=0.0:
+		return
+	if not splits is Array or splits.size()!=DESCENT_SPLIT_FRACTIONS.size():
+		return
+	var validated: Array[float] = []
+	var last := 0.0
+	for value in splits:
+		if not (value is float or value is int) or not is_finite(float(value)) or float(value)<=last or float(value)>=float(time):
+			return
+		last=float(value)
+		validated.append(last)
+	descent_best=float(time)
+	descent_best_splits.assign(validated)
+	var samples = config.get_value("descent","ghost",PackedVector3Array())
+	if samples is PackedVector3Array and samples.size()>1 and samples.size()<GHOST_MAX_SAMPLES and absf(float(samples.size()-1)*GHOST_INTERVAL-descent_best)<0.25:
+		for sample in samples:
+			if not sample.is_finite():
+				return
+		ghost_best_samples.assign(Array(samples))
+
+func _save_descent_record(path: String = DESCENT_RECORD_PATH) -> void:
+	var config := ConfigFile.new()
+	config.set_value("descent","time",descent_best)
+	config.set_value("descent","splits",descent_best_splits)
+	config.set_value("descent","ghost",PackedVector3Array(ghost_best_samples))
+	if config.save(path)!=OK:
+		push_warning("Could not save Great Descent personal best")
+
+func _create_descent_ghost() -> void:
+	ghost=MeshInstance3D.new()
+	var shape := CapsuleMesh.new()
+	shape.radius=0.32
+	shape.height=0.9
+	ghost.mesh=shape
+	var material := StandardMaterial3D.new()
+	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color=Color(0.35,0.85,1.0,0.38)
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	ghost.material_override=material
+	ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ghost)
+	ghost.visible=false
+
+func _update_descent_ghost(p: Vector3) -> void:
+	while ghost_samples.size()<GHOST_MAX_SAMPLES and ghost_sample_clock+GHOST_INTERVAL<=descent_elapsed:
+		ghost_sample_clock+=GHOST_INTERVAL
+		ghost_samples.append(p)
+	if not is_instance_valid(ghost):
+		return
+	var frame := descent_elapsed/GHOST_INTERVAL
+	var index := floori(frame)
+	ghost.visible=index>=0 and index+1<ghost_best_samples.size()
+	if ghost.visible:
+		ghost.position=ghost_best_samples[index].lerp(ghost_best_samples[index+1],frame-float(index))+Vector3.UP*0.45
+
+static func descent_medal(seconds: float) -> String:
+	if not is_finite(seconds) or seconds<=0.0:
+		return "UNRANKED"
+	if seconds<=DESCENT_GOLD_SECONDS:
+		return "GOLD"
+	if seconds<=DESCENT_SILVER_SECONDS:
+		return "SILVER"
+	if seconds<=DESCENT_BRONZE_SECONDS:
+		return "BRONZE"
+	return "FINISHER"
+
+func _update_freestyle(delta: float) -> void:
+	if penguin.grounded:
+		freestyle_armed=true
+		return
+	if not freestyle_armed:
+		return
+	if not freestyle_airborne:
+		freestyle_airborne=true
+		freestyle_airtime=0.0
+		freestyle_peak_speed=0.0
+	freestyle_airtime+=delta
+	freestyle_peak_speed=maxf(freestyle_peak_speed,penguin.velocity.length())
+
+func _freestyle_wall_hit(_normal: Vector3) -> void:
+	_clear_tricks()
+	freestyle_combo=0
+	freestyle_airborne=false
+	freestyle_armed=false
+	freestyle_airtime=0.0
+	freestyle_peak_speed=0.0
+
+func _freestyle_landing(quality: float) -> void:
+	if not summit_descent or river_reached or not freestyle_airborne:
+		return
+	freestyle_airborne=false
+	var trick_bonus := trick_pending + maxi(0,trick_types.size()-1)*100
+	var incomplete := trick_axis!=Vector3.ZERO
+	_clear_tricks()
+	if incomplete:
+		freestyle_combo=0
+		freestyle_last_award=0
+		return
+	if freestyle_airtime<0.45 or freestyle_peak_speed<8.0:
+		return
+	if quality<0.8:
+		freestyle_combo=0
+		freestyle_last_award=0
+		return
+	freestyle_combo=mini(freestyle_combo+1,5)
+	freestyle_last_award=(roundi(minf(freestyle_airtime,5.0)*100.0*quality)+trick_bonus)*freestyle_combo
+	freestyle_score+=freestyle_last_award
+
+func _start_trick(key: int) -> void:
+	if not freestyle_airborne or penguin.grounded or trick_axis!=Vector3.ZERO or trick_pending>=900:
+		return
+	trick_axis=Vector3.UP if key==KEY_Q else (-Vector3.UP if key==KEY_E else (Vector3.RIGHT if key==KEY_T else Vector3.FORWARD))
+	trick_progress=0.0
+	trick_name="BACKFLIP" if key==KEY_T else ("BARREL ROLL" if key==KEY_Y else "360 SPIN")
+
+func _update_trick(delta: float) -> void:
+	if trick_axis==Vector3.ZERO:
+		return
+	trick_progress=minf(1.0,trick_progress+delta/TRICK_DURATION)
+	if is_instance_valid(trick_visual):
+		trick_visual.basis=Basis(trick_axis,TAU*trick_progress)
+	if trick_progress>=1.0:
+		trick_pending+=300 if trick_axis==Vector3.RIGHT else (250 if trick_axis==Vector3.FORWARD else 200)
+		if not trick_types.has(trick_name):
+			trick_types.append(trick_name)
+		trick_axis=Vector3.ZERO
+		if is_instance_valid(trick_visual):
+			trick_visual.basis=Basis.IDENTITY
+
+func _clear_tricks() -> void:
+	trick_axis=Vector3.ZERO
+	trick_progress=0.0
+	trick_pending=0
+	trick_types.clear()
+	trick_name=""
+	if is_instance_valid(trick_visual):
+		trick_visual.basis=Basis.IDENTITY
+
+func _load_freestyle_record() -> void:
+	var config := ConfigFile.new()
+	if config.load(FREESTYLE_RECORD_PATH)==OK:
+		var value = config.get_value("freestyle","best",0)
+		if value is int and value>=0:
+			freestyle_best=value
+
+func _save_freestyle_record() -> void:
+	var config := ConfigFile.new()
+	config.set_value("freestyle","best",freestyle_best)
+	if config.save(FREESTYLE_RECORD_PATH)!=OK:
+		push_warning("Could not save freestyle record")
 
 # Local camera-following snow: bounded particle budget, no physics influence.
 func _add_alpine_weather() -> void:
