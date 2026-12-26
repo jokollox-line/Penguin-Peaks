@@ -49,7 +49,8 @@ func _ready() -> void:
 	camera.yaw = 180.0
 	camera.position = penguin.position+Vector3(0,4,-7)
 	add_child(camera)
-	camera.camera.far=18000.0
+	camera.camera.far=36000.0
+	_add_alpine_weather()
 	penguin.aim_node = camera
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -218,3 +219,34 @@ func _inside_route(index: int,point: Vector3) -> bool:
 	if point.z<data.routes[index].anchor.y or point.z>data.routes[index].anchor.y+data.routes[index].length_m()+1.0:
 		return false
 	return point.x>=data.route_point(index,point.z,-1).x-0.8 and point.x<=data.route_point(index,point.z,1).x+0.8
+
+# Local camera-following snow: bounded particle budget, no physics influence.
+func _add_alpine_weather() -> void:
+	var snow := GPUParticles3D.new()
+	snow.name="WindborneSnow"
+	snow.amount=420
+	snow.lifetime=5.0
+	snow.visibility_aabb=AABB(Vector3(-32,-24,-32),Vector3(64,48,64))
+	snow.local_coords=false
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents=Vector3(22,9,22)
+	motion.direction=Vector3(1,-0.25,0.3)
+	motion.spread=22.0
+	motion.initial_velocity_min=2.0
+	motion.initial_velocity_max=5.0
+	motion.gravity=Vector3(0,-0.45,0)
+	motion.scale_min=0.4
+	motion.scale_max=1.2
+	snow.process_material=motion
+	var flake := QuadMesh.new()
+	flake.size=Vector2(0.055,0.055)
+	var material := StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_color=Color(0.91,0.96,1.0)
+	flake.material=material
+	snow.draw_pass_1=flake
+	camera.add_child(snow)
+	snow.position=Vector3(0,5,0)
+	snow.emitting=true
