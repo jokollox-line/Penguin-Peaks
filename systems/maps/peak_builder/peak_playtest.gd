@@ -23,6 +23,13 @@ var summit_descent := false
 var river_reached := false
 var descent_elapsed := 0.0
 var reset_count := 0
+var freestyle_score := 0
+var freestyle_airtime := 0.0
+var freestyle_combo := 0
+var freestyle_last_award := 0
+var freestyle_airborne := false
+var freestyle_armed := false
+var freestyle_peak_speed := 0.0
 var descent_peak_speed := 0.0
 var descent_splits: Array[float] = []
 var descent_best := INF
@@ -61,6 +68,8 @@ func _ready() -> void:
 	penguin = PLAYER.instantiate() as SurfMovementController
 	penguin.position = _spawn_position()
 	add_child(penguin)
+	penguin.landing_evaluated.connect(_freestyle_landing)
+	penguin.wall_hit.connect(_freestyle_wall_hit)
 	camera = GameCamera.new()
 	camera.target = penguin
 	camera.yaw = 180.0
@@ -102,6 +111,13 @@ func _reset(index: int) -> void:
 	descent_elapsed=0.0
 	descent_peak_speed=0.0
 	descent_splits.clear()
+	freestyle_score=0
+	freestyle_combo=0
+	freestyle_last_award=0
+	freestyle_airtime=0.0
+	freestyle_peak_speed=0.0
+	freestyle_airborne=false
+	freestyle_armed=false
 	descent_split_delta=0.0
 	descent_new_best=false
 	ghost_samples.clear()
@@ -143,6 +159,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if summit_descent:
 		if not river_reached:
+			_update_freestyle(delta)
 			descent_elapsed+=delta
 			_update_descent_ghost(p)
 			descent_peak_speed=maxf(descent_peak_speed,penguin.velocity.length())
@@ -182,6 +199,7 @@ func _physics_process(delta: float) -> void:
 			hud.text+="\n"+descent_medal(descent_elapsed)+"  ·  Summit to river completed"
 		elif not river_reached:
 			hud.text+="\nMedal targets: Gold 3:00 · Silver 3:30 · Bronze 4:20"
+		hud.text+="\nFREESTYLE %d pts · Chain x%d · Last +%d" % [freestyle_score,freestyle_combo,freestyle_last_award]
 		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
@@ -352,3 +370,37 @@ static func descent_medal(seconds: float) -> String:
 	if seconds<=DESCENT_BRONZE_SECONDS:
 		return "BRONZE"
 	return "FINISHER"
+
+func _update_freestyle(delta: float) -> void:
+	if penguin.grounded:
+		freestyle_armed=true
+		return
+	if not freestyle_armed:
+		return
+	if not freestyle_airborne:
+		freestyle_airborne=true
+		freestyle_airtime=0.0
+		freestyle_peak_speed=0.0
+	freestyle_airtime+=delta
+	freestyle_peak_speed=maxf(freestyle_peak_speed,penguin.velocity.length())
+
+func _freestyle_wall_hit(_normal: Vector3) -> void:
+	freestyle_combo=0
+	freestyle_airborne=false
+	freestyle_armed=false
+	freestyle_airtime=0.0
+	freestyle_peak_speed=0.0
+
+func _freestyle_landing(quality: float) -> void:
+	if not summit_descent or river_reached or not freestyle_airborne:
+		return
+	freestyle_airborne=false
+	if freestyle_airtime<0.45 or freestyle_peak_speed<8.0:
+		return
+	if quality<0.8:
+		freestyle_combo=0
+		freestyle_last_award=0
+		return
+	freestyle_combo=mini(freestyle_combo+1,5)
+	freestyle_last_award=roundi(minf(freestyle_airtime,5.0)*100.0*quality)*freestyle_combo
+	freestyle_score+=freestyle_last_award
