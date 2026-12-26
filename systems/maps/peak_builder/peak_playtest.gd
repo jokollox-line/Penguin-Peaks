@@ -23,6 +23,10 @@ var summit_descent := false
 var river_reached := false
 var descent_elapsed := 0.0
 var reset_count := 0
+var descent_peak_speed := 0.0
+var descent_splits: Array[float] = []
+var descent_best := INF
+const DESCENT_SPLIT_FRACTIONS := [0.25, 0.5, 0.75]
 
 func _ready() -> void:
 	data = PeakWorldDefinition.current_world()
@@ -80,6 +84,8 @@ func _reset(index: int) -> void:
 	finished = false
 	river_reached=false
 	descent_elapsed=0.0
+	descent_peak_speed=0.0
+	descent_splits.clear()
 	transfer_air_seen = false
 	transfer_crossed = false
 	wave_gap_index=0
@@ -115,11 +121,24 @@ func _physics_process(delta: float) -> void:
 	if summit_descent:
 		if not river_reached:
 			descent_elapsed+=delta
+			descent_peak_speed=maxf(descent_peak_speed,penguin.velocity.length())
+			var summit := PeakRangeTerrain.summit()
+			var finish_z := PeakRangeTerrain.river_z(summit.x)-PeakRangeTerrain.RIVER_HALF_WIDTH
+			while descent_splits.size()<DESCENT_SPLIT_FRACTIONS.size():
+				var gate := lerpf(summit.z,finish_z,DESCENT_SPLIT_FRACTIONS[descent_splits.size()])
+				if p.z<gate:
+					break
+				descent_splits.append(descent_elapsed)
 			if penguin.grounded and PeakRangeTerrain.river_reached(p):
 				river_reached=true
+				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size():
+					descent_best=minf(descent_best,descent_elapsed)
 		var remaining := maxf(0.0,PeakRangeTerrain.river_z(p.x)-PeakRangeTerrain.RIVER_HALF_WIDTH-p.z)
 		var objective := "FROZEN RIVER REACHED!  ·  %.0fs descent" % descent_elapsed if river_reached else "Ski to the frozen river  ·  %.2f km downhill" % (remaining/1000.0)
 		hud.text="PENGUIN PEAK  |  10 × 10 km  ·  %s\n%.0f m elevation  ·  %.1f km/h\nWASD · Space jump · R summit · Esc mountain map" % [objective,p.y,penguin.velocity.length()*3.6]
+		hud.text+="\nTHE GREAT DESCENT  ·  %.2fs  ·  Splits %d/3  ·  Peak %.1f km/h" % [descent_elapsed,descent_splits.size(),descent_peak_speed*3.6]
+		if is_finite(descent_best):
+			hud.text+="  ·  Session best %.2fs" % descent_best
 		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
