@@ -10,7 +10,7 @@ func check(label: String,ok: bool) -> void:
 
 func _run() -> void:
 	check("exactly ten kilometres by ten kilometres",PeakWorldDefinition.X_MAX-PeakWorldDefinition.X_MIN==10000.0 and PeakWorldDefinition.Z_MAX-PeakWorldDefinition.Z_MIN==10000.0)
-	var data := PeakWorldDefinition.generate(2412).with_showcase()
+	var data := PeakWorldDefinition.generate(2412).with_showcase().with_frozen_waves()
 	var summit := PeakRangeTerrain.summit()
 	var river_z := PeakRangeTerrain.river_z(summit.x)
 	check("summit is over 1500m above frozen river",data.terrain_height(summit.x,summit.z)-data.terrain_height(summit.x,river_z)>1500)

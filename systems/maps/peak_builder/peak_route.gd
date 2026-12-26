@@ -11,13 +11,19 @@ const APPROACH := 24
 const EXIT_BLEND := 36
 
 func footprint() -> Rect2i:
-	return Rect2i(anchor.x-HALF_FOOTPRINT,anchor.y-APPROACH,HALF_FOOTPRINT*2,int(length_m())+APPROACH+EXIT_BLEND)
+	var half := FrozenWavesProfile.HALF_FOOTPRINT if is_frozen_waves() else HALF_FOOTPRINT
+	return Rect2i(anchor.x-half,anchor.y-APPROACH,half*2,int(length_m())+APPROACH+EXIT_BLEND)
 @export var modules: Array[ParametricCourseModule] = []
 
 func is_transfer() -> bool:
 	return modules.size()==1 and modules[0].is_transfer()
 
+func is_frozen_waves() -> bool:
+	return modules.size()==1 and modules[0]!=null and modules[0].id==FrozenWavesProfile.MODULE_ID
+
 func display_name() -> String:
+	if is_frozen_waves():
+		return "Frozen Waves"
 	return "Glacier Transfer" if is_transfer() else course_id
 
 func length_m() -> float:

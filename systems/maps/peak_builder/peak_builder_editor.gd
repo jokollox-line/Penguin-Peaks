@@ -185,7 +185,7 @@ func _refresh() -> void:
 	route_picker.clear()
 	for i in range(data.routes.size()):
 		var route := data.routes[i]
-		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Transfer" if route.is_transfer() else ("Summit" if i<3 else "Line"),route.anchor.x,route.anchor.y],i)
+		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Frozen Waves" if route.is_frozen_waves() else ("Transfer" if route.is_transfer() else ("Summit" if i<3 else "Line")),route.anchor.x,route.anchor.y],i)
 	seed_field.text = str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else ""
 	route_picker.select(lane)
 	module_list.clear()
@@ -201,9 +201,9 @@ func _update_inspector() -> void:
 	var module := data.routes[lane].modules[module_index]
 	for key in inputs:
 		var field := inputs[key] as SpinBox
-		field.max_value = ParametricCourseModule.TRANSFER_LENGTH if key=="length_m" and module.is_transfer() else (36.0 if key=="length_m" else field.max_value)
+		field.max_value = module.length_m if key=="length_m" and (module.is_transfer() or data.routes[lane].is_frozen_waves()) else (36.0 if key=="length_m" else field.max_value)
 		field.value = float(module.get(key))
-		field.editable = not module.is_transfer()
+		field.editable = not module.is_transfer() and not data.routes[lane].is_frozen_waves()
 
 func _rebuild_preview() -> void:
 	if is_instance_valid(mountain):
@@ -331,6 +331,9 @@ func _commit(next: PeakWorldDefinition,message: String) -> void:
 	_status(message)
 
 func _generate() -> void:
+	if data.routes[lane].is_frozen_waves():
+		_status("Frozen Waves is an authored signature line. Generate a new test line instead.")
+		return
 	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
 		_status("Enter a seed from 1 to 2147483646.")
 		return
@@ -411,6 +414,9 @@ func _move(direction: int) -> void:
 	_commit(next,"Module reordered.")
 
 func _apply() -> void:
+	if data.routes[lane].is_frozen_waves():
+		_status("Frozen Waves is a fixed authored signature line.")
+		return
 	var next := data.copy_world()
 	var module := next.routes[lane].modules[module_index]
 	if module.is_transfer():

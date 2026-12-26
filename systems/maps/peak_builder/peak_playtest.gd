@@ -14,6 +14,8 @@ var previous_z := 0.0
 var finished := false
 var transfer_air_seen := false
 var transfer_crossed := false
+var wave_gap_index := 0
+var wave_air_seen := false
 var roam_spawn := Vector3.INF
 var summit_descent := false
 var river_reached := false
@@ -78,6 +80,8 @@ func _reset(index: int) -> void:
 	descent_elapsed=0.0
 	transfer_air_seen = false
 	transfer_crossed = false
+	wave_gap_index=0
+	wave_air_seen=false
 	previous_z = penguin.position.z
 
 func _input(event: InputEvent) -> void:
@@ -125,6 +129,8 @@ func _physics_process(delta: float) -> void:
 			finished=false
 			transfer_air_seen=false
 			transfer_crossed=false
+			wave_gap_index=0
+			wave_air_seen=false
 			break
 	var route := data.routes[lane]
 	var inside := _inside_route(lane,p)
@@ -134,17 +140,39 @@ func _physics_process(delta: float) -> void:
 		else:
 			# An authored transfer requires an airborne crossing above the ravine.
 			# Falling to the gully is free-roam recovery, never a valid timed shortcut.
-			if route.is_transfer():
+			if route.is_frozen_waves():
+				_validate_wave_gap(p)
+			elif route.is_transfer():
 				_validate_transfer(route,p)
 			if start_time>=0.0:
 				elapsed+=delta
 				if p.z>=route.anchor.y+route.length_m()-4.0:
-					finished=not route.is_transfer() or transfer_crossed
+					finished=(wave_gap_index==FrozenWavesProfile.GAPS.size()) if route.is_frozen_waves() else (not route.is_transfer() or transfer_crossed)
 					if not finished:
 						start_time=-1.0
 	previous_z=p.z
 	var result := "Free roam" if start_time<0 else ("Finish %.2fs" % elapsed if finished else "Run %.2fs" % elapsed)
+	if route.is_frozen_waves() and start_time>=0:
+		result+="  ·  Transfers %d/%d" % [wave_gap_index,FrozenWavesProfile.GAPS.size()]
 	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 course starts · Esc return to mountain map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
+
+func _validate_wave_gap(p: Vector3) -> void:
+	if wave_gap_index>=FrozenWavesProfile.GAPS.size():
+		return
+	var launch := FrozenWavesProfile.gap_launch_z(wave_gap_index)
+	var catch := FrozenWavesProfile.gap_catch_z(wave_gap_index)
+	var lip_y := data.route_point(lane,launch,0.0).y
+	if p.z>launch+0.6 and p.z<catch-0.6:
+		if p.y<lip_y-5.0 or penguin.grounded:
+			start_time=-1.0
+		else:
+			wave_air_seen=true
+	if previous_z<catch and p.z>=catch:
+		if not wave_air_seen or p.y<lip_y-5.0:
+			start_time=-1.0
+		else:
+			wave_gap_index+=1
+			wave_air_seen=false
 
 func _validate_transfer(route: PeakRoute,p: Vector3) -> void:
 	var launch := route.anchor.y+12.0+ParametricCourseModule.GAP_START

@@ -139,18 +139,14 @@ func _run() -> void:
 	hub=current_scene as Main
 	await _click(_find_button(hub, "Race"))
 	await _frames()
-	var route_button: Button
-	for candidate in hub.menu.find_children("*", "Button", true, false):
-		if candidate.text != "Back":
-			route_button = candidate
-			break
-	_check("mountain race list contains a route", route_button != null)
+	var route_button := _find_button(hub,"Frozen Waves  ·  3300m")
+	_check("mountain race list contains Frozen Waves", route_button != null)
 	if route_button == null:
 		quit(1)
 		return
 	await _click(route_button)
 	await _frames()
-	_check("race opens canonical mountain", current_scene is PeakWorldPlaytest)
+	_check("Frozen Waves race opens canonical mountain at its start", current_scene is PeakWorldPlaytest and (current_scene as PeakWorldPlaytest).data.routes[(current_scene as PeakWorldPlaytest).lane].is_frozen_waves())
 	change_scene_to_file("res://scenes/hub/main.tscn")
 	await _frames()
 	hub = current_scene as Main
