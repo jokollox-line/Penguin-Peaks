@@ -106,6 +106,7 @@ func _run() -> void:
 	await _click(_find_button(hub, "Explore Mountain"))
 	await _frames()
 	var map := current_scene as PeakBuilderEditor
+	_check("public map previews the same surf-adventure scenery",map!=null and map.mountain.has_node("SurfAdventureScenery/SummitSurfClub") and map.mountain.has_node("SurfAdventureScenery/RiverBaseCamp"))
 	_check("public mountain map is read only", map!=null and map.map_only and not map.seed_field.is_visible_in_tree() and not map.route_picker.is_visible_in_tree() and map.explore_button.is_visible_in_tree())
 	if map==null:
 		quit(1)

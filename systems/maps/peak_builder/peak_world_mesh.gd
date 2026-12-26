@@ -1,7 +1,7 @@
 class_name PeakWorldMesh extends Node3D
 ## One continuous terrain surface, with coarse massifs and detailed carved courses. Mesh is the collision.
-const SNOW := Color(0.86,0.94,0.98)
-const ICE := [Color(0.26,0.71,0.58),Color(0.29,0.63,0.90),Color(0.85,0.41,0.28)]
+const SNOW := Color(0.94,0.97,0.96)
+const ICE := [Color(0.11,0.64,0.61),Color(0.20,0.55,0.85),Color(0.91,0.38,0.22)]
 const PINE := preload("res://assets/environments/meshes/decoration/pine_tree.tscn")
 var definition: PeakWorldDefinition
 var surface: StaticBody3D
@@ -23,7 +23,7 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	var started := Time.get_ticks_msec()
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.76
+	material.roughness = 0.67
 	var order: Array[int] = []
 	for i in range(data.routes.size()):
 		order.append(i)
@@ -44,6 +44,9 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	_base_cache.clear()
 	build_ms = Time.get_ticks_msec()-started
 	_decorate()
+	var scenery := PeakRangeArt.new()
+	add_child(scenery)
+	scenery.build(data)
 	if preview:
 		for feature in PeakWorldDefinition.LANDMARKS:
 			_landmark(feature[0],feature[1],feature[2],0.065)
@@ -217,7 +220,7 @@ func _snow(x: float,z: float,y: float = INF) -> Color:
 	if absf(x)>256.0 or z< -128.0 or z>512.0:
 		return PeakRangeTerrain.color(x,z,y if is_finite(y) else definition.terrain_height(x,z))
 	var rock := smoothstep(0.5,0.95,sin(x*0.25+z*0.13)*cos(z*0.19+x*0.17))
-	return SNOW.lerp(Color(0.40,0.48,0.56),rock*0.55)
+	return SNOW.lerp(Color(0.40,0.51,0.59),rock*0.55)
 
 func _base_vertex(x: float,z: float) -> Array:
 	var row: Dictionary = _base_cache.get_or_add(int(z),{})

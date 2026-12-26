@@ -1,0 +1,161 @@
+class_name PeakRangeArt extends Node3D
+## Original alpine surf-culture landmarks. Visual only: no course geometry,
+## spawn points, terrain samples, race state or collision are altered.
+const CABIN := preload("res://assets/environments/mountain_pass/rescue_hut.tscn")
+const WOOD := Color(0.48,0.28,0.16)
+const CREAM := Color(0.99,0.95,0.82)
+const TEAL := Color(0.07,0.55,0.56)
+const CORAL := Color(0.93,0.31,0.18)
+const DARK := Color(0.09,0.18,0.22)
+const PINE := Color(0.12,0.35,0.32)
+
+func build(data: PeakWorldDefinition) -> void:
+	name="SurfAdventureScenery"
+	# These coordinates are macro-grid vertices, so visual bases match the
+	# coarse collision surface exactly; camps stay off the introductory line.
+	_camp(data,"SummitSurfClub","PENGUIN SURF CLUB",Vector2(-1920,-3280),2.6,true)
+	_camp(data,"GlacierLookout","GLACIER LOOKOUT",Vector2(-2160,-1440),2.0,false)
+	_camp(data,"RiverBaseCamp","RIVER BASE CAMP",Vector2(-1880,2720),2.8,true)
+	_forest(data)
+
+func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
+	var point := Vector2i(roundi(xz.x),roundi(xz.y))
+	for route in data.routes:
+		if route.footprint().grow(buffer).has_point(point):
+			return false
+	return true
+
+func _material(color: Color,roughness: float=0.82) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color=color
+	material.roughness=roughness
+	return material
+
+func _mesh(parent: Node3D,shape: Mesh,material: Material,at: Vector3,scale_by: Vector3=Vector3.ONE) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh=shape
+	node.material_override=material
+	node.position=at
+	node.scale=scale_by
+	parent.add_child(node)
+	return node
+
+func _box(parent: Node3D,at: Vector3,size: Vector3,material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size=size
+	return _mesh(parent,mesh,material,at)
+
+func _camp(data: PeakWorldDefinition,id: String,caption: String,xz: Vector2,multiplier: float,full: bool) -> void:
+	if not _clear_site(data,xz,34):
+		return
+	var camp := Node3D.new()
+	camp.name=id
+	add_child(camp)
+	camp.position=Vector3(xz.x,data.terrain_height(xz.x,xz.y),xz.y)
+	camp.scale=Vector3.ONE*multiplier
+	var timber := _material(WOOD)
+	var teal := _material(TEAL)
+	var coral := _material(CORAL)
+	var cream := _material(CREAM)
+	var dark := _material(DARK)
+	# Oversized timber deck on long stilt legs to sit into the mountain slope.
+	var deck_y := 1.1
+	_box(camp,Vector3(0,deck_y,0),Vector3(6.6,0.28,4.7),timber)
+	for x in [-2.7,2.7]:
+		for z in [-1.6,1.6]:
+			_box(camp,Vector3(x,-1.0,z),Vector3(0.24,4.1,0.24),timber)
+	if full:
+		var cabin := CABIN.instantiate() as Node3D
+		camp.add_child(cabin)
+		cabin.position=Vector3(0,deck_y+0.14,0.15)
+		# Leaning ice-sliding gear: original simple rounded silhouettes, not
+		# gameplay items and not copies of film props.
+		var board := SphereMesh.new()
+		board.radial_segments=12
+		board.rings=5
+		for i in range(3):
+			var item := _mesh(camp,board,[teal,coral,cream][i],Vector3(-2.5+i*0.43,deck_y+0.95,-1.9),Vector3(0.34,1.45,0.11))
+			item.rotation_degrees.z=-8.0+i*8.0
+	else:
+		# An open-sided overlook, distinct from the enclosed club and base camp.
+		for x in [-2.2,2.2]:
+			for z in [-1.4,1.4]:
+				_box(camp,Vector3(x,deck_y+1.5,z),Vector3(0.17,3.0,0.17),timber)
+		_box(camp,Vector3(0,deck_y+3.0,0),Vector3(5.1,0.24,3.7),teal)
+		_box(camp,Vector3(0,deck_y+3.13,0),Vector3(4.9,0.12,3.5),cream)
+		_box(camp,Vector3(0,deck_y+0.45,0.8),Vector3(3.0,0.22,0.65),timber)
+	# Real legible destination signs and surf pennants on the approach side.
+	_box(camp,Vector3(0,deck_y+2.55,-2.16),Vector3(3.6,0.6,0.12),teal)
+	var sign := Label3D.new()
+	sign.text=caption
+	sign.font_size=44
+	sign.pixel_size=0.008
+	sign.outline_size=3
+	sign.modulate=CREAM
+	sign.position=Vector3(0,deck_y+2.55,-2.23)
+	sign.rotation_degrees.y=180.0
+	camp.add_child(sign)
+	for side in [-1.0,1.0]:
+		var x: float = float(side)*3.1
+		_box(camp,Vector3(x,deck_y+2.2,-1.5),Vector3(0.09,4.4,0.09),dark)
+		_box(camp,Vector3(x+0.42,deck_y+3.97,-1.5),Vector3(0.84,0.45,0.055),coral if side<0 else teal)
+
+func _batch(id: String,shape: Mesh,material: StandardMaterial3D,transforms: Array[Transform3D]) -> void:
+	var model := MultiMesh.new()
+	model.transform_format=MultiMesh.TRANSFORM_3D
+	model.mesh=shape
+	model.instance_count=transforms.size()
+	for n in range(transforms.size()):
+		model.set_instance_transform(n,transforms[n])
+	var node := MultiMeshInstance3D.new()
+	node.name=id
+	node.multimesh=model
+	node.material_override=material
+	add_child(node)
+
+func _forest(data: PeakWorldDefinition) -> void:
+	# Shelter the river banks in sparse groves, rather than cluttering the
+	# glacier or generating expensive full-world random decoration.
+	var rng := RandomNumberGenerator.new()
+	rng.seed=2412
+	var trunks: Array[Transform3D] = []
+	var foliage: Array[Transform3D] = []
+	var caps: Array[Transform3D] = []
+	for anchor in range(-4440,4601,480):
+		for side in [-1.0,1.0]:
+			for i in range(3):
+				var x := float(anchor+40*i)
+				if absf(x-PeakRangeTerrain.SUMMIT_X)<160.0:
+					continue
+				var z := roundf((PeakRangeTerrain.river_z(x)+side*rng.randf_range(340.0,530.0)+5000.0)/40.0)*40.0-5000.0
+				if not _clear_site(data,Vector2(x,z),8):
+					continue
+				var y := data.terrain_height(x,z)
+				if y>230 or absf(data.terrain_height(x+20.0,z)-y)>7.0 or absf(data.terrain_height(x,z+20.0)-y)>7.0:
+					continue
+				var s := rng.randf_range(0.85,1.42)
+				var basis := Basis.IDENTITY.scaled(Vector3.ONE*s)
+				trunks.append(Transform3D(basis,Vector3(x,y+0.8*s,z)))
+				foliage.append(Transform3D(basis,Vector3(x,y+3.2*s,z)))
+				caps.append(Transform3D(basis,Vector3(x,y+3.92*s,z)))
+	var trunk := CylinderMesh.new()
+	trunk.top_radius=0.19
+	trunk.bottom_radius=0.27
+	trunk.height=2.2
+	trunk.radial_segments=8
+	trunk.rings=1
+	var crown := CylinderMesh.new()
+	crown.top_radius=0.03
+	crown.bottom_radius=1.6
+	crown.height=4.4
+	crown.radial_segments=10
+	crown.rings=1
+	var snow_cap := CylinderMesh.new()
+	snow_cap.top_radius=0.035
+	snow_cap.bottom_radius=1.22
+	snow_cap.height=3.0
+	snow_cap.radial_segments=10
+	snow_cap.rings=1
+	_batch("ForestTrunks",trunk,_material(WOOD),trunks)
+	_batch("ForestFoliage",crown,_material(PINE),foliage)
+	_batch("ForestSnowCaps",snow_cap,_material(CREAM),caps)

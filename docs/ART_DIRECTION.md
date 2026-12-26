@@ -1,94 +1,88 @@
 # Art Direction — Penguin Peaks
 
-**Title:** Penguin Peaks
-**Art direction:** Retro Alpine Arcade
-**Engine:** Godot 4
+**Direction:** Alpine Surf Adventure (original world, inspired by the playful,
+sunlit energy of animated surf adventures).
+**Engine:** Godot 4.8, GL Compatibility.
 
-## 1. Visual direction
+## Creative North Star
 
-A stylised 3D alpine world rendered with a retro arcade sensibility: clean geometry, bold silhouettes, saturated but cold-weather palette, soft cel-shaded lighting, and particle-driven snow/wind. Think 90s extreme-sports games rendered with modern lighting — crisp, readable at high speed, never cluttered.
+An ocean of frozen waves: generous, organic alpine shapes, welcoming wooden
+surf-club huts, snow-dusted goggles, sun-faded flags, ice-blue gullies and a
+frozen turquoise river. The world is permanently one 10 × 10 km range; its
+depth comes from distinct areas, memorable landmarks, alternate fall lines,
+expressive movement and an evolving local surf community, not a larger map.
 
-Readability is paramount: at surf speeds the player must always read ramp edges, air gaps, and finish lines without visual noise.
+Use general traits of animated surf culture (warmth, humour, tactile objects,
+expressive shapes, documentary energy). No borrowed characters, layouts,
+logos, movie stills, music or film assets. Penguin Peaks has its own character
+silhouette, lore and identity.
 
-## 2. Color palettes
+## Palette / lighting
 
-### Mountain base palettes (proposed)
-| Mountain | Primary | Accent | Sky | Time of day |
-|----------|---------|--------|-----|-------------|
-| Rookie Ridge | #E3F2FD | #42A5F5 | #BBDEFB | Day |
-| Flipper Forest | #E8F5E9 | #66BB6A | #C8E6C9 | Dusk |
-| Glacier Valley | #E1F5FE | #03A9F4 | #B3E5FC | Night / aurora |
-| Avalanche Alley | #FFF3E0 | #FFB74D | #FFE0B2 | Dawn storm |
-| Cloudbreaker | #F3E5F5 | #CE93D8 | #E1BEE7 | Sunrise |
-| Absolute Zero | #ECEFF1 | #00ACC1 | #CFD8DC | Midnight / neon |
+| Role | Direction |
+| --- | --- |
+| Snow in sun | Ivory and pale blue: #F5F7EB, #C4E0ED |
+| Ice/glacier | Deep turquoise #1F9CB3, airy frosted cyan #91DBEB |
+| Rock shadows | Blue slate #597A94 |
+| Sunlit craft | Weathered wood #7A4729, coral #ED4F2E |
+| Gear and signs | Ocean teal #128C8F, cream #FCF2D1 |
+| Sheltered groves | Deep pine #1F5952 |
 
-### UI palette (proposed)
-- Background: #263238
-- Primary: #00ACC1
-- Accent: #FFB74D
-- Success: #66BB6A
-- Warning: #FF7043
-- Text: #ECEFF1
+Warm directional sun with blue ambient fill, a blue-to-hazy horizon gradient,
+atmospheric depth, readable forms. Snow has soft matte response; ice should be
+cooler and glossier over time. Prefer simple native materials and mesh batches;
+add custom shaders only if measured visual benefit justifies the cost.
 
-### Medal colors (proposed, accessibility-tested)
-- Bronze: #CD7F32
-- Silver: #C0C0C0
-- Gold: #FFD700
-- Platinum: #E5E4E2
+## Geography and environmental storytelling
 
-**Status:** Palettes proposed; require in-engine contrast and readability validation.
+- **Summit Surf Club:** modest alpine hut, surf-culture gear racks and coral/teal
+  flags on an off-line deck. A home base, not another disconnected level.
+- **Glacier Lookout:** an open shelter overlooking the fall line, readable at a
+  distance; an invitation to discover alternate routes.
+- **River Base Camp:** warm timber meeting point near the frozen river; eventual
+  gathering point for events and course discovery.
+- Sparse sheltered groves along the river banks. High open slopes stay uncluttered.
+- The same scenery is visible in the public map and Peak Builder preview.
+- Future geography should use smooth convex/concave frozen-wave banks, ridges,
+  bowls, ravines and icy arches at intentional gameplay locations. Overhangs and
+  true gaps need separate authored mesh/collision; a heightfield cannot represent
+  them faithfully. No gameplay-changing geometry in the initial art pass.
+- Visual props avoid existing course footprints. Current first-pass scenery is
+  decorative (not collidable); add deliberate access/collision only after layout
+  and playability tests.
 
-## 3. Typography
+## Character
 
-- **Display/title:** Bold, rounded, playful sans-serif (e.g. a retro arcade display font). Used for mountain names, mode titles, medal banners.
-- **UI/body:** Clean legible sans-serif for timers, menus, HUD.
-- **Numeric/timer:** Monospaced or tabular numerals so timers don't jitter.
+Keep Rookie, the expressive original penguin with teal goggles, orange/coral
+scarf, dark feather silhouette, warm creamy belly and flipper animations.
+Aim for rounded, charming and athletic rather than a copy of any existing
+character. Future work: feather material, designed face/emotes, speed-sensitive
+scarf, snow spray and impact dust; cosmetics remain visual only for race parity.
 
-**Status:** Font selection proposed; must license for commercial Steam release.
+## Readability and UI
 
-## 4. Materials and shaders
+Focus on the descent, clean readable silhouettes, clear launch/catch surfaces,
+unambiguous course gates and unobtrusive timing/navigation UI. Wood-and-teal
+signs indicate locations, not arbitrary decorative text. Use bold rounded display
+type plus a legible sans for navigation and tabular digits for times once font
+licensing is agreed.
 
-- Ice: smooth, slightly transparent, specular highlight, refraction faint.
-- Snow: soft, matte, particle dust on impact.
-- Rock/alpine: rough, cel-shaded outlines optional.
-- Penguin: smooth plastic/feather hybrid, scarf and goggles as separate material layers.
-- Trails: additive, fade-out ribbon.
+## Roadmap
 
-Shader approach: Godot StandardMaterial3D with custom shaders only where justified (ice refraction, trail shader). No external shader dependencies.
+1. **Visual foundation implemented:** shared gradient sky and warm sunlight,
+   terrain colour palette, three off-course visual landmarks, batched trees and
+   unchanged physics/terrain.
+2. **Surf geometry vertical slice:** an original linked bank/halfpipe/jump line
+   in one locale; fix geographic seed safety and older explicit-version saves
+   before accepting newly generated courses; validate momentum, traversal and
+   jump landings using real input.
+3. **World depth:** landmark-directed exploration, route intersections, detail
+   zones and terrain LOD/streaming.
+4. **Peak Builder:** terrain-aware geometry + shared course sections, user edits
+   reflected in the whole range; protect already-published courses.
+5. **Race and community:** discovery, timing/replay, official line evolution,
+   Flightless Freeride event atmosphere; cosmetics and sound after gameplay.
 
-## 5. Character design
-
-### Protagonist
-- Confident, slightly rebellious penguin.
-- Aviator goggles (forehead or eyes), scarf (flows in air).
-- Belly-slide locomotion; flap flippers airborne (visual only).
-- Shared rig across all variants for competitive parity.
-
-### Cosmetic layers (proposed)
-- Skins: recolour + pattern (no geometry change).
-- Goggles: cosmetic accessory.
-- Scarves: cosmetic accessory, physics-light (visual only).
-- Trails: air ribbon behind penguin.
-- Flap effects: visual particles on flap.
-
-## 6. Environment art
-
-- Modular ramp, rail, and tile kit per mountain.
-- Background mountains (skybox/matte) for depth.
-- Weather particles: snow, wind streaks, aurora ribbons (night maps).
-- Minimal environmental storytelling: signage, penguin graffiti, abandoned surf gear.
-
-## 7. Lighting
-
-- Directional sun/moon per time-of-day.
-- Soft shadows; cascaded shadow maps where performance allows.
-- Emissive ice and aurora for night maps.
-- No dynamic lights on player (performance).
-
-## 8. UI / HUD visual style
-
-- Retro arcade HUD: thin borders, bold timers, medal badges.
-- Minimal in-run HUD: timer, speedometer (optional), checkpoint indicator.
-- Menus: full-screen alpine background, rounded panels, accent colour buttons.
-
-**Status:** All art direction above is proposed pending prototype validation. No assets created in this phase.
+The visual foundation must be reviewed interactively at target resolutions on
+the actual PC. Headless checks establish resource load, shared scene structure,
+compatibility and collision invariants, not photorealism, finished art or GPU FPS.
