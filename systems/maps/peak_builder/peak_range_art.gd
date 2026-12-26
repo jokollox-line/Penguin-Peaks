@@ -17,6 +17,7 @@ func build(data: PeakWorldDefinition) -> void:
 	_camp(data,"GlacierLookout","GLACIER LOOKOUT",Vector2(-2160,-1440),2.0,false)
 	_camp(data,"RiverBaseCamp","RIVER BASE CAMP",Vector2(-1880,2720),2.8,true)
 	_forest(data)
+	_populate_camps()
 
 func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
 	var point := Vector2i(roundi(xz.x),roundi(xz.y))
@@ -121,9 +122,9 @@ func _forest(data: PeakWorldDefinition) -> void:
 	var trunks: Array[Transform3D] = []
 	var foliage: Array[Transform3D] = []
 	var caps: Array[Transform3D] = []
-	for anchor in range(-4440,4601,480):
+	for anchor in range(-4440,4601,160):
 		for side in [-1.0,1.0]:
-			for i in range(3):
+			for i in range(4):
 				var x := float(anchor+40*i)
 				if absf(x-PeakRangeTerrain.SUMMIT_X)<160.0:
 					continue
@@ -133,7 +134,7 @@ func _forest(data: PeakWorldDefinition) -> void:
 				var y := data.terrain_height(x,z)
 				if y>230 or absf(data.terrain_height(x+20.0,z)-y)>7.0 or absf(data.terrain_height(x,z+20.0)-y)>7.0:
 					continue
-				var s := rng.randf_range(0.85,1.42)
+				var s := rng.randf_range(0.75,1.85)
 				var basis := Basis.IDENTITY.scaled(Vector3.ONE*s)
 				trunks.append(Transform3D(basis,Vector3(x,y+0.8*s,z)))
 				foliage.append(Transform3D(basis,Vector3(x,y+3.2*s,z)))
@@ -159,3 +160,38 @@ func _forest(data: PeakWorldDefinition) -> void:
 	_batch("ForestTrunks",trunk,_material(WOOD),trunks)
 	_batch("ForestFoliage",crown,_material(PINE),foliage)
 	_batch("ForestSnowCaps",snow_cap,_material(CREAM),caps)
+
+# Original decorative penguin silhouettes. Kept off race collision.
+func _populate_camps() -> void:
+	for id in ["SummitSurfClub","GlacierLookout","RiverBaseCamp"]:
+		var camp := get_node_or_null(id) as Node3D
+		if camp == null:
+			continue
+		for i in range(3):
+			var penguin := Node3D.new()
+			penguin.name="PenguinVisitor%d" % i
+			camp.add_child(penguin)
+			penguin.position=Vector3(-1.9+float(i)*1.8,1.25,1.55)
+			penguin.rotation.y=float(i-1)*0.45
+			var body := SphereMesh.new()
+			body.radial_segments=16
+			body.rings=8
+			var black := _material(DARK)
+			var white := _material(CREAM)
+			var orange := _material(Color(1.0,0.55,0.13))
+			var accent := _material([TEAL,CORAL,Color(0.85,0.67,0.18)][i])
+			_mesh(penguin,body,black,Vector3(0,0.48,0),Vector3(0.62,0.91,0.52))
+			_mesh(penguin,body,white,Vector3(0,0.45,-0.20),Vector3(0.43,0.65,0.23))
+			_mesh(penguin,body,black,Vector3(0,1.02,0),Vector3(0.48,0.48,0.45))
+			_mesh(penguin,body,orange,Vector3(0,0.97,-0.25),Vector3(0.20,0.11,0.27))
+			for side in [-1.0,1.0]:
+				var x := float(side)
+				_mesh(penguin,body,orange,Vector3(x*0.15,0.07,-0.08),Vector3(0.22,0.13,0.32))
+				_mesh(penguin,body,white,Vector3(x*0.11,1.08,-0.19),Vector3(0.14,0.16,0.10))
+				_mesh(penguin,body,black,Vector3(x*0.11,1.08,-0.24),Vector3(0.065,0.08,0.04))
+				var flipper := _mesh(penguin,body,black,Vector3(x*0.34,0.48,0),Vector3(0.16,0.51,0.20))
+				flipper.rotation.z=x*0.35
+			_mesh(penguin,body,accent,Vector3(0,0.80,0),Vector3(0.49,0.14,0.47))
+			var tween := penguin.create_tween().set_loops()
+			tween.tween_property(penguin,"rotation:z",0.045,0.8+float(i)*0.2).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(penguin,"rotation:z",-0.045,0.8+float(i)*0.2).set_trans(Tween.TRANS_SINE)
