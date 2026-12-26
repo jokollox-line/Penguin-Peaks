@@ -20,6 +20,7 @@ func build(data: PeakWorldDefinition) -> void:
 	_populate_camps()
 	_natural_assets(data)
 	_camp_props()
+	_exploration_shelters(data)
 
 func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
 	var point := Vector2i(roundi(xz.x),roundi(xz.y))
@@ -281,3 +282,37 @@ func _camp_props() -> void:
 			label.modulate=CREAM
 			label.position=Vector3(2.65,2.5,1.07)
 			props.add_child(label)
+
+# Small discoverable shelters, placed only on gentle terrain outside courses.
+func _exploration_shelters(data: PeakWorldDefinition) -> void:
+	var wood := _material(WOOD)
+	var roof := _material(TEAL)
+	var snow := _material(CREAM)
+	var count := 0
+	for z in range(-4000,4001,800):
+		for x in [-3600,-800,1200,3600]:
+			if count>=12:
+				return
+			var at := Vector2(x,z)
+			if not _clear_site(data,at,100):
+				continue
+			if PeakRangeTerrain.river_distance(x,z)<350.0:
+				continue
+			var y := data.terrain_height(x,z)
+			if absf(data.terrain_height(x+10,z)-y)>1.5 or absf(data.terrain_height(x,z+10)-y)>1.5:
+				continue
+			var shelter := Node3D.new()
+			shelter.name="TrailShelter%d" % count
+			add_child(shelter)
+			shelter.position=Vector3(x,y,z)
+			_box(shelter,Vector3(0,0.2,0),Vector3(5,0.4,4),wood)
+			for dx in [-2.2,2.2]:
+				for dz in [-1.7,1.7]:
+					_box(shelter,Vector3(dx,1.5,dz),Vector3(0.22,3.0,0.22),wood)
+			for side in [-1.0,1.0]:
+				var panel := _box(shelter,Vector3(side*1.25,3.25,0),Vector3(2.8,0.22,4.6),roof)
+				panel.rotation.z=-side*0.25
+				var cap := _box(shelter,Vector3(side*1.25,3.40,0),Vector3(2.8,0.12,4.6),snow)
+				cap.rotation.z=-side*0.25
+			_box(shelter,Vector3(0,0.75,-1.2),Vector3(3.2,0.22,0.65),wood)
+			count+=1
