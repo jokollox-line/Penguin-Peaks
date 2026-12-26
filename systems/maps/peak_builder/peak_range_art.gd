@@ -17,6 +17,10 @@ func build(data: PeakWorldDefinition) -> void:
 	_camp(data,"GlacierLookout","GLACIER LOOKOUT",Vector2(-2160,-1440),2.0,false)
 	_camp(data,"RiverBaseCamp","RIVER BASE CAMP",Vector2(-1880,2720),2.8,true)
 	_forest(data)
+	_populate_camps()
+	_natural_assets(data)
+	_camp_props()
+	_exploration_shelters(data)
 
 func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
 	var point := Vector2i(roundi(xz.x),roundi(xz.y))
@@ -121,9 +125,9 @@ func _forest(data: PeakWorldDefinition) -> void:
 	var trunks: Array[Transform3D] = []
 	var foliage: Array[Transform3D] = []
 	var caps: Array[Transform3D] = []
-	for anchor in range(-4440,4601,480):
+	for anchor in range(-4440,4601,160):
 		for side in [-1.0,1.0]:
-			for i in range(3):
+			for i in range(4):
 				var x := float(anchor+40*i)
 				if absf(x-PeakRangeTerrain.SUMMIT_X)<160.0:
 					continue
@@ -133,7 +137,7 @@ func _forest(data: PeakWorldDefinition) -> void:
 				var y := data.terrain_height(x,z)
 				if y>230 or absf(data.terrain_height(x+20.0,z)-y)>7.0 or absf(data.terrain_height(x,z+20.0)-y)>7.0:
 					continue
-				var s := rng.randf_range(0.85,1.42)
+				var s := rng.randf_range(0.75,1.85)
 				var basis := Basis.IDENTITY.scaled(Vector3.ONE*s)
 				trunks.append(Transform3D(basis,Vector3(x,y+0.8*s,z)))
 				foliage.append(Transform3D(basis,Vector3(x,y+3.2*s,z)))
@@ -159,3 +163,156 @@ func _forest(data: PeakWorldDefinition) -> void:
 	_batch("ForestTrunks",trunk,_material(WOOD),trunks)
 	_batch("ForestFoliage",crown,_material(PINE),foliage)
 	_batch("ForestSnowCaps",snow_cap,_material(CREAM),caps)
+
+# Original decorative penguin silhouettes. Kept off race collision.
+func _populate_camps() -> void:
+	for id in ["SummitSurfClub","GlacierLookout","RiverBaseCamp"]:
+		var camp := get_node_or_null(id) as Node3D
+		if camp == null:
+			continue
+		for i in range(3):
+			var penguin := Node3D.new()
+			penguin.name="PenguinVisitor%d" % i
+			camp.add_child(penguin)
+			penguin.position=Vector3(-1.9+float(i)*1.8,1.25,1.55)
+			penguin.rotation.y=float(i-1)*0.45
+			var body := SphereMesh.new()
+			body.radial_segments=16
+			body.rings=8
+			var black := _material(DARK)
+			var white := _material(CREAM)
+			var orange := _material(Color(1.0,0.55,0.13))
+			var accent := _material([TEAL,CORAL,Color(0.85,0.67,0.18)][i])
+			_mesh(penguin,body,black,Vector3(0,0.48,0),Vector3(0.62,0.91,0.52))
+			_mesh(penguin,body,white,Vector3(0,0.45,-0.20),Vector3(0.43,0.65,0.23))
+			_mesh(penguin,body,black,Vector3(0,1.02,0),Vector3(0.48,0.48,0.45))
+			_mesh(penguin,body,orange,Vector3(0,0.97,-0.25),Vector3(0.20,0.11,0.27))
+			for side in [-1.0,1.0]:
+				var x := float(side)
+				_mesh(penguin,body,orange,Vector3(x*0.15,0.07,-0.08),Vector3(0.22,0.13,0.32))
+				_mesh(penguin,body,white,Vector3(x*0.11,1.08,-0.19),Vector3(0.14,0.16,0.10))
+				_mesh(penguin,body,black,Vector3(x*0.11,1.08,-0.24),Vector3(0.065,0.08,0.04))
+				var flipper := _mesh(penguin,body,black,Vector3(x*0.34,0.48,0),Vector3(0.16,0.51,0.20))
+				flipper.rotation.z=x*0.35
+			_mesh(penguin,body,accent,Vector3(0,0.80,0),Vector3(0.49,0.14,0.47))
+			var tween := penguin.create_tween().set_loops()
+			tween.tween_property(penguin,"rotation:z",0.045,0.8+float(i)*0.2).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(penguin,"rotation:z",-0.045,0.8+float(i)*0.2).set_trans(Tween.TRANS_SINE)
+
+# Deterministic decorative clusters, batched by mesh/material.
+func _natural_assets(data: PeakWorldDefinition) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed=82041
+	var rocks: Array[Transform3D] = []
+	var snow: Array[Transform3D] = []
+	var crystals: Array[Transform3D] = []
+	for gx in range(-4800,4801,240):
+		for gz in range(-4800,4801,240):
+			var x := float(gx)
+			var z := float(gz)
+			if not _clear_site(data,Vector2(x,z),80):
+				continue
+			if absf(x-PeakRangeTerrain.SUMMIT_X)<450.0 or PeakRangeTerrain.river_distance(x,z)<200.0:
+				continue
+			var y := data.terrain_height(x,z)
+			if absf(data.terrain_height(x+20.0,z)-y)>9.0 or absf(data.terrain_height(x,z+20.0)-y)>9.0:
+				continue
+			if rng.randf()>0.48:
+				continue
+			var size := rng.randf_range(2.0,7.0)
+			var scale_by := Vector3(size,size*rng.randf_range(0.55,0.9),size*rng.randf_range(0.65,1.3))
+			var basis := Basis(Vector3.UP,rng.randf_range(0.0,TAU)).scaled(scale_by)
+			rocks.append(Transform3D(basis,Vector3(x,y+size*0.12,z)))
+			snow.append(Transform3D(basis.scaled(Vector3(0.88,0.42,0.88)),Vector3(x,y+size*0.42,z)))
+			if y>400.0 and rng.randf()<0.32:
+				for i in range(3):
+					var h := rng.randf_range(1.5,4.0)
+					var tilt := Basis(Vector3.FORWARD,rng.randf_range(-0.3,0.3)).scaled(Vector3(h*0.35,h,h*0.35))
+					crystals.append(Transform3D(tilt,Vector3(x+size+float(i)*1.1,y+h*0.35,z)))
+	var stone := SphereMesh.new()
+	stone.radial_segments=7
+	stone.rings=4
+	var shard := CylinderMesh.new()
+	shard.top_radius=0.02
+	shard.bottom_radius=0.5
+	shard.height=1.0
+	shard.radial_segments=5
+	shard.rings=1
+	_batch("SlateBoulders",stone,_material(Color(0.30,0.39,0.46)),rocks)
+	_batch("BoulderSnow",stone,_material(CREAM),snow)
+	_batch("GlacialCrystals",shard,_material(Color(0.19,0.72,0.82),0.32),crystals)
+
+# Small-scale surf culture props reuse the camp deck coordinate system.
+func _camp_props() -> void:
+	var timber := _material(WOOD)
+	var cream := _material(CREAM)
+	var teal := _material(TEAL)
+	var coral := _material(CORAL)
+	var dark := _material(DARK)
+	for id in ["SummitSurfClub","GlacierLookout","RiverBaseCamp"]:
+		var camp := get_node_or_null(id) as Node3D
+		if camp == null:
+			continue
+		var props := Node3D.new()
+		props.name="SurfCultureProps"
+		camp.add_child(props)
+		# Equipment rack, outside the central visitor standing area.
+		for x in [-2.9,-2.1]:
+			_box(props,Vector3(x,1.8,0.65),Vector3(0.10,1.25,0.10),timber)
+		_box(props,Vector3(-2.5,2.1,0.65),Vector3(0.95,0.10,0.10),timber)
+		var board := SphereMesh.new()
+		board.radial_segments=12
+		board.rings=6
+		for i in range(3):
+			var item := _mesh(props,board,[coral,teal,cream][i],Vector3(-2.85+float(i)*0.32,1.88,0.78),Vector3(0.24,1.18,0.12))
+			item.rotation.z=0.14
+		# Timber supply crates, each with a contrasting lid.
+		for i in range(2):
+			var at := Vector3(2.6,1.48+float(i)*0.46,-0.65)
+			_box(props,at,Vector3(0.65,0.44,0.58),timber)
+			_box(props,at+Vector3.UP*0.23,Vector3(0.70,0.07,0.63),cream)
+		# A compact event noticeboard with an original club identity.
+		if id=="RiverBaseCamp":
+			_box(props,Vector3(2.65,2.05,1.0),Vector3(0.10,1.65,0.10),dark)
+			_box(props,Vector3(2.65,2.5,1.0),Vector3(1.0,0.68,0.12),teal)
+			var label := Label3D.new()
+			label.text="FLIGHTLESS\nFREERIDE"
+			label.font_size=40
+			label.pixel_size=0.007
+			label.modulate=CREAM
+			label.position=Vector3(2.65,2.5,1.07)
+			props.add_child(label)
+
+# Small discoverable shelters, placed only on gentle terrain outside courses.
+func _exploration_shelters(data: PeakWorldDefinition) -> void:
+	var wood := _material(WOOD)
+	var roof := _material(TEAL)
+	var snow := _material(CREAM)
+	var count := 0
+	for z in range(-4000,4001,800):
+		for x in [-3600,-800,1200,3600]:
+			if count>=12:
+				return
+			var at := Vector2(x,z)
+			if not _clear_site(data,at,100):
+				continue
+			if PeakRangeTerrain.river_distance(x,z)<350.0:
+				continue
+			var y := data.terrain_height(x,z)
+			if absf(data.terrain_height(x+10,z)-y)>1.5 or absf(data.terrain_height(x,z+10)-y)>1.5:
+				continue
+			var shelter := Node3D.new()
+			shelter.name="TrailShelter%d" % count
+			add_child(shelter)
+			shelter.position=Vector3(x,y,z)
+			_box(shelter,Vector3(0,0.2,0),Vector3(5,0.4,4),wood)
+			for dx in [-2.2,2.2]:
+				for dz in [-1.7,1.7]:
+					_box(shelter,Vector3(dx,1.5,dz),Vector3(0.22,3.0,0.22),wood)
+			for side in [-1.0,1.0]:
+				var panel := _box(shelter,Vector3(side*1.25,3.25,0),Vector3(2.8,0.22,4.6),roof)
+				panel.rotation.z=-side*0.25
+				var cap := _box(shelter,Vector3(side*1.25,3.40,0),Vector3(2.8,0.12,4.6),snow)
+				cap.rotation.z=-side*0.25
+			_box(shelter,Vector3(0,0.75,-1.2),Vector3(3.2,0.22,0.65),wood)
+			count+=1

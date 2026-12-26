@@ -21,9 +21,7 @@ var detail_regions: Array[Rect2i] = []
 func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int = -1, selected_module: int = -1, preview: bool = false) -> void:
 	definition = data
 	var started := Time.get_ticks_msec()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.67
+	var material := _terrain_material()
 	var order: Array[int] = []
 	for i in range(data.routes.size()):
 		order.append(i)
@@ -33,6 +31,8 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	# Adding a remote route changes only the coarse partition key; base heights
 	# remain deterministic. Never instantiate duplicate overlapping colliders.
 	var key := str(detail_regions)
+	for route in data.routes:
+		key += str(route.footprint())
 	if key!=macro_cache_key:
 		macro_cache.clear()
 		_build_macro()
@@ -48,6 +48,8 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 			break
 	build_ms = Time.get_ticks_msec()-started
 	_decorate()
+	if not preview:
+		_build_distant_range()
 	var scenery := PeakRangeArt.new()
 	add_child(scenery)
 	scenery.build(data)
@@ -180,7 +182,7 @@ func _macro_cell(st: SurfaceTool,x0: int,x1: int,z0: int,z1: int,edges: int) -> 
 	for i in range(ring.size()):
 		_vertex(st,ring[i]); _vertex(st,ring[(i+1)%ring.size()]); _vertex(st,middle)
 
-func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D,collision: bool,selected_lane: int,selected_module: int) -> void:
+func _build_detail(region: Rect2i,order: Array[int],material: Material,collision: bool,selected_lane: int,selected_module: int) -> void:
 	var local_order: Array[int] = []
 	for lane in order:
 		if region.encloses(definition.routes[lane].footprint()):
@@ -210,7 +212,7 @@ func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D
 		_attach(mesh,mesh.create_trimesh_shape() if collision else null,material,collision)
 	_base_cache.clear()
 
-func _attach(mesh: ArrayMesh,shape: Shape3D,material: StandardMaterial3D,collision: bool,body_name: String = "") -> void:
+func _attach(mesh: ArrayMesh,shape: Shape3D,material: Material,collision: bool,body_name: String = "") -> void:
 	var visual := MeshInstance3D.new()
 	visual.mesh=mesh
 	visual.material_override=material
@@ -383,7 +385,7 @@ func _wave_bank_gate(lane: int,index: int) -> void:
 	label.position=definition.route_point(lane,z,center_u)+Vector3.UP*6.0
 	add_child(label)
 
-func _build_frozen_formations(material: StandardMaterial3D,collision: bool,preview: bool) -> void:
+func _build_frozen_formations(material: Material,collision: bool,preview: bool) -> void:
 	for arch in [true,false]:
 		var mesh := FrozenWavesFormations.shell_mesh(arch)
 		var shape := mesh.create_trimesh_shape() if collision else null
@@ -403,3 +405,100 @@ func _formation_label(title: String,p: Vector3,preview: bool) -> void:
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.position=p+Vector3.UP*(65.0 if preview else 8.0)
 	add_child(label)
+
+# World-space procedural surface relief. No vertex displacement: the
+# authored racing surface and its collision remain exactly identical.
+func _terrain_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+varying vec3 world_pos;
+varying vec4 terrain_color;
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	terrain_color = COLOR;
+}
+float hash3(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+float noise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f*f*(3.0-2.0*f);
+	return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),
+	mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+	mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
+	mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+void fragment() {
+	vec3 base = terrain_color.rgb;
+	float ice = smoothstep(0.08,0.30,base.b-base.r);
+	float broad = noise3(world_pos*0.055);
+	float detail_fade = 1.0-smoothstep(35.0,180.0,length(VERTEX));
+	float fine = noise3(world_pos*2.8);
+	float strata = sin(world_pos.y*0.42+noise3(world_pos*0.12)*4.0);
+	float relief = (fine-0.5)*mix(0.025,0.009,ice)*detail_fade;
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 r1 = cross(dy,NORMAL);
+	vec3 r2 = cross(NORMAL,dx);
+	float det = dot(dx,r1);
+	vec3 gradient = sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);
+	NORMAL = normalize(max(abs(det),0.000001)*NORMAL-gradient);
+	ALBEDO = base * (0.92+0.14*broad+0.035*strata*ice+0.06*(fine-0.5)*detail_fade);
+	ROUGHNESS = mix(0.88,0.29,ice);
+	SPECULAR = mix(0.25,0.52,ice);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader=shader
+	return material
+
+# Visual-only horizon ring. Inner perimeter samples the exact playable
+# boundary; no overlapping ground, collision, routes or spawn locations.
+func _build_distant_range() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const RINGS := 9
+	const SEGMENTS := 1000
+	var rows: Array = []
+	for ring in range(RINGS):
+		var radius := 5000.0+float(ring)*1800.0
+		var row: Array = []
+		for i in range(SEGMENTS):
+			var side := i/250
+			var t := float(i%250)/250.0
+			var xz := Vector2.ZERO
+			match int(side):
+				0: xz=Vector2(lerpf(-radius,radius,t),-radius)
+				1: xz=Vector2(radius,lerpf(-radius,radius,t))
+				2: xz=Vector2(lerpf(radius,-radius,t),radius)
+				3: xz=Vector2(-radius,lerpf(radius,-radius,t))
+			var x := xz.x
+			var z := xz.y
+			var edge := xz*(5000.0/radius)
+			var base := definition.terrain_height(edge.x,edge.y)
+			var blend := smoothstep(0.0,2.0,float(ring))
+			var ridges := pow(absf(sin(x*0.00052+z*0.00037+sin(z*0.00024))),2.2)
+			var peaks := pow(absf(cos(x*0.00031-z*0.00043)),3.0)
+			var h := 100.0+1900.0*ridges*peaks+420.0*absf(sin(x*0.0012+z*0.0009))
+			var y := lerpf(base,h,blend)
+			var color := PeakRangeTerrain.color(x,z,y).lerp(Color(0.57,0.72,0.83),float(ring)*0.065)
+			row.append([Vector3(x,y,z),color])
+		rows.append(row)
+	for ring in range(RINGS-1):
+		for i in range(SEGMENTS):
+			var j := (i+1)%SEGMENTS
+			_vertex(st,rows[ring][i]); _vertex(st,rows[ring+1][i]); _vertex(st,rows[ring+1][j])
+			_vertex(st,rows[ring][i]); _vertex(st,rows[ring+1][j]); _vertex(st,rows[ring][j])
+	st.index()
+	st.generate_normals()
+	var visual := MeshInstance3D.new()
+	visual.name="DistantAlpineRange"
+	visual.mesh=st.commit()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo=true
+	material.roughness=0.95
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	visual.material_override=material
+	add_child(visual)

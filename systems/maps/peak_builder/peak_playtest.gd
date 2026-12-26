@@ -23,6 +23,7 @@ var summit_descent := false
 var river_reached := false
 var descent_elapsed := 0.0
 var reset_count := 0
+var alpine_audio: Dictionary = {}
 
 func _ready() -> void:
 	data = PeakWorldDefinition.current_world()
@@ -37,7 +38,11 @@ func _ready() -> void:
 	environment_node.environment=environment_node.environment.duplicate() as Environment
 	environment_node.environment.fog_enabled=true
 	environment_node.environment.fog_light_color=Color(0.73,0.88,0.95)
-	environment_node.environment.fog_density=0.00008
+	environment_node.environment.fog_density=0.000065
+	environment_node.environment.fog_height=320.0
+	environment_node.environment.fog_height_density=0.0015
+	environment_node.environment.fog_sky_affect=0.35
+	environment_node.environment.fog_sun_scatter=0.12
 	world = PeakWorldMesh.new()
 	add_child(world)
 	world.build(data,true)
@@ -49,7 +54,9 @@ func _ready() -> void:
 	camera.yaw = 180.0
 	camera.position = penguin.position+Vector3(0,4,-7)
 	add_child(camera)
-	camera.camera.far=18000.0
+	camera.camera.far=36000.0
+	_add_alpine_weather()
+	_add_valley_clouds()
 	penguin.aim_node = camera
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -60,6 +67,7 @@ func _ready() -> void:
 	hud.add_theme_constant_override("shadow_offset_x",2)
 	hud.add_theme_constant_override("shadow_offset_y",2)
 	layer.add_child(hud)
+	_setup_alpine_audio()
 	_reset(lane)
 
 func _spawn_position() -> Vector3:
@@ -108,6 +116,7 @@ func _physics_process(delta: float) -> void:
 	if penguin == null:
 		return
 	var p := penguin.position
+	_update_alpine_audio(delta)
 	if p.x<PeakWorldDefinition.X_MIN-3 or p.x>PeakWorldDefinition.X_MAX+3 or p.z<PeakWorldDefinition.Z_MIN-3 or p.z>PeakWorldDefinition.Z_MAX+3 or p.y<-10:
 		reset_count+=1
 		_reset(lane)
@@ -218,3 +227,106 @@ func _inside_route(index: int,point: Vector3) -> bool:
 	if point.z<data.routes[index].anchor.y or point.z>data.routes[index].anchor.y+data.routes[index].length_m()+1.0:
 		return false
 	return point.x>=data.route_point(index,point.z,-1).x-0.8 and point.x<=data.route_point(index,point.z,1).x+0.8
+
+# Local camera-following snow: bounded particle budget, no physics influence.
+func _add_alpine_weather() -> void:
+	var snow := GPUParticles3D.new()
+	snow.name="WindborneSnow"
+	snow.amount=420
+	snow.lifetime=5.0
+	snow.visibility_aabb=AABB(Vector3(-32,-24,-32),Vector3(64,48,64))
+	snow.local_coords=false
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents=Vector3(22,9,22)
+	motion.direction=Vector3(1,-0.25,0.3)
+	motion.spread=22.0
+	motion.initial_velocity_min=2.0
+	motion.initial_velocity_max=5.0
+	motion.gravity=Vector3(0,-0.45,0)
+	motion.scale_min=0.4
+	motion.scale_max=1.2
+	snow.process_material=motion
+	var flake := QuadMesh.new()
+	flake.size=Vector2(0.055,0.055)
+	var material := StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_color=Color(0.91,0.96,1.0)
+	flake.material=material
+	snow.draw_pass_1=flake
+	camera.add_child(snow)
+	snow.position=Vector3(0,5,0)
+	snow.emitting=true
+
+# Soft visual cloud banks, deliberately outside the playable footprint.
+func _add_valley_clouds() -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float edge = 1.0-smoothstep(0.25,1.0,length(p));
+	float wisps = 0.75+0.15*sin(p.x*11.0+p.y*5.0+TIME*0.025)+0.1*cos(p.y*13.0-p.x*4.0);
+	ALBEDO = vec3(0.83,0.91,0.96);
+	ALPHA = edge*wisps*0.24;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader=shader
+	var rng := RandomNumberGenerator.new()
+	rng.seed=41762
+	for i in range(24):
+		var angle := TAU*float(i)/24.0
+		var distance := rng.randf_range(8200.0,12500.0)
+		var cloud := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size=Vector2(rng.randf_range(1800.0,3600.0),rng.randf_range(900.0,1800.0))
+		cloud.mesh=plane
+		cloud.material_override=material
+		cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cloud)
+		cloud.position=Vector3(cos(angle)*distance,rng.randf_range(360.0,720.0),sin(angle)*distance)
+		cloud.rotation.y=angle
+
+# Optional licensed audio assets. Missing clips never block gameplay.
+func _setup_alpine_audio() -> void:
+	for key in ["wind","forest","ice","river","surf"]:
+		var path := "res://assets/audio/alpine/%s.ogg" % key
+		if not ResourceLoader.exists(path):
+			continue
+		var clip := load(path) as AudioStreamOggVorbis
+		if clip==null:
+			continue
+		clip=clip.duplicate() as AudioStreamOggVorbis
+		clip.loop=true
+		var player := AudioStreamPlayer.new()
+		player.name="Ambience_"+key
+		player.stream=clip
+		player.volume_db=-60.0
+		add_child(player)
+		player.play()
+		alpine_audio[key]=player
+
+func _update_alpine_audio(delta: float) -> void:
+	if alpine_audio.is_empty():
+		return
+	var p := penguin.position
+	var speed := penguin.velocity.length()
+	var altitude := smoothstep(200.0,1500.0,p.y)
+	var river := 1.0-smoothstep(100.0,400.0,PeakRangeTerrain.river_distance(p.x,p.z))
+	var forest := (1.0-smoothstep(100.0,300.0,p.y))*(1.0-river)
+	var targets := {
+		"wind": lerpf(0.10,0.65,altitude)+0.15*smoothstep(5.0,30.0,speed),
+		"forest": forest*0.25,
+		"ice": (1.0-forest)*0.12,
+		"river": river*0.30,
+		"surf": smoothstep(2.0,28.0,speed)*0.55 if penguin.grounded else 0.0
+	}
+	for key in alpine_audio:
+		var player := alpine_audio[key] as AudioStreamPlayer
+		var target := linear_to_db(maxf(0.001,float(targets[key])))
+		player.volume_db=lerpf(player.volume_db,target,1.0-exp(-delta*3.0))
+		if key=="surf":
+			player.pitch_scale=lerpf(0.85,1.25,smoothstep(2.0,30.0,speed))
