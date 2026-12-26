@@ -9,6 +9,7 @@ func check(label: String,ok: bool) -> void:
 	if not ok: failures+=1
 
 func _run() -> void:
+	check("medal boundaries",PeakWorldPlaytest.descent_medal(180.0)=="GOLD" and PeakWorldPlaytest.descent_medal(180.01)=="SILVER" and PeakWorldPlaytest.descent_medal(210.01)=="BRONZE" and PeakWorldPlaytest.descent_medal(260.01)=="FINISHER" and PeakWorldPlaytest.descent_medal(INF)=="UNRANKED")
 	check("exactly ten kilometres by ten kilometres",PeakWorldDefinition.X_MAX-PeakWorldDefinition.X_MIN==10000.0 and PeakWorldDefinition.Z_MAX-PeakWorldDefinition.Z_MIN==10000.0)
 	var data := PeakWorldDefinition.generate(2412).with_showcase().with_frozen_waves()
 	var summit := PeakRangeTerrain.summit()
