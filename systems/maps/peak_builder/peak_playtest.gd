@@ -23,6 +23,12 @@ var summit_descent := false
 var river_reached := false
 var descent_elapsed := 0.0
 var reset_count := 0
+var trick_visual: Node3D
+var trick_axis := Vector3.ZERO
+var trick_progress := 0.0
+var trick_pending := 0
+var trick_name := ""
+const TRICK_DURATION := 0.65
 var freestyle_score := 0
 var freestyle_airtime := 0.0
 var freestyle_combo := 0
@@ -68,6 +74,7 @@ func _ready() -> void:
 	penguin = PLAYER.instantiate() as SurfMovementController
 	penguin.position = _spawn_position()
 	add_child(penguin)
+	trick_visual=penguin.get_node_or_null("Visuals") as Node3D
 	penguin.landing_evaluated.connect(_freestyle_landing)
 	penguin.wall_hit.connect(_freestyle_wall_hit)
 	camera = GameCamera.new()
@@ -111,6 +118,7 @@ func _reset(index: int) -> void:
 	descent_elapsed=0.0
 	descent_peak_speed=0.0
 	descent_splits.clear()
+	_clear_tricks()
 	freestyle_score=0
 	freestyle_combo=0
 	freestyle_last_award=0
@@ -142,7 +150,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_reset(lane)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
+		if summit_descent and not river_reached and event.physical_keycode in [KEY_Q,KEY_E,KEY_T]:
+			_start_trick(event.physical_keycode)
+		elif event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
 			summit_descent=false
 			PeakWorldDefinition.summit_descent=false
 			roam_spawn = Vector3.INF
@@ -160,6 +170,7 @@ func _physics_process(delta: float) -> void:
 	if summit_descent:
 		if not river_reached:
 			_update_freestyle(delta)
+			_update_trick(delta)
 			descent_elapsed+=delta
 			_update_descent_ghost(p)
 			descent_peak_speed=maxf(descent_peak_speed,penguin.velocity.length())
@@ -199,7 +210,9 @@ func _physics_process(delta: float) -> void:
 			hud.text+="\n"+descent_medal(descent_elapsed)+"  ·  Summit to river completed"
 		elif not river_reached:
 			hud.text+="\nMedal targets: Gold 3:00 · Silver 3:30 · Bronze 4:20"
-		hud.text+="\nFREESTYLE %d pts · Chain x%d · Last +%d" % [freestyle_score,freestyle_combo,freestyle_last_award]
+		hud.text+="\nFREESTYLE %d pts · Chain x%d · Last +%d · Q/E spin · T flip" % [freestyle_score,freestyle_combo,freestyle_last_award]
+		if not trick_name.is_empty():
+			hud.text+=" · "+trick_name
 		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
@@ -385,6 +398,7 @@ func _update_freestyle(delta: float) -> void:
 	freestyle_peak_speed=maxf(freestyle_peak_speed,penguin.velocity.length())
 
 func _freestyle_wall_hit(_normal: Vector3) -> void:
+	_clear_tricks()
 	freestyle_combo=0
 	freestyle_airborne=false
 	freestyle_armed=false
@@ -395,6 +409,13 @@ func _freestyle_landing(quality: float) -> void:
 	if not summit_descent or river_reached or not freestyle_airborne:
 		return
 	freestyle_airborne=false
+	var trick_bonus := trick_pending
+	var incomplete := trick_axis!=Vector3.ZERO
+	_clear_tricks()
+	if incomplete:
+		freestyle_combo=0
+		freestyle_last_award=0
+		return
 	if freestyle_airtime<0.45 or freestyle_peak_speed<8.0:
 		return
 	if quality<0.8:
@@ -402,5 +423,32 @@ func _freestyle_landing(quality: float) -> void:
 		freestyle_last_award=0
 		return
 	freestyle_combo=mini(freestyle_combo+1,5)
-	freestyle_last_award=roundi(minf(freestyle_airtime,5.0)*100.0*quality)*freestyle_combo
+	freestyle_last_award=(roundi(minf(freestyle_airtime,5.0)*100.0*quality)+trick_bonus)*freestyle_combo
 	freestyle_score+=freestyle_last_award
+
+func _start_trick(key: int) -> void:
+	if not freestyle_airborne or penguin.grounded or trick_axis!=Vector3.ZERO or trick_pending>=900:
+		return
+	trick_axis=Vector3.UP if key==KEY_Q else (-Vector3.UP if key==KEY_E else Vector3.RIGHT)
+	trick_progress=0.0
+	trick_name="BACKFLIP" if key==KEY_T else "360 SPIN"
+
+func _update_trick(delta: float) -> void:
+	if trick_axis==Vector3.ZERO:
+		return
+	trick_progress=minf(1.0,trick_progress+delta/TRICK_DURATION)
+	if is_instance_valid(trick_visual):
+		trick_visual.basis=Basis(trick_axis,TAU*trick_progress)
+	if trick_progress>=1.0:
+		trick_pending+=300 if trick_axis==Vector3.RIGHT else 200
+		trick_axis=Vector3.ZERO
+		if is_instance_valid(trick_visual):
+			trick_visual.basis=Basis.IDENTITY
+
+func _clear_tricks() -> void:
+	trick_axis=Vector3.ZERO
+	trick_progress=0.0
+	trick_pending=0
+	trick_name=""
+	if is_instance_valid(trick_visual):
+		trick_visual.basis=Basis.IDENTITY
