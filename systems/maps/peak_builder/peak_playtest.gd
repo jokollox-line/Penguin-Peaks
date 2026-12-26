@@ -29,6 +29,9 @@ var descent_best := INF
 var descent_best_splits: Array[float] = []
 var descent_split_delta := 0.0
 var descent_new_best := false
+const DESCENT_GOLD_SECONDS := 180.0
+const DESCENT_SILVER_SECONDS := 210.0
+const DESCENT_BRONZE_SECONDS := 260.0
 var ghost_samples: Array[Vector3] = []
 var ghost_best_samples: Array[Vector3] = []
 var ghost: MeshInstance3D
@@ -175,6 +178,10 @@ func _physics_process(delta: float) -> void:
 			hud.text+="  ·  Split %+.2fs" % descent_split_delta
 		if descent_new_best:
 			hud.text+="  ·  NEW PERSONAL BEST!"
+		if river_reached and descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size():
+			hud.text+="\n"+descent_medal(descent_elapsed)+"  ·  Summit to river completed"
+		elif not river_reached:
+			hud.text+="\nMedal targets: Gold 3:00 · Silver 3:30 · Bronze 4:20"
 		previous_z=p.z
 		return
 	# Free roam is always permitted. Only a run within its marked lane is timed.
@@ -334,3 +341,14 @@ func _update_descent_ghost(p: Vector3) -> void:
 	ghost.visible=index>=0 and index+1<ghost_best_samples.size()
 	if ghost.visible:
 		ghost.position=ghost_best_samples[index].lerp(ghost_best_samples[index+1],frame-float(index))+Vector3.UP*0.45
+
+static func descent_medal(seconds: float) -> String:
+	if not is_finite(seconds) or seconds<=0.0:
+		return "UNRANKED"
+	if seconds<=DESCENT_GOLD_SECONDS:
+		return "GOLD"
+	if seconds<=DESCENT_SILVER_SECONDS:
+		return "SILVER"
+	if seconds<=DESCENT_BRONZE_SECONDS:
+		return "BRONZE"
+	return "FINISHER"
