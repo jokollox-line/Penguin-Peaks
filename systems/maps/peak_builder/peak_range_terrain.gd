@@ -132,7 +132,12 @@ static func freeride_routes() -> Array[Dictionary]:
 		{"id":"spine","name":"The Spine","difficulty":4,"offset":-1050.0,"start_z":-3000.0,"end_z":-1800.0},
 		{"id":"express","name":"Glacier Express","difficulty":2,"offset":1050.0,"start_z":-3100.0,"end_z":-1700.0},
 		{"id":"dunes","name":"Snow Dunes","difficulty":2,"offset":1050.0,"start_z":-100.0,"end_z":1000.0},
-		{"id":"labyrinth","name":"The Labyrinth","difficulty":3,"offset":-1050.0,"start_z":-1200.0,"end_z":1000.0}
+		{"id":"labyrinth","name":"The Labyrinth","difficulty":3,"offset":-1050.0,"start_z":-1200.0,"end_z":1000.0},
+		{"id":"thunder","name":"Thunder Ridge","difficulty":4,"offset":-1280.0,"start_z":-2800.0,"end_z":-1300.0},
+		{"id":"highway","name":"Penguin Highway","difficulty":1,"offset":1280.0,"start_z":-3000.0,"end_z":-1300.0},
+		{"id":"corkscrew","name":"The Corkscrew","difficulty":3,"offset":-1280.0,"start_z":-950.0,"end_z":450.0},
+		{"id":"frostbite","name":"Frostbite Valley","difficulty":4,"offset":1280.0,"start_z":-950.0,"end_z":450.0},
+		{"id":"sunset","name":"Sunset Slopes","difficulty":1,"offset":-1000.0,"start_z":1300.0,"end_z":2000.0}
 	]
 
 static func freeride_center(route_id: String,z: float) -> float:
@@ -152,6 +157,11 @@ static func freeride_center(route_id: String,z: float) -> float:
 		"express": return SUMMIT_X+1050.0
 		"dunes": return SUMMIT_X+1050.0
 		"labyrinth": return SUMMIT_X-1050.0+65.0*sin(z*0.008)
+		"thunder": return SUMMIT_X-1280.0
+		"highway": return SUMMIT_X+1280.0
+		"corkscrew": return SUMMIT_X-1280.0+45.0*sin(z*0.012)
+		"frostbite": return SUMMIT_X+1280.0+35.0*sin(z*0.009)
+		"sunset": return SUMMIT_X-1000.0
 		_: return SUMMIT_X
 
 static func freeride_route_points(route: Dictionary,spacing: float = 25.0) -> PackedVector3Array:
@@ -191,4 +201,18 @@ static func regional_relief(offset: float,z: float) -> float:
 		var center := -1050.0+float(side)*65.0*sin(z*0.008)
 		labyrinth -= 28.0*exp(-pow((offset-center)/48.0,2.0))
 	labyrinth *= _route_window(z,-1200.0,1000.0)
-	return basin+ridge+express+dunes+labyrinth
+	return basin+ridge+express+dunes+labyrinth+outer_relief(offset,z)
+
+static func outer_relief(offset: float,z: float) -> float:
+	var thunder := 0.0
+	for crest in [-2550.0,-2100.0,-1650.0]:
+		var d := z-float(crest)
+		thunder += 26.0*exp(-pow((d+55.0)/90.0,2.0))-35.0*exp(-pow((d-75.0)/100.0,2.0))
+	thunder *= exp(-pow((offset+1280.0)/85.0,2.0))*_route_window(z,-2800.0,-1300.0)
+	var highway := -24.0*exp(-pow((offset-1280.0)/110.0,2.0))*_route_window(z,-3000.0,-1300.0)
+	var cork_cross := (offset+1280.0-45.0*sin(z*0.012))/65.0
+	var cork := (-30.0*exp(-cork_cross*cork_cross)+18.0*sin(z*0.012)*cork_cross*exp(-cork_cross*cork_cross))*_route_window(z,-950.0,450.0)
+	var frost_cross := (offset-1280.0-35.0*sin(z*0.009))/45.0
+	var frost := -42.0*exp(-frost_cross*frost_cross)*_route_window(z,-950.0,450.0)
+	var sunset := (4.0*sin(z*0.018)-10.0)*exp(-pow((offset+1000.0)/130.0,2.0))*_route_window(z,1300.0,2000.0)
+	return thunder+highway+cork+frost+sunset
