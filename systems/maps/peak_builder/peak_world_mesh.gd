@@ -48,6 +48,8 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 			break
 	build_ms = Time.get_ticks_msec()-started
 	_decorate()
+	if not preview:
+		_build_distant_range()
 	var scenery := PeakRangeArt.new()
 	add_child(scenery)
 	scenery.build(data)
@@ -451,3 +453,52 @@ void fragment() {
 	var material := ShaderMaterial.new()
 	material.shader=shader
 	return material
+
+# Visual-only horizon ring. Inner perimeter samples the exact playable
+# boundary; no overlapping ground, collision, routes or spawn locations.
+func _build_distant_range() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const RINGS := 9
+	const SEGMENTS := 1000
+	var rows: Array = []
+	for ring in range(RINGS):
+		var radius := 5000.0+float(ring)*1800.0
+		var row: Array = []
+		for i in range(SEGMENTS):
+			var side := i/250
+			var t := float(i%250)/250.0
+			var xz := Vector2.ZERO
+			match int(side):
+				0: xz=Vector2(lerpf(-radius,radius,t),-radius)
+				1: xz=Vector2(radius,lerpf(-radius,radius,t))
+				2: xz=Vector2(lerpf(radius,-radius,t),radius)
+				3: xz=Vector2(-radius,lerpf(radius,-radius,t))
+			var x := xz.x
+			var z := xz.y
+			var edge := xz*(5000.0/radius)
+			var base := definition.terrain_height(edge.x,edge.y)
+			var blend := smoothstep(0.0,2.0,float(ring))
+			var ridges := pow(absf(sin(x*0.00052+z*0.00037+sin(z*0.00024))),2.2)
+			var peaks := pow(absf(cos(x*0.00031-z*0.00043)),3.0)
+			var h := 100.0+1900.0*ridges*peaks+420.0*absf(sin(x*0.0012+z*0.0009))
+			var y := lerpf(base,h,blend)
+			var color := PeakRangeTerrain.color(x,z,y).lerp(Color(0.57,0.72,0.83),float(ring)*0.065)
+			row.append([Vector3(x,y,z),color])
+		rows.append(row)
+	for ring in range(RINGS-1):
+		for i in range(SEGMENTS):
+			var j := (i+1)%SEGMENTS
+			_vertex(st,rows[ring][i]); _vertex(st,rows[ring+1][i]); _vertex(st,rows[ring+1][j])
+			_vertex(st,rows[ring][i]); _vertex(st,rows[ring+1][j]); _vertex(st,rows[ring][j])
+	st.index()
+	st.generate_normals()
+	var visual := MeshInstance3D.new()
+	visual.name="DistantAlpineRange"
+	visual.mesh=st.commit()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo=true
+	material.roughness=0.95
+	material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	visual.material_override=material
+	add_child(visual)
