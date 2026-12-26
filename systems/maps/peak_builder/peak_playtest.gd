@@ -27,6 +27,9 @@ var trick_visual: Node3D
 var trick_axis := Vector3.ZERO
 var trick_progress := 0.0
 var trick_pending := 0
+var trick_types: Array[String] = []
+var freestyle_best := 0
+const FREESTYLE_RECORD_PATH := "user://great_descent_freestyle_v1.cfg"
 var trick_name := ""
 const TRICK_DURATION := 0.65
 var freestyle_score := 0
@@ -95,6 +98,7 @@ func _ready() -> void:
 	layer.add_child(hud)
 	if summit_descent:
 		_load_descent_record()
+		_load_freestyle_record()
 		_create_descent_ghost()
 	_reset(lane)
 
@@ -150,7 +154,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_reset(lane)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if summit_descent and not river_reached and event.physical_keycode in [KEY_Q,KEY_E,KEY_T]:
+		if summit_descent and not river_reached and event.physical_keycode in [KEY_Q,KEY_E,KEY_T,KEY_Y]:
 			_start_trick(event.physical_keycode)
 		elif event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
 			summit_descent=false
@@ -186,6 +190,9 @@ func _physics_process(delta: float) -> void:
 					descent_split_delta=descent_elapsed-descent_best_splits[split_index]
 			if penguin.grounded and PeakRangeTerrain.river_reached(p):
 				river_reached=true
+				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size() and freestyle_score>freestyle_best:
+					freestyle_best=freestyle_score
+					_save_freestyle_record()
 				if descent_splits.size()==DESCENT_SPLIT_FRACTIONS.size() and descent_elapsed<descent_best:
 					descent_best=descent_elapsed
 					descent_best_splits.assign(descent_splits)
@@ -210,7 +217,8 @@ func _physics_process(delta: float) -> void:
 			hud.text+="\n"+descent_medal(descent_elapsed)+"  ·  Summit to river completed"
 		elif not river_reached:
 			hud.text+="\nMedal targets: Gold 3:00 · Silver 3:30 · Bronze 4:20"
-		hud.text+="\nFREESTYLE %d pts · Chain x%d · Last +%d · Q/E spin · T flip" % [freestyle_score,freestyle_combo,freestyle_last_award]
+		hud.text+="\nFREESTYLE %d pts · Chain x%d · Last +%d · Q/E spin · T flip · Y roll" % [freestyle_score,freestyle_combo,freestyle_last_award]
+		hud.text+=" · Best %d" % freestyle_best
 		if not trick_name.is_empty():
 			hud.text+=" · "+trick_name
 		previous_z=p.z
@@ -409,7 +417,7 @@ func _freestyle_landing(quality: float) -> void:
 	if not summit_descent or river_reached or not freestyle_airborne:
 		return
 	freestyle_airborne=false
-	var trick_bonus := trick_pending
+	var trick_bonus := trick_pending + maxi(0,trick_types.size()-1)*100
 	var incomplete := trick_axis!=Vector3.ZERO
 	_clear_tricks()
 	if incomplete:
@@ -429,9 +437,9 @@ func _freestyle_landing(quality: float) -> void:
 func _start_trick(key: int) -> void:
 	if not freestyle_airborne or penguin.grounded or trick_axis!=Vector3.ZERO or trick_pending>=900:
 		return
-	trick_axis=Vector3.UP if key==KEY_Q else (-Vector3.UP if key==KEY_E else Vector3.RIGHT)
+	trick_axis=Vector3.UP if key==KEY_Q else (-Vector3.UP if key==KEY_E else (Vector3.RIGHT if key==KEY_T else Vector3.FORWARD))
 	trick_progress=0.0
-	trick_name="BACKFLIP" if key==KEY_T else "360 SPIN"
+	trick_name="BACKFLIP" if key==KEY_T else ("BARREL ROLL" if key==KEY_Y else "360 SPIN")
 
 func _update_trick(delta: float) -> void:
 	if trick_axis==Vector3.ZERO:
@@ -440,7 +448,9 @@ func _update_trick(delta: float) -> void:
 	if is_instance_valid(trick_visual):
 		trick_visual.basis=Basis(trick_axis,TAU*trick_progress)
 	if trick_progress>=1.0:
-		trick_pending+=300 if trick_axis==Vector3.RIGHT else 200
+		trick_pending+=300 if trick_axis==Vector3.RIGHT else (250 if trick_axis==Vector3.FORWARD else 200)
+		if not trick_types.has(trick_name):
+			trick_types.append(trick_name)
 		trick_axis=Vector3.ZERO
 		if is_instance_valid(trick_visual):
 			trick_visual.basis=Basis.IDENTITY
@@ -449,6 +459,20 @@ func _clear_tricks() -> void:
 	trick_axis=Vector3.ZERO
 	trick_progress=0.0
 	trick_pending=0
+	trick_types.clear()
 	trick_name=""
 	if is_instance_valid(trick_visual):
 		trick_visual.basis=Basis.IDENTITY
+
+func _load_freestyle_record() -> void:
+	var config := ConfigFile.new()
+	if config.load(FREESTYLE_RECORD_PATH)==OK:
+		var value = config.get_value("freestyle","best",0)
+		if value is int and value>=0:
+			freestyle_best=value
+
+func _save_freestyle_record() -> void:
+	var config := ConfigFile.new()
+	config.set_value("freestyle","best",freestyle_best)
+	if config.save(FREESTYLE_RECORD_PATH)!=OK:
+		push_warning("Could not save freestyle record")
