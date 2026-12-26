@@ -29,6 +29,7 @@ var pitch := 0.68
 var distance := 650.0
 var focus := Vector3(0,65,164)
 var map_only := false
+var loading := false
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -40,7 +41,19 @@ func _ready() -> void:
 		pitch=1.13
 	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
 	_build_ui()
-	_refresh()
+	if DisplayServer.get_name() != "headless":
+		loading = true
+		var loader := PeakLoadingScreen.new()
+		add_child(loader)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_refresh(false)
+		await _rebuild_preview(loader)
+		await get_tree().physics_frame
+		await loader.finish()
+		loading = false
+	else:
+		_refresh()
 	_status("Left-click snow to choose an exploration spawn. Right-drag orbit · middle-drag pan · wheel zoom.")
 
 func _button(parent: Node, title: String, action: Callable) -> Button:
@@ -182,7 +195,7 @@ func _property(parent: Node,key: String,label_text: String,minimum: float,maximu
 func _status(message: String) -> void:
 	status.text = "  "+message
 
-func _refresh() -> void:
+func _refresh(rebuild: bool = true) -> void:
 	lane = clampi(lane,0,data.routes.size()-1)
 	route_picker.clear()
 	for i in range(data.routes.size()):
@@ -199,7 +212,7 @@ func _refresh() -> void:
 	if is_instance_valid(crest_button):
 		crest_button.disabled=not data.routes.any(func(route): return route.is_frozen_waves())
 	_update_inspector()
-	_rebuild_preview()
+	if rebuild: _rebuild_preview()
 
 func _update_inspector() -> void:
 	var module := data.routes[lane].modules[module_index]
@@ -209,14 +222,18 @@ func _update_inspector() -> void:
 		field.value = float(module.get(key))
 		field.editable = not module.is_transfer() and not data.routes[lane].is_frozen_waves()
 
-func _rebuild_preview() -> void:
+func _rebuild_preview(loader: PeakLoadingScreen = null) -> void:
 	if is_instance_valid(mountain):
 		preview_root.remove_child(mountain)
 		mountain.queue_free()
 	mountain = PeakWorldMesh.new()
 	preview_root.add_child(mountain)
 	# Use the same collision as runtime for exact preview picking.
-	mountain.build(data,true,-1 if map_only else lane,-1 if map_only else module_index,true)
+	if loader != null:
+		mountain.loading_progress.connect(loader.update_progress)
+		await mountain.build_responsive(data,focus,true,true,-1 if map_only else lane,-1 if map_only else module_index)
+	else:
+		mountain.build(data,true,-1 if map_only else lane,-1 if map_only else module_index,true)
 	picked_spawn = Vector3.INF
 	pending_pick = Vector2.INF
 	explore_button.disabled = true
@@ -229,7 +246,12 @@ func _update_camera() -> void:
 	camera.position = focus + Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
 	camera.look_at(focus,Vector3.UP)
 
+func _input(_event: InputEvent) -> void:
+	if loading:
+		get_viewport().set_input_as_handled()
+
 func _preview_input(event: InputEvent) -> void:
+	if loading: return
 	if event is InputEventMouseMotion:
 		if event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			yaw -= event.relative.x*0.008
@@ -250,7 +272,7 @@ func _preview_input(event: InputEvent) -> void:
 			_update_camera()
 
 func _physics_process(_delta: float) -> void:
-	if not pending_pick.is_finite():
+	if loading or not pending_pick.is_finite():
 		return
 	var screen := pending_pick
 	pending_pick = Vector2.INF

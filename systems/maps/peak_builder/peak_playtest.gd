@@ -8,6 +8,11 @@ var penguin: SurfMovementController
 var camera: GameCamera
 var lane := 0
 var hud: Label
+var loading := true
+var loader: PeakLoadingScreen
+# Headless tests retain the synchronous entry point unless explicitly testing the loader.
+static var force_responsive_loading := false
+signal world_ready
 var start_time := -1.0
 var elapsed := 0.0
 var previous_z := 0.0
@@ -59,6 +64,13 @@ const DESCENT_RECORD_PATH := "user://great_descent_v1.cfg"
 const DESCENT_SPLIT_FRACTIONS := [0.25, 0.5, 0.75]
 
 func _ready() -> void:
+	var responsive := DisplayServer.get_name() != "headless" or force_responsive_loading
+	if responsive:
+		loader = PeakLoadingScreen.new()
+		add_child(loader)
+		# Allow the overlay to draw before the first expensive build operation.
+		await get_tree().process_frame
+		await get_tree().process_frame
 	data = PeakWorldDefinition.current_world()
 	PeakWorldDefinition.working = data.copy_world()
 	lane = clampi(PeakWorldDefinition.play_route,0,data.routes.size()-1)
@@ -78,9 +90,15 @@ func _ready() -> void:
 	environment_node.environment.fog_sun_scatter=0.12
 	world = PeakWorldMesh.new()
 	add_child(world)
-	world.build(data,true)
+	if responsive:
+		world.loading_progress.connect(loader.update_progress)
+		await world.build_responsive(data,_spawn_position())
+	else:
+		world.build(data,true)
 	penguin = PLAYER.instantiate() as SurfMovementController
 	penguin.position = _spawn_position()
+	if responsive:
+		penguin.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(penguin)
 	trick_visual=penguin.get_node_or_null("Visuals") as Node3D
 	penguin.landing_evaluated.connect(_freestyle_landing)
@@ -109,6 +127,14 @@ func _ready() -> void:
 		_load_freestyle_record()
 		_create_descent_ghost()
 	_reset(lane)
+	if responsive:
+		# Keep movement and timer stopped until collision has entered the physics world.
+		await get_tree().physics_frame
+		loader.update_progress(1.0,"Ready to slide!")
+		await loader.finish()
+		penguin.process_mode = Node.PROCESS_MODE_INHERIT
+	loading = false
+	world_ready.emit()
 
 func _spawn_position() -> Vector3:
 	if summit_descent:
@@ -154,6 +180,9 @@ func _reset(index: int) -> void:
 	previous_z = penguin.position.z
 
 func _input(event: InputEvent) -> void:
+	if loading:
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		PeakWorldDefinition.play_route = lane
@@ -172,7 +201,7 @@ func _input(event: InputEvent) -> void:
 			_reset(event.keycode-KEY_1)
 
 func _physics_process(delta: float) -> void:
-	if penguin == null:
+	if loading or penguin == null:
 		return
 	var p := penguin.position
 	_update_alpine_audio(delta)

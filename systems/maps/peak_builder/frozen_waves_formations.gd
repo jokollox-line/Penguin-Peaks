@@ -5,7 +5,9 @@ const ARCH_START := 1080
 const ARCH_END := 1216
 const SHELF_START := 2300
 const SHELF_END := 2780
-const SHELF_SPAWN := 2370
+# Choose the established downhill shelf rather than the nearby concave
+# triangle seam that can trap a stationary capsule at the old 2370m spawn.
+const SHELF_SPAWN := 2375
 const CURL_START := 2440
 const CURL_END := 2660
 const ICE := Color(0.06,0.54,0.65)

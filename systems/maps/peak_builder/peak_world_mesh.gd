@@ -17,9 +17,60 @@ const TILE := 800
 static var macro_cache_key := ""
 static var macro_cache: Array = []
 var detail_regions: Array[Rect2i] = []
+signal loading_progress(value: float, stage: String)
+const FRAME_BUDGET_USEC := 8000
+var _cooperative := false
+var _deadline := 0
+var _priority := Vector2.ZERO
+var _progress := 0.0
+var _detail_rows_done := 0
+var _detail_rows_total := 1
+# One immutable snapshot of the active partition, indexed by region.
+# Same-footprint edits invalidate only the changed region, not the entire map.
+static var detail_region_cache: Dictionary = {}
+static var horizon_cache_key := ""
+static var horizon_cache: ArrayMesh
+var cache_hit := false
+var reused_detail_regions := 0
+
+func _report(value: float, stage: String) -> void:
+	_progress = maxf(_progress,clampf(value,0.0,1.0))
+	loading_progress.emit(_progress,stage)
+
+func _checkpoint() -> void:
+	if _cooperative and Time.get_ticks_usec() >= _deadline:
+		await get_tree().process_frame
+		_deadline = Time.get_ticks_usec()+FRAME_BUDGET_USEC
+
+func build_responsive(data: PeakWorldDefinition, spawn: Vector3, collision: bool = true, preview: bool = false, selected_lane: int = -1, selected_module: int = -1) -> void:
+	_cooperative = true
+	_priority = Vector2(spawn.x,spawn.z)
+	_deadline = Time.get_ticks_usec()+FRAME_BUDGET_USEC
+	await _build(data,collision,selected_lane,selected_module,preview)
+
+func _detail_key(data: PeakWorldDefinition, region: Rect2i, macro_key: String, collision: bool, selected_lane: int, selected_module: int) -> String:
+	var values: Array = [macro_key,region,collision]
+	for i in range(data.routes.size()):
+		var route := data.routes[i]
+		if not region.encloses(route.footprint()):
+			continue
+		values.append([i,route.anchor,selected_module if i==selected_lane else -1])
+		for m in route.modules:
+			values.append([m.id,m.length_m,m.extra_drop,m.bank_delta,m.width_delta,m.lateral,m.bias,m.double_curve])
+	return var_to_str(values)
+
+func _entry_distance(entry: Array) -> float:
+	var aabb: AABB = entry[0].get_aabb()
+	var center := aabb.get_center()
+	return _priority.distance_squared_to(Vector2(center.x,center.z))
+
 
 func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int = -1, selected_module: int = -1, preview: bool = false) -> void:
+	await _build(data,collision,selected_lane,selected_module,preview)
+
+func _build(data: PeakWorldDefinition, collision: bool, selected_lane: int, selected_module: int, preview: bool) -> void:
 	definition = data
+	_report(0.01,"Surveying the mountain")
 	var started := Time.get_ticks_msec()
 	var material := _terrain_material()
 	var order: Array[int] = []
@@ -34,25 +85,65 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 	for route in data.routes:
 		key += str(route.footprint())
 	if key!=macro_cache_key:
-		macro_cache.clear()
-		_build_macro()
-		macro_cache_key=key
-	for entry in macro_cache:
+		# Publish only complete caches: cancelled scene loads cannot poison a retry.
+		var generated: Array = await _build_macro()
+		macro_cache = generated
+		macro_cache_key = key
+	var coarse := macro_cache.duplicate()
+	if _cooperative:
+		coarse.sort_custom(func(a,b): return _entry_distance(a)<_entry_distance(b))
+	for i in range(coarse.size()):
+		var entry: Array = coarse[i]
 		_attach(entry[0],entry[1],material,collision)
+		_report(0.33+0.12*float(i+1)/maxi(1,coarse.size()),"Connecting mountain chunks")
+		await _checkpoint()
+	_detail_rows_total = 0
 	for region in detail_regions:
-		_build_detail(region,order,material,collision,selected_lane,selected_module)
+		_detail_rows_total += region.size.y
+	var regions := detail_regions.duplicate()
+	if _cooperative:
+		regions.sort_custom(func(a,b): return _priority.distance_squared_to(Vector2(a.get_center()))<_priority.distance_squared_to(Vector2(b.get_center())))
+	var next_cache: Dictionary = {}
+	# Keep the old snapshot intact until all replacement chunks exist.
+	for region in regions:
+		var fine_key := _detail_key(data,region,key,collision,selected_lane,selected_module)
+		var entries: Array
+		if detail_region_cache.has(fine_key):
+			reused_detail_regions += 1
+			entries = detail_region_cache[fine_key]
+			var fine := entries.duplicate()
+			if _cooperative:
+				fine.sort_custom(func(a,b): return _entry_distance(a)<_entry_distance(b))
+			for i in range(fine.size()):
+				var entry: Array = fine[i]
+				_attach(entry[0],entry[1],material,collision)
+				var completed := float(_detail_rows_done)+float(region.size.y)*float(i+1)/maxi(1,fine.size())
+				_report(0.45+0.37*completed/maxi(1,_detail_rows_total),"Restoring course chunks")
+				await _checkpoint()
+			_detail_rows_done += region.size.y
+		else:
+			entries = await _build_detail(region,order,material,collision,selected_lane,selected_module)
+		next_cache[fine_key] = entries
+	detail_region_cache = next_cache
+	cache_hit = reused_detail_regions == regions.size()
 	_base_cache.clear()
+	_report(0.82,"Sculpting ice formations")
+	await _checkpoint()
 	for route in data.routes:
 		if route.is_frozen_waves():
 			_build_frozen_formations(material,collision,preview)
 			break
 	build_ms = Time.get_ticks_msec()-started
+	_report(0.85,"Setting the horizon")
 	_decorate()
+	await _checkpoint()
 	if not preview:
-		_build_distant_range()
+		await _build_distant_range(key)
+	_report(0.91,"Placing forests and camps")
+	await _checkpoint()
 	var scenery := PeakRangeArt.new()
 	add_child(scenery)
-	scenery.build(data)
+	await scenery.build(data,Callable(self,"_checkpoint"))
 	if preview:
 		for feature in PeakWorldDefinition.LANDMARKS:
 			_landmark(feature[0],feature[1],feature[2],0.065)
@@ -74,6 +165,8 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 				_gate(lane,FrozenWavesProfile.gap_launch_z(i)-28.0,"TRANSFER %d/%d" % [i+1,FrozenWavesProfile.GAPS.size()])
 			for i in range(FrozenWavesProfile.BANK_GATES.size()):
 				_wave_bank_gate(lane,i)
+		await _checkpoint()
+	_report(0.97,"Preparing the starting area")
 
 func _landmark(title: String,x: float,z: float,scale_m: float) -> void:
 	var label := Label3D.new()
@@ -111,7 +204,7 @@ func _axis(minimum: int,maximum: int,horizontal: bool) -> Array:
 	values.sort()
 	return values
 
-func _build_macro() -> void:
+func _build_macro() -> Array:
 	var xs := _axis(int(PeakWorldDefinition.X_MIN),int(PeakWorldDefinition.X_MAX),true)
 	var zs := _axis(int(PeakWorldDefinition.Z_MIN),int(PeakWorldDefinition.Z_MAX),false)
 	# Batch the coarse cells into regular tiles. The axis includes every fine
@@ -146,12 +239,18 @@ func _build_macro() -> void:
 				tiles[tile]=tool
 			_macro_cell(tiles[tile],x0,x1,z0,z1,edges)
 		_base_cache.erase(z0)
+		_report(0.03+0.24*float(zi+1)/maxi(1,zs.size()-1),"Shaping snowy ridges")
+		await _checkpoint()
+	var generated: Array = []
 	for tool in tiles.values():
 		tool.index()
 		tool.generate_normals()
 		var mesh: ArrayMesh = tool.commit()
-		macro_cache.append([mesh,mesh.create_trimesh_shape()])
+		generated.append([mesh,mesh.create_trimesh_shape()])
+		_report(0.27+0.06*float(generated.size())/maxi(1,tiles.size()),"Baking mountain collision")
+		await _checkpoint()
 	_base_cache.clear()
+	return generated
 
 func _macro_cell(st: SurfaceTool,x0: int,x1: int,z0: int,z1: int,edges: int) -> void:
 	var a := _base_vertex(x0,z0)
@@ -182,7 +281,7 @@ func _macro_cell(st: SurfaceTool,x0: int,x1: int,z0: int,z1: int,edges: int) -> 
 	for i in range(ring.size()):
 		_vertex(st,ring[i]); _vertex(st,ring[(i+1)%ring.size()]); _vertex(st,middle)
 
-func _build_detail(region: Rect2i,order: Array[int],material: Material,collision: bool,selected_lane: int,selected_module: int) -> void:
+func _build_detail(region: Rect2i,order: Array[int],material: Material,collision: bool,selected_lane: int,selected_module: int) -> Array:
 	var local_order: Array[int] = []
 	for lane in order:
 		if region.encloses(definition.routes[lane].footprint()):
@@ -192,6 +291,10 @@ func _build_detail(region: Rect2i,order: Array[int],material: Material,collision
 	var chunk_length := 64
 	if local_order.size()==1 and definition.routes[local_order[0]].is_frozen_waves():
 		chunk_length=256
+	var entries: Array = []
+	# Adjacent strips share their exact route row. Reuse it instead of
+	# recalculating the expensive terrain/profile samples twice.
+	var previous_rows: Dictionary = {}
 	for chunk_z in range(region.position.y,region.end.y,chunk_length):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -202,15 +305,25 @@ func _build_detail(region: Rect2i,order: Array[int],material: Material,collision
 				if z<area.position.y or z>=area.end.y:
 					continue
 				_base_strip(st,left,area.position.x,z)
-				_strip(st,_route_row(lane,z,selected_lane,selected_module),_route_row(lane,z+1,selected_lane,selected_module))
+				var first: Array = previous_rows[lane][1] if previous_rows.has(lane) and previous_rows[lane][0]==z else _route_row(lane,z,selected_lane,selected_module)
+				var next := _route_row(lane,z+1,selected_lane,selected_module)
+				_strip(st,first,next)
+				previous_rows[lane]=[z+1,next]
 				left=area.end.x
 			_base_strip(st,left,region.end.x,z)
 			_base_cache.erase(z)
+			_detail_rows_done += 1
+			_report(0.45+0.37*float(_detail_rows_done)/maxi(1,_detail_rows_total),"Carving ice and surf routes")
+			await _checkpoint()
 		st.index()
 		st.generate_normals()
 		var mesh := st.commit()
-		_attach(mesh,mesh.create_trimesh_shape() if collision else null,material,collision)
+		var shape := mesh.create_trimesh_shape() if collision else null
+		_attach(mesh,shape,material,collision)
+		entries.append([mesh,shape])
+		await _checkpoint()
 	_base_cache.clear()
+	return entries
 
 func _attach(mesh: ArrayMesh,shape: Shape3D,material: Material,collision: bool,body_name: String = "") -> void:
 	var visual := MeshInstance3D.new()
@@ -294,14 +407,15 @@ func _route_row(lane: int,z: int,selected_lane: int,selected_module: int) -> Arr
 
 func _shoulder(result: Array,a: Vector3,b: Vector3,z: float,from_base: bool,crest: bool = false) -> void:
 	# The core samples are emitted separately; the outer edge is always exact base.
+	var edge := b if from_base else a
+	var offset := edge.y-definition.terrain_height(edge.x,z)
 	for i in range(0,6) if from_base else range(1,7):
 		var t := float(i)/6.0
 		var point := a.lerp(b,t)
-		var edge := b if from_base else a
 		var strength := smoothstep(0.0,1.0,t if from_base else 1.0-t)
-		var offset := edge.y-definition.terrain_height(edge.x,z)
-		point.y = definition.terrain_height(point.x,z)+offset*strength
-		var color := _snow(point.x,z)
+		var ground := definition.terrain_height(point.x,z)
+		point.y = ground+offset*strength
+		var color := _snow(point.x,z,ground)
 		if crest:
 			point.y=FrozenWavesFormations.shelf_height(z,t,point.y)
 			color=color.lerp(Color(0.22,0.70,0.78),FrozenWavesFormations.shelf_strength(z)*sin(t*PI)*0.84)
@@ -456,7 +570,10 @@ void fragment() {
 
 # Visual-only horizon ring. Inner perimeter samples the exact playable
 # boundary; no overlapping ground, collision, routes or spawn locations.
-func _build_distant_range() -> void:
+func _build_distant_range(key: String) -> void:
+	if horizon_cache != null and horizon_cache_key == key:
+		_attach_horizon(horizon_cache)
+		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const RINGS := 9
@@ -485,17 +602,25 @@ func _build_distant_range() -> void:
 			var y := lerpf(base,h,blend)
 			var color := PeakRangeTerrain.color(x,z,y).lerp(Color(0.57,0.72,0.83),float(ring)*0.065)
 			row.append([Vector3(x,y,z),color])
+			if i%64==0: await _checkpoint()
 		rows.append(row)
 	for ring in range(RINGS-1):
 		for i in range(SEGMENTS):
 			var j := (i+1)%SEGMENTS
 			_vertex(st,rows[ring][i]); _vertex(st,rows[ring+1][i]); _vertex(st,rows[ring+1][j])
 			_vertex(st,rows[ring][i]); _vertex(st,rows[ring+1][j]); _vertex(st,rows[ring][j])
+			if i%64==0: await _checkpoint()
 	st.index()
 	st.generate_normals()
+	var mesh := st.commit()
+	horizon_cache = mesh
+	horizon_cache_key = key
+	_attach_horizon(mesh)
+
+func _attach_horizon(mesh: ArrayMesh) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name="DistantAlpineRange"
-	visual.mesh=st.commit()
+	visual.mesh=mesh
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo=true
 	material.roughness=0.95

@@ -9,17 +9,24 @@ const CORAL := Color(0.93,0.31,0.18)
 const DARK := Color(0.09,0.18,0.22)
 const PINE := Color(0.12,0.35,0.32)
 
-func build(data: PeakWorldDefinition) -> void:
+func build(data: PeakWorldDefinition, checkpoint: Callable = Callable()) -> void:
 	name="SurfAdventureScenery"
 	# These coordinates are macro-grid vertices, so visual bases match the
 	# coarse collision surface exactly; camps stay off the introductory line.
 	_camp(data,"SummitSurfClub","PENGUIN SURF CLUB",Vector2(-1920,-3280),2.6,true)
+	if checkpoint.is_valid(): await checkpoint.call()
 	_camp(data,"GlacierLookout","GLACIER LOOKOUT",Vector2(-2160,-1440),2.0,false)
+	if checkpoint.is_valid(): await checkpoint.call()
 	_camp(data,"RiverBaseCamp","RIVER BASE CAMP",Vector2(-1880,2720),2.8,true)
+	if checkpoint.is_valid(): await checkpoint.call()
 	_forest(data)
+	if checkpoint.is_valid(): await checkpoint.call()
 	_populate_camps()
+	if checkpoint.is_valid(): await checkpoint.call()
 	_natural_assets(data)
+	if checkpoint.is_valid(): await checkpoint.call()
 	_camp_props()
+	if checkpoint.is_valid(): await checkpoint.call()
 	_exploration_shelters(data)
 
 func _clear_site(data: PeakWorldDefinition,xz: Vector2,buffer: int) -> bool:
