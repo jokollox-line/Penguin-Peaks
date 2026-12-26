@@ -113,3 +113,34 @@ static func technical_relief(offset: float,z: float) -> float:
 	var meadow_window := smoothstep(950.0,1200.0,z)*(1.0-smoothstep(1850.0,2150.0,z))
 	var meadow := -9.0*exp(-pow((offset-meadow_line)/125.0,2.0))*meadow_window
 	return avalanche+falls_cross*falls+meadow
+
+# Route metadata for discovery, map overlays and future start gates.
+static func freeride_routes() -> Array[Dictionary]:
+	return [
+		{"id":"classic","name":"Classic Descent","difficulty":1,"offset":0.0,"start_z":-3400.0,"end_z":2240.0},
+		{"id":"west_gully","name":"West Gully","difficulty":2,"offset":-260.0,"start_z":-2800.0,"end_z":-650.0},
+		{"id":"freestyle_ridge","name":"Freestyle Ridge","difficulty":3,"offset":300.0,"start_z":-1900.0,"end_z":1200.0},
+		{"id":"avalanche_pass","name":"Avalanche Pass","difficulty":4,"offset":-570.0,"start_z":-2800.0,"end_z":-400.0},
+		{"id":"frozen_falls","name":"Frozen Falls","difficulty":4,"offset":570.0,"start_z":-1450.0,"end_z":1150.0},
+		{"id":"glacier_meadows","name":"Glacier Meadows","difficulty":1,"offset":420.0,"start_z":1200.0,"end_z":1850.0}
+	]
+
+static func freeride_center(route_id: String,z: float) -> float:
+	match route_id:
+		"west_gully": return SUMMIT_X-260.0+45.0*sin((z+2800.0)*0.004)
+		"freestyle_ridge": return SUMMIT_X+300.0+55.0*sin((z+1900.0)*0.003)
+		"avalanche_pass": return SUMMIT_X-570.0+70.0*sin((z+2900.0)*0.005)
+		"frozen_falls": return SUMMIT_X+570.0+55.0*sin((z+1200.0)*0.003)
+		"glacier_meadows": return SUMMIT_X+420.0+90.0*sin(z*0.002)
+		_: return SUMMIT_X
+
+static func freeride_route_points(route: Dictionary,spacing: float = 25.0) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var start := float(route["start_z"])
+	var finish := float(route["end_z"])
+	var count := maxi(1,ceili((finish-start)/maxf(1.0,spacing)))
+	for i in range(count+1):
+		var z := lerpf(start,finish,float(i)/float(count))
+		var x := freeride_center(str(route["id"]),z)
+		points.append(Vector3(x,height(x,z),z))
+	return points
