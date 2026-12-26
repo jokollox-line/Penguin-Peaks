@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
-sky_top_color = Color(0.13, 0.43, 0.67, 1)
+sky_top_color = Color(0.12, 0.38, 0.64, 1)
 sky_horizon_color = Color(0.77, 0.91, 0.96, 1)
 sky_curve = 0.18
 sky_energy_multiplier = 1.0
@@ -20,9 +20,12 @@ background_mode = 2
 sky = SubResource("AlpineSky")
 ambient_light_source = 2
 ambient_light_color = Color(0.64, 0.80, 0.99, 1)
-ambient_light_energy = 0.62
+ambient_light_energy = 0.72
 ambient_light_sky_contribution = 0.0
 reflected_light_source = 2
+tonemap_mode = 2
+adjustment_enabled = true
+adjustment_saturation = 1.08
 
 [node name="LightingPreset" type="Node3D"]
 
@@ -31,7 +34,7 @@ environment = SubResource("AlpineEnvironment")
 
 [node name="DirectionalLight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-38, -40, 0)
-light_energy = 1.28
+light_energy = 1.42
 light_color = Color(1, 0.88, 0.69, 1)
 shadow_enabled = true
-directional_shadow_max_distance = 240.0
+directional_shadow_max_distance = 320.0
