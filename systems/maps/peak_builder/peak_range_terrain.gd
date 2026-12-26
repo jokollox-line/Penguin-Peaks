@@ -95,4 +95,21 @@ static func freeride_relief(x: float,z: float) -> float:
 	var central_guard := smoothstep(100.0,175.0,absf(offset))
 	# West: a winding recessed gully. East: broad rolling freestyle terrain.
 	var rollers := 13.0*sin((z+1900.0)*0.045)+5.0*sin((z+1900.0)*0.09)
-	return central_guard*(-32.0*west+east*rollers)
+	return central_guard*(-32.0*west+east*rollers+technical_relief(offset,z))
+
+# Additional corridors are outside the central race and the first two freeride lines.
+static func technical_relief(offset: float,z: float) -> float:
+	var avalanche_line := -570.0+70.0*sin((z+2900.0)*0.005)
+	var avalanche_window := smoothstep(-3200.0,-2800.0,z)*(1.0-smoothstep(-400.0,100.0,z))
+	var avalanche_cross := (offset-avalanche_line)/95.0
+	var avalanche := avalanche_window*(-48.0*exp(-avalanche_cross*avalanche_cross)+18.0*exp(-pow((absf(avalanche_cross)-1.4)/0.55,2.0)))
+	var falls_line := 570.0+55.0*sin((z+1200.0)*0.003)
+	var falls_cross := exp(-pow((offset-falls_line)/100.0,2.0))
+	var falls := 0.0
+	for lip in [-1250.0,-500.0,250.0,950.0]:
+		var d := z-float(lip)
+		falls += 18.0*exp(-pow((d+45.0)/55.0,2.0))-24.0*exp(-pow((d-65.0)/85.0,2.0))
+	var meadow_line := 420.0+90.0*sin(z*0.002)
+	var meadow_window := smoothstep(950.0,1200.0,z)*(1.0-smoothstep(1850.0,2150.0,z))
+	var meadow := -9.0*exp(-pow((offset-meadow_line)/125.0,2.0))*meadow_window
+	return avalanche+falls_cross*falls+meadow
