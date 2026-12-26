@@ -23,6 +23,7 @@ var summit_descent := false
 var river_reached := false
 var descent_elapsed := 0.0
 var reset_count := 0
+var alpine_audio: Dictionary = {}
 
 func _ready() -> void:
 	data = PeakWorldDefinition.current_world()
@@ -66,6 +67,7 @@ func _ready() -> void:
 	hud.add_theme_constant_override("shadow_offset_x",2)
 	hud.add_theme_constant_override("shadow_offset_y",2)
 	layer.add_child(hud)
+	_setup_alpine_audio()
 	_reset(lane)
 
 func _spawn_position() -> Vector3:
@@ -114,6 +116,7 @@ func _physics_process(delta: float) -> void:
 	if penguin == null:
 		return
 	var p := penguin.position
+	_update_alpine_audio(delta)
 	if p.x<PeakWorldDefinition.X_MIN-3 or p.x>PeakWorldDefinition.X_MAX+3 or p.z<PeakWorldDefinition.Z_MIN-3 or p.z>PeakWorldDefinition.Z_MAX+3 or p.y<-10:
 		reset_count+=1
 		_reset(lane)
@@ -286,3 +289,44 @@ void fragment() {
 		add_child(cloud)
 		cloud.position=Vector3(cos(angle)*distance,rng.randf_range(360.0,720.0),sin(angle)*distance)
 		cloud.rotation.y=angle
+
+# Optional licensed audio assets. Missing clips never block gameplay.
+func _setup_alpine_audio() -> void:
+	for key in ["wind","forest","ice","river","surf"]:
+		var path := "res://assets/audio/alpine/%s.ogg" % key
+		if not ResourceLoader.exists(path):
+			continue
+		var clip := load(path) as AudioStreamOggVorbis
+		if clip==null:
+			continue
+		clip=clip.duplicate() as AudioStreamOggVorbis
+		clip.loop=true
+		var player := AudioStreamPlayer.new()
+		player.name="Ambience_"+key
+		player.stream=clip
+		player.volume_db=-60.0
+		add_child(player)
+		player.play()
+		alpine_audio[key]=player
+
+func _update_alpine_audio(delta: float) -> void:
+	if alpine_audio.is_empty():
+		return
+	var p := penguin.position
+	var speed := penguin.velocity.length()
+	var altitude := smoothstep(200.0,1500.0,p.y)
+	var river := 1.0-smoothstep(100.0,400.0,PeakRangeTerrain.river_distance(p.x,p.z))
+	var forest := (1.0-smoothstep(100.0,300.0,p.y))*(1.0-river)
+	var targets := {
+		"wind": lerpf(0.10,0.65,altitude)+0.15*smoothstep(5.0,30.0,speed),
+		"forest": forest*0.25,
+		"ice": (1.0-forest)*0.12,
+		"river": river*0.30,
+		"surf": smoothstep(2.0,28.0,speed)*0.55 if penguin.grounded else 0.0
+	}
+	for key in alpine_audio:
+		var player := alpine_audio[key] as AudioStreamPlayer
+		var target := linear_to_db(maxf(0.001,float(targets[key])))
+		player.volume_db=lerpf(player.volume_db,target,1.0-exp(-delta*3.0))
+		if key=="surf":
+			player.pitch_scale=lerpf(0.85,1.25,smoothstep(2.0,30.0,speed))
