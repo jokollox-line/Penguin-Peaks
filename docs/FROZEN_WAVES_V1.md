@@ -3,7 +3,7 @@
 ## Intent
 
 The 10 × 10 km Alpine Surf Adventure range does not get bigger. Frozen Waves
-adds a long, authored, technical line to the eastern shoulder of the original
+adds a long, authored, technical line to the separate shoulder of the original
 summit descent, culminating on the same frozen river. It is not a separate
 scene, duplicated terrain or independently loaded level.
 
@@ -14,8 +14,9 @@ scene, duplicated terrain or independently loaded level.
 - 68 m riding span, broad sculpted alternating crossbanks, curved centerline,
   native terrain shoulder and recovery outside the timed route. Fixed authored
   geometry rather than a random seed-generated module.
-- Race HUD tracks both mandatory airborne transfers. Landing in the lower
-  ravine invalidates the run without removing the surrounding free-roam terrain.
+- Race HUD tracks two alternating bank gates and both mandatory airborne
+  transfers. Missing a bank gate or landing in the lower ravine invalidates
+  the timed run without removing the surrounding free-roam terrain.
   Reload/reset returns to the start.
 - [Race] > Frozen Waves, or explore/pick it on the mountain map. Existing courses,
   summit descent and their coordinates remain intact. On a fresh world and
@@ -45,21 +46,23 @@ removed.
 From rest, W plus A/D steering based on current position/velocity (no
 position or velocity injection during the completed run):
 
-| Metric | First successful run |
+| Metric | Bank-gated run |
 | --- | ---: |
-| Simulated timed run | 165.88 s (2:46) |
+| Simulated timed run | 165.10 s (2:45) |
+| Mandatory bank gates | 2/2 |
 | Mandatory natural transfers | 2/2 |
 | Resets | 0 |
-| Actual SURF state | 31.85 s |
-| Airborne | 17.00 s |
-| Peak speed | 30.45 m/s (109.6 km/h) |
-| Lateral centerline tracking max error | 6.92 m |
+| Actual SURF state | 32.68 s |
+| Airborne | 18.07 s |
+| Peak speed | 30.43 m/s (109.6 km/h) |
+| Lateral centerline tracking max error | 21.73 m (deliberate bank excursion) |
 | Complete terrain | 193 chunks, 613,490 triangles |
-| Cold headless terrain build | 8,032 ms |
+| Cold headless terrain build | 8,711 ms |
 
 The test exercises actual collider rays, save/load, old-world migration,
 course protection, an invalid low river seed, input-driven physical
-completion, negative gap acceptance and retry. The old summit test also
+completion, negative gap acceptance, a forward-only run that fails the
+first bank gate, and retry. The old summit test also
 runs with the signature geometry installed.
 
 Automated physics is not a human skill or GPU graphics benchmark. The line

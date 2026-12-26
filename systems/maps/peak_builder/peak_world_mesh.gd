@@ -66,6 +66,8 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 		if route.is_frozen_waves() and not preview:
 			for i in range(FrozenWavesProfile.GAPS.size()):
 				_gate(lane,FrozenWavesProfile.gap_launch_z(i)-28.0,"TRANSFER %d/%d" % [i+1,FrozenWavesProfile.GAPS.size()])
+			for i in range(FrozenWavesProfile.BANK_GATES.size()):
+				_wave_bank_gate(lane,i)
 
 func _landmark(title: String,x: float,z: float,scale_m: float) -> void:
 	var label := Label3D.new()
@@ -347,4 +349,27 @@ func _gate(lane: int,z: float,label_text: String) -> void:
 	label.pixel_size = 0.018
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = center+Vector3.UP*5.2
+	add_child(label)
+
+func _wave_bank_gate(lane: int,index: int) -> void:
+	var z := FrozenWavesProfile.bank_gate_z(index)
+	var center_u := float(FrozenWavesProfile.BANK_GATES[index][1])/FrozenWavesProfile.HALF_WIDTH
+	var material := StandardMaterial3D.new()
+	material.albedo_color=Color(0.96,0.35,0.12)
+	for side in [-1.0,1.0]:
+		var u: float=center_u+float(side)*FrozenWavesProfile.BANK_GATE_RADIUS/FrozenWavesProfile.HALF_WIDTH
+		var pole := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size=Vector3(0.45,5.0,0.45)
+		pole.mesh=box
+		pole.material_override=material
+		add_child(pole)
+		pole.position=definition.route_point(lane,z,u)+Vector3.UP*2.5
+	var label := Label3D.new()
+	label.text="BANK %d/%d • CARVE THROUGH" % [index+1,FrozenWavesProfile.BANK_GATES.size()]
+	label.font_size=96
+	label.pixel_size=0.024
+	label.modulate=Color(1.0,0.90,0.65)
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=definition.route_point(lane,z,center_u)+Vector3.UP*6.0
 	add_child(label)

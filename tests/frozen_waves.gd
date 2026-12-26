@@ -71,6 +71,9 @@ func _run() -> void:
 		var pos := play.penguin.position
 		var t := pos.z-route.anchor.y
 		var desired_x := FrozenWavesProfile.center_x(t+6.0)
+		for gate in FrozenWavesProfile.BANK_GATES:
+			var relative: float=t-float(gate[0])
+			desired_x+=float(gate[1])*smoothstep(-170.0,-28.0,relative)*(1.0-smoothstep(18.0,170.0,relative))
 		var error := desired_x-pos.x-play.penguin.velocity.x*1.1
 		if error>2.5:
 			Input.action_press("move_left")
@@ -91,12 +94,12 @@ func _run() -> void:
 		max_error=maxf(max_error,absf(pos.x-FrozenWavesProfile.center_x(t)))
 		timed=timed or play.start_time>=0
 		if tick%600==0:
-			print("WAVE tick=",tick," p=",play.penguin.position," v=",play.penguin.velocity," state=",play.penguin.movement_state," timer=",play.start_time," gaps=",play.wave_gap_index)
+			print("WAVE tick=",tick," p=",play.penguin.position," v=",play.penguin.velocity," state=",play.penguin.movement_state," timer=",play.start_time," gaps=",play.wave_gap_index," banks=",play.wave_bank_index," missed=",play.wave_failure)
 		if play.finished or play.reset_count>0 or (timed and play.start_time<0):
 			break
 	for action in ["move_forward","move_left","move_right"]: Input.action_release(action)
-	print("WAVE RUN finish=",play.finished," time=",play.elapsed," gaps=",play.wave_gap_index," resets=",play.reset_count," surf_s=",float(surf)/60.0," air_s=",float(air)/60.0," frames=",frames," peak=",peak," steering_frames=",steering," max_error=",max_error," end=",play.penguin.position)
-	check("real steered run finishes both mandatory jumps",play.finished and play.wave_gap_index==2 and play.reset_count==0)
+	print("WAVE RUN finish=",play.finished," time=",play.elapsed," gaps=",play.wave_gap_index," banks=",play.wave_bank_index," missed=",play.wave_failure," resets=",play.reset_count," surf_s=",float(surf)/60.0," air_s=",float(air)/60.0," frames=",frames," peak=",peak," steering_frames=",steering," max_error=",max_error," end=",play.penguin.position)
+	check("real steered run finishes both bank gates and mandatory jumps",play.finished and play.wave_gap_index==2 and play.wave_bank_index==2 and play.reset_count==0)
 	check("line has meaningful surf and air time",float(surf)/float(frames)>0.12 and air>=360 and steering>120)
 	check("signature run is a 90–180 second challenge",play.elapsed>=90.0 and play.elapsed<=180.0)
 	check("finish ties into the frozen river",PeakRangeTerrain.river_reached(play.penguin.position) and play.penguin.grounded)
@@ -113,6 +116,16 @@ func _run() -> void:
 	await physics_frame
 	check("falling into gap cannot count as a successful transfer",play.start_time<0 and not play.finished and play.wave_gap_index==0)
 	play._reset(play.lane)
-	check("restart restores signature start and clears transfers",play.penguin.position.distance_to(world.route_point(play.lane,route.anchor.y,0.0))<1.5 and play.wave_gap_index==0 and not play.finished)
+	check("restart restores signature start and clears transfers",play.penguin.position.distance_to(world.route_point(play.lane,route.anchor.y,0.0))<1.5 and play.wave_gap_index==0 and play.wave_bank_index==0 and not play.finished)
+	var forward_timed := false
+	Input.action_press("move_forward")
+	for i in range(5000):
+		await physics_frame
+		forward_timed=forward_timed or play.start_time>=0.0
+		if forward_timed and play.start_time<0.0: break
+		if play.finished or play.reset_count>0: break
+	Input.action_release("move_forward")
+	print("FORWARD ONLY bank_count=",play.wave_bank_index," finish=",play.finished," reason=",play.wave_failure)
+	check("holding W alone misses a timed bank gate",forward_timed and play.start_time<0.0 and play.wave_failure.begins_with("Missed bank") and not play.finished)
 	print("FROZEN WAVES failures=",failures)
 	quit(failures)

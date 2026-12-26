@@ -10,6 +10,9 @@ const GAP_WIDTH := 10.0
 const GAPS := [720.0,2050.0]
 const GAP_DEPTH := 14.0
 const HALF_WIDTH := 34.0
+# Ordered timed checkpoints on opposite bank faces; free roam stays open.
+const BANK_GATES := [[360.0,-22.0],[1680.0,22.0]]
+const BANK_GATE_RADIUS := 10.0
 
 static func module() -> ParametricCourseModule:
 	var m := ParametricCourseModule.new()
@@ -73,3 +76,10 @@ static func gap_launch_z(index: int) -> float:
 
 static func gap_catch_z(index: int) -> float:
 	return gap_launch_z(index)+GAP_WIDTH
+
+
+static func bank_gate_z(index: int) -> float:
+	return float(ANCHOR.y)+float(BANK_GATES[index][0])
+
+static func bank_gate_x(index: int) -> float:
+	return center_x(float(BANK_GATES[index][0]))+float(BANK_GATES[index][1])
