@@ -297,7 +297,7 @@ func terrain_height(x: float,z: float) -> float:
 	var outside_legacy := maxf(maxf(absf(x)-256.0,-128.0-z),z-512.0)
 	if outside_legacy<=0.0:
 		return _alpine_v2_height(x,z)
-	var broad := PeakRangeTerrain.height(x,z)
+	var broad := PeakRangeTerrain.height(x,z)+_landscape_displacement(x,z)
 	if outside_legacy>=480.0:
 		return broad
 	return lerpf(_alpine_v2_height(x,z),broad,smoothstep(0.0,480.0,outside_legacy))
@@ -347,3 +347,22 @@ func route_point(lane: int,z: float,u: float) -> Vector3:
 	var strength := smoothstep(-24.0,0.0,local_z)*(1.0-smoothstep(route.length_m(),route.length_m()+36.0,local_z))
 	point.y = lerpf(terrain_height(point.x,z),point.y,strength)
 	return point
+
+# Deterministic signed height field, sampled by both render and collision.
+# Protect the full glacier spine, river basin, and registered route footprints.
+func _landscape_displacement(x: float,z: float) -> float:
+	var mask := smoothstep(1500.0,2100.0,absf(x-PeakRangeTerrain.SUMMIT_X))
+	mask *= smoothstep(650.0,1100.0,PeakRangeTerrain.river_distance(x,z))
+	if mask<=0.0:
+		return 0.0
+	for route in routes:
+		var area := route.footprint()
+		var dx := maxf(maxf(float(area.position.x)-x,x-float(area.end.x)),0.0)
+		var dz := maxf(maxf(float(area.position.y)-z,z-float(area.end.y)),0.0)
+		mask *= smoothstep(160.0,480.0,Vector2(dx,dz).length())
+		if mask<=0.0:
+			return 0.0
+	var ridge := 1.0-absf(sin(x*0.008+z*0.005+0.65*sin(z*0.003)))
+	var erosion := sin(x*0.017-z*0.011+sin(z*0.007))
+	var folds := sin(x*0.004+z*0.006)
+	return mask*(18.0*(ridge-0.5)+5.0*erosion+9.0*folds)
