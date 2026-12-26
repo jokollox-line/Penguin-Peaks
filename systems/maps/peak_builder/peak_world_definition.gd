@@ -90,7 +90,7 @@ static func _generate_route(value: int) -> Array:
 ## Explicit single-creator replacement of one selected test route.
 ## A new document is returned so the caller can validate, undo and save atomically.
 func regenerate_route(lane: int,value: int) -> PeakWorldDefinition:
-	if lane < 0 or lane >= routes.size() or value < 1 or value > DeterministicCourseGenerator.MAX_SEED:
+	if lane < 0 or lane >= routes.size() or value < 1 or value > DeterministicCourseGenerator.MAX_SEED or routes[lane].is_frozen_waves():
 		return null
 	var next := copy_world()
 	var old := next.routes[lane]
@@ -99,7 +99,7 @@ func regenerate_route(lane: int,value: int) -> PeakWorldDefinition:
 		return null
 	replacement.course_id = old.course_id
 	next.routes[lane] = replacement
-	return next if next.validate().is_empty() else null
+	return next if next.validate().is_empty() and next._finish_above_reset(lane) else null
 
 ## Seed alone always maps to the same location, independent of occupied courses.
 ## The domain allows the shortest legal profile plus approach/exit blends.
@@ -137,7 +137,13 @@ func create_course(value: int,location: Vector2 = Vector2.INF) -> PeakWorldDefin
 	route.course_id = "line-%d-%d-%d" % [value,anchor.x,anchor.y]
 	var next := copy_world()
 	next.routes.append(route)
-	return next if next.validate().is_empty() else null
+	return next if next.validate().is_empty() and next._finish_above_reset(next.routes.size()-1) else null
+
+# Reject newly generated unfinishable lines; don't silently drop an old
+# saved route just because it predates this placement guard.
+func _finish_above_reset(lane: int) -> bool:
+	var route := routes[lane]
+	return route_point(lane,route.anchor.y+route.length_m()-4.0,0.0).y>=-9.0
 
 ## The proven transfer can be registered at any unused geographical pin.
 ## It stays fixed until variable-length jump validation is implemented.
@@ -159,6 +165,26 @@ func create_transfer_course(value: int,location: Vector2) -> PeakWorldDefinition
 func with_showcase() -> PeakWorldDefinition:
 	# Stable authored location on the western mountain; never replace any route.
 	return create_transfer_course(2412,Vector2(-180,-8))
+
+## Install the authored signature line only if its geographical footprint is
+## unoccupied. Never replace or silently move user lines.
+func with_frozen_waves() -> PeakWorldDefinition:
+	if routes.size()>=MAX_COURSES:
+		return null
+	var next := copy_world()
+	var route := PeakRoute.new()
+	route.course_id=FrozenWavesProfile.ID
+	route.anchor=FrozenWavesProfile.ANCHOR
+	route.course_seed=TERRAIN_SEED
+	route.modules.append(FrozenWavesProfile.module())
+	next.routes.append(route)
+	return next if next.validate().is_empty() else null
+
+func _with_default_waves() -> PeakWorldDefinition:
+	if routes.any(func(route): return route.is_frozen_waves()):
+		return self
+	var next := with_frozen_waves()
+	return next if next!=null else self
 
 func copy_world() -> PeakWorldDefinition:
 	var copy := PeakWorldDefinition.new()
@@ -184,9 +210,15 @@ func validate() -> String:
 			return "Each route needs 1–7 modules."
 		if route.course_seed < 0 or route.course_seed > DeterministicCourseGenerator.MAX_SEED:
 			return "Invalid course seed."
+		if route.course_id==FrozenWavesProfile.ID and not route.is_frozen_waves():
+			return "Frozen Waves is an authored signature line, not a replaceable test module."
 		for m in route.modules:
 			if m == null:
 				return "Unknown module template."
+			if m.id==FrozenWavesProfile.MODULE_ID:
+				if not route.is_frozen_waves() or route.course_id!=FrozenWavesProfile.ID or route.anchor!=FrozenWavesProfile.ANCHOR or m.length_m!=FrozenWavesProfile.LENGTH-24 or m.extra_drop!=0 or m.bank_delta!=0 or m.width_delta!=0 or m.lateral!=0 or m.bias!=0 or m.double_curve:
+					return "Frozen Waves uses a fixed, tested mountain profile."
+				continue
 			if m.is_transfer():
 				if route.modules.size()!=1 or m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
 					return "Glacier Transfer must remain a standalone fixed 82m module while its trajectory is validated."
@@ -233,18 +265,17 @@ static func load_world(path: String = SAVE_PATH) -> PeakWorldDefinition:
 	if not FileAccess.file_exists(path):
 		return null
 	var data := ResourceLoader.load(path,"",ResourceLoader.CACHE_MODE_IGNORE) as PeakWorldDefinition
-	if data != null and data.routes.size()==3:
-		# Older Resources may omit a version field equal to their original default.
-		var legacy := data.version in [1,2]
-		if data.version == VERSION:
-			legacy = data.routes.all(func(route): return route != null and route.course_id.is_empty())
-		if legacy:
+	if data != null:
+		# V2 stored explicit geographic course IDs and anchors. Upgrade its
+		# version without resetting any named route, including 4+ route worlds.
+		var no_ids := data.routes.size()==3 and data.routes.all(func(route): return route != null and route.course_id.is_empty())
+		if data.version in [1,2,VERSION] and no_ids:
 			for i in range(3):
-				if data.routes[i]==null:
-					return null
 				data.routes[i].course_id = "summit-%02d" % (i+1)
 				data.routes[i].anchor = Vector2i(int(LANE_X[i]),0)
-			data.version = VERSION
+			data.version=VERSION
+		elif data.version==2 and data.routes.all(func(route): return route!=null and not route.course_id.is_empty()):
+			data.version=VERSION
 	if data == null or not data.validate().is_empty():
 		return null
 	return data
@@ -255,10 +286,10 @@ static func current_world() -> PeakWorldDefinition:
 		return working.copy_world()
 	var saved := load_world()
 	if saved != null:
-		return saved
+		return saved._with_default_waves()
 	var fresh := generate(TERRAIN_SEED)
 	var showcase := fresh.with_showcase()
-	return showcase if showcase != null else fresh
+	return (showcase if showcase != null else fresh)._with_default_waves()
 
 ## Mountain-first heightfield. Shared summit shoulder and valley provide traversable connections.
 func terrain_height(x: float,z: float) -> float:
@@ -303,6 +334,8 @@ func _core_height(x: float,z: float) -> float:
 
 func route_point(lane: int,z: float,u: float) -> Vector3:
 	var route := routes[lane]
+	if route.is_frozen_waves():
+		return FrozenWavesProfile.point(z,u)
 	var x := float(route.anchor.x)
 	var local_z := z-float(route.anchor.y)
 	var base_y := terrain_height(x,route.anchor.y)

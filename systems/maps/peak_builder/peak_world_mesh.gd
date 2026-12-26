@@ -59,8 +59,15 @@ func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int
 		_landmark("FROZEN RIVER",PeakRangeTerrain.SUMMIT_X-35,PeakRangeTerrain.river_z(PeakRangeTerrain.SUMMIT_X),0.20)
 	for lane in range(data.routes.size()):
 		var route := data.routes[lane]
+		if route.is_frozen_waves() and preview:
+			_landmark("FROZEN WAVES",route.anchor.x,route.anchor.y,1.3)
 		_gate(lane,route.anchor.y+3.0,"START")
 		_gate(lane,route.anchor.y+route.length_m()-4.0,"FINISH")
+		if route.is_frozen_waves() and not preview:
+			for i in range(FrozenWavesProfile.GAPS.size()):
+				_gate(lane,FrozenWavesProfile.gap_launch_z(i)-28.0,"TRANSFER %d/%d" % [i+1,FrozenWavesProfile.GAPS.size()])
+			for i in range(FrozenWavesProfile.BANK_GATES.size()):
+				_wave_bank_gate(lane,i)
 
 func _landmark(title: String,x: float,z: float,scale_m: float) -> void:
 	var label := Label3D.new()
@@ -174,10 +181,15 @@ func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D
 	for lane in order:
 		if region.encloses(definition.routes[lane].footprint()):
 			local_order.append(lane)
-	for chunk_z in range(region.position.y,region.end.y,64):
+	# Use larger collision chunks for the long authored signature while
+	# retaining the precise metre-by-metre lip and catch geometry.
+	var chunk_length := 64
+	if local_order.size()==1 and definition.routes[local_order[0]].is_frozen_waves():
+		chunk_length=256
+	for chunk_z in range(region.position.y,region.end.y,chunk_length):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for z in range(chunk_z,mini(chunk_z+64,region.end.y)):
+		for z in range(chunk_z,mini(chunk_z+chunk_length,region.end.y)):
 			var left := region.position.x
 			for lane in local_order:
 				var area := definition.routes[lane].footprint()
@@ -265,6 +277,8 @@ func _route_row(lane: int,z: int,selected_lane: int,selected_module: int) -> Arr
 		var u := -1.0+float(i)*0.2
 		var point := definition.route_point(lane,z,u)
 		var color: Color = ICE[lane%ICE.size()].lerp(SNOW,absf(u)*0.7) if active else SNOW
+		if route.is_frozen_waves() and active:
+			color=Color(0.11,0.60,0.72).lerp(Color(0.82,0.94,0.96),pow(absf(u),1.6)*0.72)
 		if highlight:
 			color = color.lerp(Color(1.0,0.86,0.3),0.75)
 		result.append([point,color])
@@ -330,9 +344,32 @@ func _gate(lane: int,z: float,label_text: String) -> void:
 		add_child(pole)
 		pole.position = definition.route_point(lane,z,side)+Vector3.UP*2.0
 	var label := Label3D.new()
-	label.text = "ROUTE %d  ·  %s" % [lane+1,label_text]
+	label.text = ("%s  ·  %s" % [definition.routes[lane].display_name().to_upper(),label_text]) if definition.routes[lane].is_frozen_waves() else ("ROUTE %d  ·  %s" % [lane+1,label_text])
 	label.font_size = 100
 	label.pixel_size = 0.018
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = center+Vector3.UP*5.2
+	add_child(label)
+
+func _wave_bank_gate(lane: int,index: int) -> void:
+	var z := FrozenWavesProfile.bank_gate_z(index)
+	var center_u := float(FrozenWavesProfile.BANK_GATES[index][1])/FrozenWavesProfile.HALF_WIDTH
+	var material := StandardMaterial3D.new()
+	material.albedo_color=Color(0.96,0.35,0.12)
+	for side in [-1.0,1.0]:
+		var u: float=center_u+float(side)*FrozenWavesProfile.BANK_GATE_RADIUS/FrozenWavesProfile.HALF_WIDTH
+		var pole := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size=Vector3(0.45,5.0,0.45)
+		pole.mesh=box
+		pole.material_override=material
+		add_child(pole)
+		pole.position=definition.route_point(lane,z,u)+Vector3.UP*2.5
+	var label := Label3D.new()
+	label.text="BANK %d/%d • CARVE THROUGH" % [index+1,FrozenWavesProfile.BANK_GATES.size()]
+	label.font_size=96
+	label.pixel_size=0.024
+	label.modulate=Color(1.0,0.90,0.65)
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=definition.route_point(lane,z,center_u)+Vector3.UP*6.0
 	add_child(label)

@@ -18,6 +18,7 @@ checks = [
     ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
     ("Peak Route Graph", ["--script", "tests/peak_route_graph.gd"], "PEAK ROUTE GRAPH failures=0"),
     ("Summit Descent", ["--fixed-fps", "60", "--script", "tests/summit_descent.gd"], "SUMMIT DESCENT failures=0"),
+    ("Frozen Waves", ["--fixed-fps", "60", "--script", "tests/frozen_waves.gd"], "FROZEN WAVES failures=0"),
     ("Alpine Mountain", ["--fixed-fps", "60", "--script", "tests/alpine_world.gd"], "ALPINE WORLD failures=0"),
     ("Peak Builder", ["--fixed-fps", "60", "--script", "tests/peak_builder.gd"], "PEAK BUILDER failures=0"),
     ("Mountain Pass integration", ["--script", "tests/mountain_pass_integration.gd"], "MOUNTAIN PASS INTEGRATION failures=0"),
