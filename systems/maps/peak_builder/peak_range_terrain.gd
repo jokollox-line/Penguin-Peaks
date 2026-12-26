@@ -127,7 +127,12 @@ static func freeride_routes() -> Array[Dictionary]:
 		{"id":"twin_peaks","name":"Twin Peaks","difficulty":4,"offset":820.0,"start_z":-2700.0,"end_z":-1400.0},
 		{"id":"serpent","name":"Serpent Valley","difficulty":2,"offset":-410.0,"start_z":-100.0,"end_z":1600.0},
 		{"id":"ice_canyon","name":"Ice Canyon","difficulty":4,"offset":-820.0,"start_z":-850.0,"end_z":750.0},
-		{"id":"playground","name":"Penguin Playground","difficulty":1,"offset":790.0,"start_z":1200.0,"end_z":1800.0}
+		{"id":"playground","name":"Penguin Playground","difficulty":1,"offset":790.0,"start_z":1200.0,"end_z":1800.0},
+		{"id":"crystal_basin","name":"Crystal Basin","difficulty":2,"offset":1050.0,"start_z":-1100.0,"end_z":-500.0},
+		{"id":"spine","name":"The Spine","difficulty":4,"offset":-1050.0,"start_z":-3000.0,"end_z":-1800.0},
+		{"id":"express","name":"Glacier Express","difficulty":2,"offset":1050.0,"start_z":-3100.0,"end_z":-1700.0},
+		{"id":"dunes","name":"Snow Dunes","difficulty":2,"offset":1050.0,"start_z":-100.0,"end_z":1000.0},
+		{"id":"labyrinth","name":"The Labyrinth","difficulty":3,"offset":-1050.0,"start_z":-1200.0,"end_z":1000.0}
 	]
 
 static func freeride_center(route_id: String,z: float) -> float:
@@ -142,6 +147,11 @@ static func freeride_center(route_id: String,z: float) -> float:
 		"serpent": return SUMMIT_X-410.0+110.0*sin(z*0.006)
 		"ice_canyon": return SUMMIT_X-820.0+40.0*sin(z*0.004)
 		"playground": return SUMMIT_X+790.0
+		"crystal_basin": return SUMMIT_X+1050.0
+		"spine": return SUMMIT_X-1050.0+30.0*sin(z*0.004)
+		"express": return SUMMIT_X+1050.0
+		"dunes": return SUMMIT_X+1050.0
+		"labyrinth": return SUMMIT_X-1050.0+65.0*sin(z*0.008)
 		_: return SUMMIT_X
 
 static func freeride_route_points(route: Dictionary,spacing: float = 25.0) -> PackedVector3Array:
@@ -167,4 +177,18 @@ static func specialty_relief(offset: float,z: float) -> float:
 	var canyon_cross := (offset+820.0-40.0*sin(z*0.004))/65.0
 	var canyon := (-52.0*exp(-canyon_cross*canyon_cross)+20.0*exp(-pow((absf(canyon_cross)-1.3)/0.5,2.0)))*_route_window(z,-850.0,750.0)
 	var playground := (6.0*sin(z*0.045)+3.0*sin(z*0.075))*exp(-pow((offset-790.0)/130.0,2.0))*_route_window(z,1200.0,1800.0)
-	return pipe+twin+serpent+canyon+playground
+	return pipe+twin+serpent+canyon+playground+regional_relief(offset,z)
+
+static func regional_relief(offset: float,z: float) -> float:
+	var basin_r := pow((offset-1050.0)/155.0,2.0)+pow((z+800.0)/290.0,2.0)
+	var basin := -70.0*exp(-basin_r*2.0)+25.0*exp(-pow((sqrt(basin_r)-0.85)/0.23,2.0))
+	var spine_cross := (offset+1050.0-30.0*sin(z*0.004))/48.0
+	var ridge := 65.0*exp(-spine_cross*spine_cross)*_route_window(z,-3000.0,-1800.0)
+	var express := -38.0*exp(-pow((offset-1050.0)/105.0,2.0))*_route_window(z,-3100.0,-1700.0)
+	var dunes := (18.0*sin(z*0.035)+7.0*sin(z*0.065))*exp(-pow((offset-1050.0)/135.0,2.0))*_route_window(z,-100.0,1000.0)
+	var labyrinth := 0.0
+	for side in [-1.0,1.0]:
+		var center := -1050.0+float(side)*65.0*sin(z*0.008)
+		labyrinth -= 28.0*exp(-pow((offset-center)/48.0,2.0))
+	labyrinth *= _route_window(z,-1200.0,1000.0)
+	return basin+ridge+express+dunes+labyrinth
