@@ -67,12 +67,18 @@ func _run() -> void:
 	check("continuous actual input downhill travel exceeds 5km",play.penguin.position.z-summit.z>5000 and play.reset_count==0)
 	check("real movement reaches river grounded at water elevation",play.river_reached and play.penguin.grounded and PeakRangeTerrain.river_reached(play.penguin.position))
 	check("gravity produces downhill momentum",peak>15.0 and surf_seen)
+	check("three ordered descent splits",play.descent_splits.size()==3 and play.descent_splits[0]<play.descent_splits[1] and play.descent_splits[1]<play.descent_splits[2])
+	check("session best matches completed descent",is_equal_approx(play.descent_best,play.descent_elapsed))
+	check("peak speed recorded",play.descent_peak_speed>15.0)
+	var completed_time := play.descent_elapsed
 	var arrival := play.penguin.position
 	Input.action_press("move_forward")
 	for i in range(120): await physics_frame
 	Input.action_release("move_forward")
 	check("player can keep sliding on the river after arrival",play.penguin.grounded and play.penguin.position.z>arrival.z+8.0 and play.reset_count==0 and play.penguin.surface_type=="ice")
+	check("finish time freezes after river arrival",is_equal_approx(play.descent_elapsed,completed_time))
 	play._reset(play.lane)
 	check("restart returns to summit and clears goal",play.penguin.position.distance_to(summit)<2.0 and not play.river_reached)
+	check("retry clears telemetry but retains session best",play.descent_splits.is_empty() and play.descent_peak_speed==0.0 and play.descent_elapsed==0.0 and is_equal_approx(play.descent_best,completed_time))
 	print("SUMMIT DESCENT failures=",failures)
 	quit(failures)
