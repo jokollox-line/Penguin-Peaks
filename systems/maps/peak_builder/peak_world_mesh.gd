@@ -21,9 +21,7 @@ var detail_regions: Array[Rect2i] = []
 func build(data: PeakWorldDefinition, collision: bool = true, selected_lane: int = -1, selected_module: int = -1, preview: bool = false) -> void:
 	definition = data
 	var started := Time.get_ticks_msec()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.67
+	var material := _terrain_material()
 	var order: Array[int] = []
 	for i in range(data.routes.size()):
 		order.append(i)
@@ -180,7 +178,7 @@ func _macro_cell(st: SurfaceTool,x0: int,x1: int,z0: int,z1: int,edges: int) -> 
 	for i in range(ring.size()):
 		_vertex(st,ring[i]); _vertex(st,ring[(i+1)%ring.size()]); _vertex(st,middle)
 
-func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D,collision: bool,selected_lane: int,selected_module: int) -> void:
+func _build_detail(region: Rect2i,order: Array[int],material: Material,collision: bool,selected_lane: int,selected_module: int) -> void:
 	var local_order: Array[int] = []
 	for lane in order:
 		if region.encloses(definition.routes[lane].footprint()):
@@ -210,7 +208,7 @@ func _build_detail(region: Rect2i,order: Array[int],material: StandardMaterial3D
 		_attach(mesh,mesh.create_trimesh_shape() if collision else null,material,collision)
 	_base_cache.clear()
 
-func _attach(mesh: ArrayMesh,shape: Shape3D,material: StandardMaterial3D,collision: bool,body_name: String = "") -> void:
+func _attach(mesh: ArrayMesh,shape: Shape3D,material: Material,collision: bool,body_name: String = "") -> void:
 	var visual := MeshInstance3D.new()
 	visual.mesh=mesh
 	visual.material_override=material
@@ -383,7 +381,7 @@ func _wave_bank_gate(lane: int,index: int) -> void:
 	label.position=definition.route_point(lane,z,center_u)+Vector3.UP*6.0
 	add_child(label)
 
-func _build_frozen_formations(material: StandardMaterial3D,collision: bool,preview: bool) -> void:
+func _build_frozen_formations(material: Material,collision: bool,preview: bool) -> void:
 	for arch in [true,false]:
 		var mesh := FrozenWavesFormations.shell_mesh(arch)
 		var shape := mesh.create_trimesh_shape() if collision else null
@@ -403,3 +401,51 @@ func _formation_label(title: String,p: Vector3,preview: bool) -> void:
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.position=p+Vector3.UP*(65.0 if preview else 8.0)
 	add_child(label)
+
+# World-space procedural surface relief. No vertex displacement: the
+# authored racing surface and its collision remain exactly identical.
+func _terrain_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+varying vec3 world_pos;
+varying vec4 terrain_color;
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	terrain_color = COLOR;
+}
+float hash3(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+float noise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f*f*(3.0-2.0*f);
+	return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),
+	mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+	mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
+	mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+void fragment() {
+	vec3 base = terrain_color.rgb;
+	float ice = smoothstep(0.08,0.30,base.b-base.r);
+	float broad = noise3(world_pos*0.055);
+	float detail_fade = 1.0-smoothstep(35.0,180.0,length(VERTEX));
+	float fine = noise3(world_pos*2.8);
+	float strata = sin(world_pos.y*0.42+noise3(world_pos*0.12)*4.0);
+	float relief = (fine-0.5)*mix(0.025,0.009,ice)*detail_fade;
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 r1 = cross(dy,NORMAL);
+	vec3 r2 = cross(NORMAL,dx);
+	float det = dot(dx,r1);
+	vec3 gradient = sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);
+	NORMAL = normalize(max(abs(det),0.000001)*NORMAL-gradient);
+	ALBEDO = base * (0.92+0.14*broad+0.035*strata*ice+0.06*(fine-0.5)*detail_fade);
+	ROUGHNESS = mix(0.88,0.29,ice);
+	SPECULAR = mix(0.25,0.52,ice);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader=shader
+	return material
