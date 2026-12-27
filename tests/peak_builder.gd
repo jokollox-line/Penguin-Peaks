@@ -134,6 +134,22 @@ func _run() -> void:
 			visible_controls = visible_controls and root.get_visible_rect().has_point(control.get_global_rect().get_center())
 	check("editor controls fit 1280x720 viewport",visible_controls)
 	var initial := editor.data.fingerprint()
+	var locked_index := -1
+	var library := PeakWorldDefinition.builder_templates()
+	for i in range(library.size()):
+		if library[i].id=="snow_shelf": locked_index=i
+	check("all thirty catalog templates plus transfer are exposed",editor.template_picker.item_count==31 and locked_index>=0)
+	if locked_index>=0:
+		editor.template_picker.select(locked_index)
+		editor._replace()
+		var descent := editor.inputs["extra_drop"] as SpinBox
+		check("fixed snow shelf displays negative drop without clamping",editor.data.routes[0].modules[editor.module_index].id=="snow_shelf" and is_equal_approx(descent.value,-0.7) and not descent.editable)
+		var fixed_fingerprint := editor.data.fingerprint()
+		editor._apply()
+		check("apply cannot modify exact fixed template",editor.data.fingerprint()==fixed_fingerprint)
+		editor._undo()
+		check("undo restores normal editable bounds",editor.data.fingerprint()==initial and descent.editable and is_equal_approx(descent.min_value,0.0))
+		editor.template_picker.select(0)
 	editor.seed_field.text = "756312"
 	editor._generate()
 	check("editor seed only regenerates selected route",editor.data.routes[0].course_seed==756312 and editor.data.routes[1].course_seed==data.routes[1].course_seed and editor.data.routes[2].course_seed==data.routes[2].course_seed)

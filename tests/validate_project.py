@@ -21,6 +21,7 @@ checks = [
     ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
     ("Terrain module traversal", ["--fixed-fps", "60", "--script", "tests/terrain_module_traversal.gd"], "TERRAIN MODULE TRAVERSAL failures=0"),
     ("Extra terrain modules", ["--fixed-fps", "60", "--script", "tests/extra_module_traversal.gd"], "EXTRA MODULE TRAVERSAL failures=0"),
+    ("Advanced terrain modules", ["--fixed-fps", "60", "--script", "tests/extra_module_traversal.gd", "--", "advanced"], "EXTRA MODULE TRAVERSAL failures=0"),
     ("Default terrain showcases", ["--fixed-fps", "60", "--script", "tests/default_terrain_showcases.gd"], "DEFAULT TERRAIN SHOWCASES failures=0"),
     ("Peak Route Graph", ["--script", "tests/peak_route_graph.gd"], "PEAK ROUTE GRAPH failures=0"),
     ("Peak Loading", ["--fixed-fps", "60", "--script", "tests/peak_loading.gd"], "PEAK LOADING failures=0"),

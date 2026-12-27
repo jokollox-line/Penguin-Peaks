@@ -120,7 +120,7 @@ func ride(play: PeakWorldPlaytest,lane: int,across: float) -> void:
 	var slide_frames := 0
 	var camera_ok := true
 	Input.action_press("move_forward")
-	for tick in range(1200):
+	for tick in range(maxi(1200,ceili(route.length_m()*12.0))):
 		var p := play.penguin
 		# Earn downhill momentum on the center approach before attempting a carve.
 		# Release toward the fall line after bank contact; holding uphill for

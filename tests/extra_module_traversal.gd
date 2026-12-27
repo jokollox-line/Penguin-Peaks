@@ -1,11 +1,11 @@
 extends "res://tests/terrain_module_traversal.gd"
-## Exercise eight more exact profiles with the same input harness.
+## Exercise additional exact profiles with the same input harness.
 
 func _run() -> void:
 	var data := PeakWorldDefinition.generate(2412)
 	data.routes.clear()
 	# Keep the original suite separate; this one exercises the new library.
-	var ids := PeakWorldDefinition.EXTRA_TEMPLATE_IDS
+	var ids := PeakWorldDefinition.ADVANCED_TEMPLATE_IDS if "advanced" in OS.get_cmdline_user_args() else PeakWorldDefinition.EXTRA_TEMPLATE_IDS
 	var templates: Array[ParametricCourseModule] = []
 	for module in PeakWorldDefinition.builder_templates():
 		if module.id in ids:
@@ -14,11 +14,11 @@ func _run() -> void:
 		var route := PeakRoute.new()
 		route.course_id = "qa-" + templates[i].id
 		route.course_seed = 2412
-		route.anchor = Vector2i(-200 + 44*i, 0)
+		route.anchor = Vector2i(-200 + 44*(i%10), 0 if i<10 else 124)
 		route.modules.append(templates[i])
 		data.routes.append(route)
 	var validation := data.validate()
-	check("eight additional templates accepted: "+validation,templates.size()==ids.size() and validation.is_empty())
+	check("additional templates accepted: "+validation,templates.size()==ids.size() and validation.is_empty())
 	if templates.size()!=ids.size() or not validation.is_empty():
 		quit(1)
 		return

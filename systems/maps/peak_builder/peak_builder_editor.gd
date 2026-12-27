@@ -216,11 +216,17 @@ func _refresh(rebuild: bool = true) -> void:
 
 func _update_inspector() -> void:
 	var module := data.routes[lane].modules[module_index]
+	var fixed := module.is_transfer() or data.routes[lane].is_frozen_waves() or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS
+	var bounds := {"length_m":Vector2(16,36),"extra_drop":Vector2(0,5),"bank_delta":Vector2(-1.5,2.5),
+		"width_delta":Vector2(-2,2),"lateral":Vector2(-5,5),"bias":Vector2(-1.5,1.5)}
 	for key in inputs:
 		var field := inputs[key] as SpinBox
-		field.max_value = module.length_m if key=="length_m" and (module.is_transfer() or data.routes[lane].is_frozen_waves()) else (36.0 if key=="length_m" else field.max_value)
-		field.value = float(module.get(key))
-		field.editable = not module.is_transfer() and not data.routes[lane].is_frozen_waves()
+		var value := float(module.get(key))
+		var limits: Vector2 = bounds[key]
+		field.min_value = minf(limits.x,value) if fixed else limits.x
+		field.max_value = maxf(limits.y,value) if fixed else limits.y
+		field.value = value
+		field.editable = not fixed
 
 func _rebuild_preview(loader: PeakLoadingScreen = null) -> void:
 	if is_instance_valid(mountain):
@@ -453,6 +459,9 @@ func _apply() -> void:
 		return
 	var next := data.copy_world()
 	var module := next.routes[lane].modules[module_index]
+	if module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS:
+		_status("This advanced module has fixed, tested geometry. Replace it to change profile.")
+		return
 	if module.is_transfer():
 		_status("Glacier Transfer has fixed, tested geometry. Reposition by registering a new pin.")
 		return

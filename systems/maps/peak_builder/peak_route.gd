@@ -22,7 +22,7 @@ func is_frozen_waves() -> bool:
 	return modules.size()==1 and modules[0]!=null and modules[0].id==FrozenWavesProfile.MODULE_ID
 
 func is_terrain_showcase() -> bool:
-	return course_id in ["crown-carves","crystal-bowl"]
+	return course_id in ["crown-carves","crystal-bowl","ridge-needles","emperor-chutes"]
 
 func display_name() -> String:
 	if is_frozen_waves():
