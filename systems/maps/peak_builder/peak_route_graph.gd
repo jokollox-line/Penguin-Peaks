@@ -11,15 +11,15 @@ func add_node(id: String, position: Vector3) -> bool:
 	nodes[id] = position
 	return true
 
-func add_segment(id: String, from_id: String, to_id: String, geometry_id: String) -> bool:
-	if id.is_empty() or segments.has(id) or geometry_id.is_empty() or from_id == to_id:
+func add_segment(id: String, from_id: String, to_id: String, geometry_id: String, revision: String = "1") -> bool:
+	if id.is_empty() or segments.has(id) or geometry_id.is_empty() or revision.is_empty() or from_id == to_id:
 		return false
 	if not nodes.has(from_id) or not nodes.has(to_id):
 		return false
 	for segment in segments.values():
 		if segment.geometry == geometry_id:
 			return false
-	segments[id] = {"from": from_id, "to": to_id, "geometry": geometry_id}
+	segments[id] = {"from": from_id, "to": to_id, "geometry": geometry_id, "revision":revision}
 	return true
 
 func register_race(id: String, path: Array[String]) -> bool:
@@ -59,3 +59,19 @@ func advance(race_id: String, next_index: int, crossed_segment: String) -> int:
 	if next_index < 0 or next_index >= path.size():
 		return -1
 	return next_index + 1 if path[next_index] == crossed_segment else -1
+
+## Explicit revision change of a physical segment. Dependent path hashes
+## change automatically while unrelated paths retain their existing key.
+func revise_segment(id: String, revision: String) -> bool:
+	if not segments.has(id) or revision.is_empty():
+		return false
+	segments[id]["revision"]=revision
+	return true
+
+func race_revision(id: String) -> String:
+	if not races.has(id): return ""
+	var ordered: Array=[]
+	for segment_id in races[id]:
+		var segment: Dictionary=segments[segment_id]
+		ordered.append([segment_id,segment.geometry,segment.get("revision","1"),nodes[segment.from],nodes[segment.to]])
+	return JSON.stringify(ordered).sha256_text()

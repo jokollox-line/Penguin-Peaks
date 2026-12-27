@@ -1,5 +1,6 @@
 extends SceneTree
 var failures:=0
+var observed_ghost:=false
 func _initialize()->void:
 	call_deferred("_run")
 func check(label:String,ok:bool)->void:
@@ -7,6 +8,7 @@ func check(label:String,ok:bool)->void:
 	if not ok: failures+=1
 
 func _run()->void:
+	PeakWorldPlaytest.race_record_directory="user://qa_fork_records_"+str(Time.get_ticks_usec())
 	PeakWorldDefinition.working=null
 	var data:=PeakWorldDefinition.current_world()
 	var lane:=-1
@@ -72,8 +74,18 @@ func _run()->void:
 	var left:=data.route_point(lane,start+56.0,-0.5)
 	var right:=data.route_point(lane,start+56.0,0.5)
 	check("physical snow spine separates two channels",middle.y-left.y>5.0 and middle.y-right.y>5.0 and right.x-left.x>12.0)
+	var keys:Array[String]=[]
 	for side in [-1.0,1.0]:
 		await ride(play,data,lane,side)
+		var key:=play.race_record_key
+		keys.append(key)
+		var record:=PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,key)
+		check("actual valid branch persists PB and replay",play.race_new_best and not record.is_empty() and absf(float(record.time)-play.elapsed)<0.001 and record.samples.size()>10)
+	check("left and right PB records independent",keys[0]!=keys[1])
+	var prior_left:=PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,keys[0])
+	observed_ghost=false
+	await ride(play,data,lane,-1.0)
+	check("repeat left ride displays matching local ghost",observed_ghost and play.race_record_key==keys[0] and float(play.race_best.time)<=float(prior_left.time))
 	# Real forward-only attempt: the divide must not be a valid shortcut.
 	play._reset(lane)
 	for i in range(60): await physics_frame
@@ -97,7 +109,11 @@ func _run()->void:
 	await physics_frame
 	check("switching to wrong branch cannot finish the selected path",play.start_time<0 and not play.finished and not play.junction_failure.is_empty())
 	play._reset(lane)
-	check("restart clears fork state",play.junction_index==0 and play.junction_path.is_empty() and not play.finished)
+	check("restart clears fork state",play.junction_index==0 and play.junction_path.is_empty() and not play.finished and not play.race_attempt_active and not play.ghost.visible)
+	check("invalid attempts do not create or replace records",DirAccess.get_files_at(PeakWorldPlaytest.race_record_directory).size()==2 and PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,keys[0]).time<=prior_left.time)
+	for key in keys: DirAccess.remove_absolute(PeakRaceRecords.filename(PeakWorldPlaytest.race_record_directory,key))
+	DirAccess.remove_absolute(PeakWorldPlaytest.race_record_directory)
+	PeakWorldPlaytest.race_record_directory=PeakRaceRecords.DEFAULT_DIRECTORY
 	check("audio drains",await FeedbackAudioLifetime.shutdown(self))
 	print("PHYSICAL JUNCTION failures=",failures)
 	quit(failures)
@@ -133,6 +149,7 @@ func ride(play:PeakWorldPlaytest,data:PeakWorldDefinition,lane:int,side:float)->
 		peak=maxf(peak,player.velocity.length())
 		camera_ok=camera_ok and play.camera.global_position.is_finite() and play.camera.camera.global_position.is_finite()
 		if player.movement_state==SurfMovementController.MovementState.SURF: bank_frames+=1
+		if play.ghost.visible: observed_ghost=true
 		if tick%300==0: print("TRACE ",side," ",tick," p=",player.position," path=",play.junction_path," index=",play.junction_index," timer=",play.start_time)
 		if play.finished or play.reset_count!=resets or (play.elapsed>0 and play.start_time<0): break
 	Input.action_release("move_forward")
