@@ -18,6 +18,39 @@ func _run()->void:
 	if lane<0:
 		quit(1)
 		return
+	var reverse_sculpt := "sculpt_reverse" in OS.get_cmdline_user_args()
+	var sculpted := "sculpt" in OS.get_cmdline_user_args() or reverse_sculpt
+	if reverse_sculpt:
+		data=data.sculpt_junction(lane,Vector3(-0.5,0.5,-0.5))
+	elif sculpted:
+		# Exercise the native editor, its undo history and runtime handoff.
+		PeakWorldDefinition.working=data.copy_world()
+		PeakWorldDefinition.play_route=lane
+		PeakWorldDefinition.explore_map_only=false
+		change_scene_to_file("res://scenes/maps/peak_builder/editor.tscn")
+		await process_frame
+		await process_frame
+		var editor:=current_scene as PeakBuilderEditor
+		if editor==null:
+			check("editor launches",false)
+			quit(1)
+			return
+		check("fork sculpt inspector visible",editor.junction_inspector.visible and not editor.module_inspector.visible)
+		var original:=editor.data.fingerprint()
+		editor.junction_fields[0].value=0.5
+		editor.junction_fields[1].value=-0.5
+		editor.junction_fields[2].value=0.5
+		editor._apply_junction()
+		var changed:=editor.data.fingerprint()
+		check("editor applies bounded physical edit",changed!=original and editor.data.routes[lane].junction_sculpt==Vector3(0.5,-0.5,0.5))
+		check("edited preview rebuilds only affected region",editor.mountain.reused_detail_regions==editor.mountain.detail_regions.size()-1)
+		editor._replace()
+		check("protected fork cannot be replaced",editor.data.fingerprint()==changed)
+		editor._undo()
+		check("undo restores original geometry",editor.data.fingerprint()==original)
+		editor._redo()
+		check("redo restores edit",editor.data.fingerprint()==changed)
+		data=editor.data.copy_world()
 	var route:=data.routes[lane]
 	var start:=float(route.anchor.y)+12.0
 	var graph:=PeakJunctionProfile.graph(data,lane)
@@ -30,7 +63,7 @@ func _run()->void:
 	var loaded:=PeakWorldDefinition.load_world(path)
 	check("fork exact save and reload",loaded!=null and loaded.fingerprint()==data.fingerprint())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	PeakWorldDefinition.working=null
+	PeakWorldDefinition.working=data.copy_world() if sculpted else null
 	PeakWorldDefinition.play_route=lane
 	PeakWorldDefinition.summit_descent=false
 	PeakWorldDefinition.roam_spawn=Vector3.INF
@@ -49,7 +82,7 @@ func _run()->void:
 	var space:=play.get_world_3d().direct_space_state
 	var missing:=0
 	var max_error:=0.0
-	for z in [start-1.0,start,start+1.0,start+24.0,start+45.0,start+75.0,start+100.0,start+112.0,start+113.0]:
+	for z in [start-1.0,start,start+1.0,start+11.0,start+24.0,start+45.0,start+60.0,start+75.0,start+100.0,start+112.0,start+113.0]:
 		for u in [-1.0,-0.8,-0.5,-0.2,0.0,0.2,0.5,0.8,1.0]:
 			var p:=data.route_point(lane,z,u)
 			var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*2,p-Vector3.UP*2,2))
@@ -73,7 +106,7 @@ func _run()->void:
 	var middle:=data.route_point(lane,start+56.0,0.0)
 	var left:=data.route_point(lane,start+56.0,-0.5)
 	var right:=data.route_point(lane,start+56.0,0.5)
-	check("physical snow spine separates two channels",middle.y-left.y>5.0 and middle.y-right.y>5.0 and right.x-left.x>12.0)
+	check("physical snow spine separates two channels",middle.y-left.y>(4.5 if sculpted else 5.0) and middle.y-right.y>(4.5 if sculpted else 5.0) and right.x-left.x>12.0)
 	var keys:Array[String]=[]
 	for side in [-1.0,1.0]:
 		await ride(play,data,lane,side)

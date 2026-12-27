@@ -54,7 +54,7 @@ func _detail_key(data: PeakWorldDefinition, region: Rect2i, macro_key: String, c
 		var route := data.routes[i]
 		if not region.encloses(route.footprint()):
 			continue
-		values.append([i,route.anchor,selected_module if i==selected_lane else -1])
+		values.append([i,route.anchor,selected_module if i==selected_lane else -1,route.junction_sculpt])
 		for m in route.modules:
 			values.append([m.id,m.length_m,m.extra_drop,m.bank_delta,m.width_delta,m.lateral,m.bias,m.double_curve])
 	return var_to_str(values)

@@ -14,6 +14,9 @@ var route_picker: OptionButton
 var module_list: ItemList
 var template_picker: OptionButton
 var inputs: Dictionary = {}
+var module_inspector: VBoxContainer
+var junction_inspector: VBoxContainer
+var junction_fields: Array[SpinBox] = []
 var status: Label
 var viewport: SubViewport
 var preview_root: Node3D
@@ -168,14 +171,33 @@ func _build_ui() -> void:
 	_update_camera()
 
 	var inspector := _panel(body,240)
-	_label(inspector,"MODULE INSPECTOR",18)
-	_property(inspector,"length_m","Length (m)",16,36,1)
-	_property(inspector,"extra_drop","Extra descent (m)",0,5,0.1)
-	_property(inspector,"bank_delta","Bank rise offset (m)",-1.5,2.5,0.1)
-	_property(inspector,"width_delta","Half-width offset (m)",-2,2,0.1)
-	_property(inspector,"lateral","Curvature offset (m)",-5,5,0.1)
-	_property(inspector,"bias","Bank bias (m)",-1.5,1.5,0.1)
-	_button(inspector,"Apply parameters",_apply)
+	module_inspector=VBoxContainer.new()
+	module_inspector.add_theme_constant_override("separation",8)
+	inspector.add_child(module_inspector)
+	_label(module_inspector,"MODULE INSPECTOR",18)
+	_property(module_inspector,"length_m","Length (m)",16,36,1)
+	_property(module_inspector,"extra_drop","Extra descent (m)",0,5,0.1)
+	_property(module_inspector,"bank_delta","Bank rise offset (m)",-1.5,2.5,0.1)
+	_property(module_inspector,"width_delta","Half-width offset (m)",-2,2,0.1)
+	_property(module_inspector,"lateral","Curvature offset (m)",-5,5,0.1)
+	_property(module_inspector,"bias","Bank bias (m)",-1.5,1.5,0.1)
+	_button(module_inspector,"Apply parameters",_apply)
+	junction_inspector=VBoxContainer.new()
+	junction_inspector.add_theme_constant_override("separation",8)
+	inspector.add_child(junction_inspector)
+	_label(junction_inspector,"FORK SCULPT",18)
+	for title in ["Shared approach (m)","Left channel (m)","Right channel (m)"]:
+		_label(junction_inspector,title,14)
+		var field := SpinBox.new()
+		field.min_value=-PeakJunctionProfile.SCULPT_LIMIT
+		field.max_value=PeakJunctionProfile.SCULPT_LIMIT
+		field.step=PeakJunctionProfile.SCULPT_STEP
+		junction_inspector.add_child(field)
+		junction_fields.append(field)
+	_button(junction_inspector,"Apply fork sculpt",_apply_junction)
+	var hint := _label(junction_inspector,"Shared edits affect both race revisions. Channel edits affect only that line.",14)
+	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	junction_inspector.hide()
 	_button(inspector,"Validate world",_validate)
 	if map_only:
 		(library.get_parent().get_parent() as Control).hide()
@@ -215,7 +237,12 @@ func _refresh(rebuild: bool = true) -> void:
 	if rebuild: _rebuild_preview()
 
 func _update_inspector() -> void:
-	var module := data.routes[lane].modules[module_index]
+	var route := data.routes[lane]
+	module_inspector.visible=not route.is_junction()
+	junction_inspector.visible=route.is_junction()
+	for i in range(junction_fields.size()):
+		junction_fields[i].value=route.junction_sculpt[i]
+	var module := route.modules[module_index]
 	var fixed := data.routes[lane].is_junction() or not data.routes[lane].transfer_starts().is_empty() or module.id==IceTunnelModule.ID or module.is_transfer() or data.routes[lane].is_frozen_waves() or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS
 	var bounds := {"length_m":Vector2(16,36),"extra_drop":Vector2(0,5),"bank_delta":Vector2(-1.5,2.5),
 		"width_delta":Vector2(-2,2),"lateral":Vector2(-5,5),"bias":Vector2(-1.5,1.5)}
@@ -371,8 +398,8 @@ func _commit(next: PeakWorldDefinition,message: String) -> void:
 	_status(message)
 
 func _generate() -> void:
-	if data.routes[lane].is_frozen_waves():
-		_status("Frozen Waves is an authored signature line. Generate a new test line instead.")
+	if data.routes[lane].is_frozen_waves() or data.routes[lane].is_junction():
+		_status("Protected signature line. Generate a new test line instead.")
 		return
 	if not seed_field.text.is_valid_int() or seed_field.text.to_int()<1 or seed_field.text.to_int()>DeterministicCourseGenerator.MAX_SEED:
 		_status("Enter a seed from 1 to 2147483646.")
@@ -431,6 +458,9 @@ func _add() -> void:
 	_commit(next,"Module added and snapped to the course.")
 
 func _replace() -> void:
+	if data.routes[lane].is_junction():
+		_status("Fork profile is protected. Use bounded fork sculpt instead.")
+		return
 	var next := data.copy_world()
 	next.routes[lane].modules[module_index] = PeakWorldDefinition.builder_templates()[template_picker.selected]
 	_commit(next,"Template replaced.")
@@ -452,6 +482,18 @@ func _move(direction: int) -> void:
 	next.routes[lane].modules.insert(target,module)
 	module_index = target
 	_commit(next,"Module reordered.")
+
+func _apply_junction() -> void:
+	if map_only or not data.routes[lane].is_junction(): return
+	var offsets := Vector3(junction_fields[0].value,junction_fields[1].value,junction_fields[2].value)
+	var next := data.sculpt_junction(lane,offsets)
+	if next==null:
+		_status("Fork sculpt rejected. Existing geometry retained.")
+		return
+	if offsets==data.routes[lane].junction_sculpt:
+		_status("No geometry changes.")
+		return
+	_commit(next,"Fork sculpt applied. Dependent race revisions updated; earlier records retained.")
 
 func _apply() -> void:
 	if data.routes[lane].is_frozen_waves():
