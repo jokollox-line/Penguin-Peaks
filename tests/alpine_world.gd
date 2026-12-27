@@ -109,5 +109,6 @@ func _run() -> void:
 				outer_seed=true
 				break
 	check("deterministic seeds can register outer geographic courses",outer_seed)
+	check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("ALPINE WORLD failures=", failures)
 	quit(failures)

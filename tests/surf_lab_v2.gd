@@ -90,5 +90,6 @@ func _run() -> void:
 	_check("real air-strafe input produces lateral velocity", steered_frames >= 10 and lateral_velocity < -0.5)
 	_check("steered transfer also completes without reset", lab.completed and lab.resets == resets_before)
 	print("STEERING frames=%d lateral=%.2f m/s" % [steered_frames, lateral_velocity])
+	_check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("SURF LAB V2 failures=", failures)
 	quit(failures)

@@ -65,5 +65,6 @@ func _run() -> void:
 	check("same-footprint geometry edit invalidates only its region",not edited.cache_hit and edited.reused_detail_regions>0)
 	edited.free()
 	PeakWorldPlaytest.force_responsive_loading = false
+	check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("PEAK LOADING failures=",failures)
 	quit(failures)

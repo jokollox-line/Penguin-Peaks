@@ -313,5 +313,6 @@ func _run() -> void:
 						break
 				Input.action_release("move_forward")
 				check("new course starts its own timing with real forward input",play.lane==3 and play.start_time>=0)
+	check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("PEAK BUILDER failures=",failures)
 	quit(failures)

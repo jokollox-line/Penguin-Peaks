@@ -70,5 +70,6 @@ func _run() -> void:
 	await scene_changed
 	_check("pause restart creates fresh lab", is_instance_valid(current_scene) and current_scene.get_instance_id() != old_id)
 	_check("pause restart unpauses tree", not paused)
+	_check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("PLAYGROUND SMOKE failures=", failures)
 	quit(failures)
