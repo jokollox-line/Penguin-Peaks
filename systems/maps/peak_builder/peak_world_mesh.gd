@@ -178,6 +178,10 @@ func _build(data: PeakWorldDefinition, collision: bool, selected_lane: int, sele
 				_gate(lane,FrozenWavesProfile.gap_launch_z(i)-28.0,"TRANSFER %d/%d" % [i+1,FrozenWavesProfile.GAPS.size()])
 			for i in range(FrozenWavesProfile.BANK_GATES.size()):
 				_wave_bank_gate(lane,i)
+		if route.is_junction() and not preview:
+			for offset in [PeakJunctionProfile.CHOICE_GATE,PeakJunctionProfile.BRANCH_GATE]:
+				for side in [-1.0,1.0]:
+					_junction_gate(lane,route.anchor.y+12.0+offset,side)
 		if not preview:
 			var starts := route.transfer_starts()
 			for i in range(starts.size()):
@@ -410,12 +414,17 @@ func _route_row(lane: int,z: int,selected_lane: int,selected_module: int) -> Arr
 	var a := definition.route_point(lane,z,-1.0)
 	var b := definition.route_point(lane,z,1.0)
 	_shoulder(result,left,a,z,true)
-	for i in range(11):
-		var u := -1.0+float(i)*0.2
+	var sample_count := PeakJunctionProfile.SAMPLE_COUNT if route.is_junction() else 11
+	for i in range(sample_count):
+		var u := -1.0+float(i)*(0.1 if route.is_junction() else 0.2)
 		var point := definition.route_point(lane,z,u)
 		var color: Color = ICE[lane%ICE.size()].lerp(SNOW,absf(u)*0.7) if active else SNOW
 		if route.is_frozen_waves() and active:
 			color=Color(0.11,0.60,0.72).lerp(Color(0.82,0.94,0.96),pow(absf(u),1.6)*0.72)
+		if route.is_junction() and active:
+			var split := PeakJunctionProfile.envelope(local_z-12.0)
+			var channel := Color(0.15,0.65,0.77) if u<0.0 else Color(0.34,0.73,0.65)
+			color=color.lerp(channel.lerp(SNOW,absf(2.0*absf(u)-1.0)*0.85),split)
 		if highlight:
 			color = color.lerp(Color(1.0,0.86,0.3),0.75)
 		result.append([point,color])
@@ -491,6 +500,17 @@ func _gate(lane: int,z: float,label_text: String) -> void:
 	label.pixel_size = 0.018
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = center+Vector3.UP*5.2
+	add_child(label)
+
+func _junction_gate(lane: int,z: float,side: float) -> void:
+	var center := definition.route_point(lane,z,side*PeakJunctionProfile.BRANCH_U)
+	var label := Label3D.new()
+	label.text="LEFT LINE" if side<0.0 else "RIGHT LINE"
+	label.font_size=96
+	label.pixel_size=0.024
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.position=center+Vector3.UP*4.8
+	label.modulate=Color(0.4,0.85,1.0) if side<0.0 else Color(0.6,1.0,0.75)
 	add_child(label)
 
 func _wave_bank_gate(lane: int,index: int) -> void:

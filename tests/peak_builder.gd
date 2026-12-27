@@ -140,7 +140,7 @@ func _run() -> void:
 	for i in range(library.size()):
 		if library[i].id=="snow_shelf": locked_index=i
 		if library[i].id==IceTunnelModule.ID: tunnel_index=i
-	check("all thirty catalog templates plus transfer and tunnel are exposed",editor.template_picker.item_count==32 and locked_index>=0 and tunnel_index>=0)
+	check("all thirty catalog templates plus transfer, tunnel and fork are exposed",editor.template_picker.item_count==33 and locked_index>=0 and tunnel_index>=0)
 	if locked_index>=0:
 		editor.template_picker.select(locked_index)
 		editor._replace()

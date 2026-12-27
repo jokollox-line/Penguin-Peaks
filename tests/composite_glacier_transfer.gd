@@ -12,8 +12,14 @@ func _run() -> void:
 	# Exercise the installed fresh-world route, not a test-only profile.
 	PeakWorldDefinition.working=null
 	var world := PeakWorldDefinition.current_world()
-	var route: PeakRoute = world.routes.back()
-	var lane := world.routes.size()-1
+	var lane := -1
+	for i in range(world.routes.size()):
+		if world.routes[i].course_id=="twin-glacier": lane=i
+	if lane<0:
+		check("Twin Glacier installed",false)
+		quit(1)
+		return
+	var route: PeakRoute = world.routes[lane]
 	check("Twin Glacier installed in default document",route.course_id=="twin-glacier" and route.anchor==Vector2i(196,180))
 	var error := world.validate()
 	check("two transfers connected by fixed glides validate: "+error,error.is_empty())
@@ -53,10 +59,10 @@ func _run() -> void:
 	key.keycode=KEY_BRACKETRIGHT
 	play._input(key)
 	check("next-route action reaches route beyond number keys",play.lane==lane)
-	play._input(key)
+	for i in range(world.routes.size()-lane): play._input(key)
 	check("next-route wraps to first registered route",play.lane==0)
 	key.keycode=KEY_BRACKETLEFT
-	play._input(key)
+	for i in range(world.routes.size()-lane): play._input(key)
 	for i in range(60): await physics_frame
 	check("actual default route launches grounded",play.lane==lane and play.penguin.grounded and play.data.fingerprint()==world.fingerprint())
 	print("COMPOSITE MESH chunks=",play.world.chunk_count," triangles=",play.world.triangle_count," build_ms=",play.world.build_ms)

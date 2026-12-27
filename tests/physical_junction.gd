@@ -1,0 +1,142 @@
+extends SceneTree
+var failures:=0
+func _initialize()->void:
+	call_deferred("_run")
+func check(label:String,ok:bool)->void:
+	print(("PASS: " if ok else "FAIL: ")+label)
+	if not ok: failures+=1
+
+func _run()->void:
+	PeakWorldDefinition.working=null
+	var data:=PeakWorldDefinition.current_world()
+	var lane:=-1
+	for i in range(data.routes.size()):
+		if data.routes[i].course_id=="forked-glacier": lane=i
+	check("Forked Glacier registered on fresh mountain",lane>=0)
+	if lane<0:
+		quit(1)
+		return
+	var route:=data.routes[lane]
+	var start:=float(route.anchor.y)+12.0
+	var graph:=PeakJunctionProfile.graph(data,lane)
+	check("two paths share one approach and one exit",graph.users_of("shared").size()==2 and graph.users_of("finish").size()==2 and graph.segments.size()==8 and not graph.remove_segment("shared"))
+	var edited:=data.copy_world()
+	edited.routes[lane].modules[0].length_m+=1
+	check("unproven changes to shared geometry rejected",not edited.validate().is_empty())
+	var path:="user://qa_fork.tres"
+	check("fork saves",data.save_world(path)==OK)
+	var loaded:=PeakWorldDefinition.load_world(path)
+	check("fork exact save and reload",loaded!=null and loaded.fingerprint()==data.fingerprint())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	PeakWorldDefinition.working=null
+	PeakWorldDefinition.play_route=lane
+	PeakWorldDefinition.summit_descent=false
+	PeakWorldDefinition.roam_spawn=Vector3.INF
+	change_scene_to_file("res://scenes/maps/peak_builder/playtest.tscn")
+	await process_frame
+	await process_frame
+	var play:=current_scene as PeakWorldPlaytest
+	if play==null:
+		check("mountain launches",false)
+		quit(1)
+		return
+	for i in range(60): await physics_frame
+	check("actual fork selected and grounded",play.lane==lane and play.penguin.grounded and play.data.fingerprint()==data.fingerprint())
+	print("JUNCTION MESH chunks=",play.world.chunk_count," triangles=",play.world.triangle_count," build_ms=",play.world.build_ms)
+	check("mesh budget retained",play.world.chunk_count<=200 and play.world.triangle_count<650000)
+	var space:=play.get_world_3d().direct_space_state
+	var missing:=0
+	var max_error:=0.0
+	for z in [start-1.0,start,start+1.0,start+24.0,start+45.0,start+75.0,start+100.0,start+112.0,start+113.0]:
+		for u in [-1.0,-0.8,-0.5,-0.2,0.0,0.2,0.5,0.8,1.0]:
+			var p:=data.route_point(lane,z,u)
+			var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*2,p-Vector3.UP*2,2))
+			if hit.is_empty(): missing+=1
+			else: max_error=maxf(max_error,absf(hit.position.y-p.y))
+	print("JUNCTION collision missing=",missing," max_error=",max_error)
+	check("split, both banks, and merge collision match surface",missing==0 and max_error<0.15)
+	# Both races reference exactly one terrain collider at shared start and
+	# exit interior locations, not two overlapping course meshes.
+	var unique_shared:=true
+	for z in [route.anchor.y+5.25,route.anchor.y+route.length_m()-5.25]:
+		var point:=data.route_point(lane,z,0.0)
+		var query:=PhysicsRayQueryParameters3D.create(point+Vector3.UP*2,point-Vector3.UP*2,2)
+		var hit:=space.intersect_ray(query)
+		if hit.is_empty():
+			unique_shared=false
+		else:
+			query.exclude=[hit.rid]
+			unique_shared=unique_shared and space.intersect_ray(query).is_empty()
+	check("one collider per shared approach and exit",unique_shared)
+	var middle:=data.route_point(lane,start+56.0,0.0)
+	var left:=data.route_point(lane,start+56.0,-0.5)
+	var right:=data.route_point(lane,start+56.0,0.5)
+	check("physical snow spine separates two channels",middle.y-left.y>5.0 and middle.y-right.y>5.0 and right.x-left.x>12.0)
+	for side in [-1.0,1.0]:
+		await ride(play,data,lane,side)
+	# Real forward-only attempt: the divide must not be a valid shortcut.
+	play._reset(lane)
+	for i in range(60): await physics_frame
+	Input.action_press("move_forward")
+	for tick in range(1800):
+		await physics_frame
+		if play.finished or (play.elapsed>0 and play.start_time<0): break
+	Input.action_release("move_forward")
+	print("FORK CENTER time=",play.elapsed," index=",play.junction_index," finished=",play.finished," failure=",play.junction_failure)
+	check("center spine cannot bypass branch checkpoint",not play.finished and play.junction_index<5)
+	# Diagnostic invalid-path setup, not a traversal run.
+	play._reset(lane)
+	play.start_time=0.0
+	play.junction_index=2
+	play.junction_path="left"
+	var wrong:=data.route_point(lane,start+PeakJunctionProfile.BRANCH_GATE+0.1,0.5)
+	play.previous_z=wrong.z-1
+	play.penguin.position=wrong+Vector3.UP
+	play.penguin.reset_movement()
+	await physics_frame
+	await physics_frame
+	check("switching to wrong branch cannot finish the selected path",play.start_time<0 and not play.finished and not play.junction_failure.is_empty())
+	play._reset(lane)
+	check("restart clears fork state",play.junction_index==0 and play.junction_path.is_empty() and not play.finished)
+	check("audio drains",await FeedbackAudioLifetime.shutdown(self))
+	print("PHYSICAL JUNCTION failures=",failures)
+	quit(failures)
+
+func ride(play:PeakWorldPlaytest,data:PeakWorldDefinition,lane:int,side:float)->void:
+	var route:=data.routes[lane]
+	var start:=float(route.anchor.y)+12.0
+	play._reset(lane)
+	for i in range(60): await physics_frame
+	var resets:=play.reset_count
+	var peak:=0.0
+	var bank_frames:=0
+	var camera_ok:=true
+	Input.action_press("move_forward")
+	for tick in range(3000):
+		var player:=play.penguin
+		var z:=player.position.z+3.0
+		var local:=z-start
+		# Gradually choose a channel before the ridge rises, then rejoin.
+		var u:=side*0.5*smoothstep(0.0,32.0,local)*(1.0-smoothstep(80.0,108.0,local))
+		var target:=data.route_point(lane,z,u)
+		var error_x:=target.x-player.position.x-player.velocity.x*0.5
+		if error_x>0.5:
+			Input.action_press("move_left")
+			Input.action_release("move_right")
+		elif error_x< -0.5:
+			Input.action_press("move_right")
+			Input.action_release("move_left")
+		else:
+			Input.action_release("move_left")
+			Input.action_release("move_right")
+		await physics_frame
+		peak=maxf(peak,player.velocity.length())
+		camera_ok=camera_ok and play.camera.global_position.is_finite() and play.camera.camera.global_position.is_finite()
+		if player.movement_state==SurfMovementController.MovementState.SURF: bank_frames+=1
+		if tick%300==0: print("TRACE ",side," ",tick," p=",player.position," path=",play.junction_path," index=",play.junction_index," timer=",play.start_time)
+		if play.finished or play.reset_count!=resets or (play.elapsed>0 and play.start_time<0): break
+	Input.action_release("move_forward")
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	print("FORK RUN side=",side," path=",play.junction_path," gates=",play.junction_index," time=",play.elapsed," peak=",peak," surf_frames=",bank_frames," resets=",play.reset_count-resets," finished=",play.finished," failure=",play.junction_failure)
+	check("real input ride completes selected "+str(side)+" branch",play.finished and play.junction_path==("left" if side<0 else "right") and play.junction_index==5 and camera_ok and play.reset_count==resets and bank_frames>=10)

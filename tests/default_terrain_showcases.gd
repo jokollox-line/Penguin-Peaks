@@ -5,8 +5,8 @@ func _run() -> void:
 	var baseline := PeakWorldDefinition.generate(2412).with_showcase().with_frozen_waves()
 	var original := baseline.fingerprint()
 	var world := baseline.with_terrain_showcases()
-	check("six named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+6 and baseline.fingerprint()==original and world.validate().is_empty())
-	if world.routes.size()!=baseline.routes.size()+6:
+	check("seven named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+7 and baseline.fingerprint()==original and world.validate().is_empty())
+	if world.routes.size()!=baseline.routes.size()+7:
 		quit(1)
 		return
 	check("default installation is idempotent",world.with_terrain_showcases().fingerprint()==world.fingerprint())
@@ -17,7 +17,7 @@ func _run() -> void:
 	check("occupied user site can be preserved",occupied!=null)
 	if occupied!=null:
 		var extended := occupied.with_terrain_showcases()
-		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+5 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and not extended.routes.any(func(route): return route.course_id=="crown-carves"))
+		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+6 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and not extended.routes.any(func(route): return route.course_id=="crown-carves"))
 	var modified := world.copy_world()
 	var locked: ParametricCourseModule = modified.routes[7].modules[0]
 	check("exact advanced profile accepted",locked.id=="snow_shelf" and PeakWorldDefinition.fixed_template_matches(locked))
@@ -50,7 +50,7 @@ func _run() -> void:
 	PeakWorldDefinition.play_route = 0
 	PeakWorldDefinition.summit_descent = false
 	PeakWorldDefinition.roam_spawn = Vector3.INF
-	check("fresh world exposes all six lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
+	check("fresh world exposes all seven lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
 	change_scene_to_file("res://scenes/maps/peak_builder/playtest.tscn")
 	await process_frame
 	await process_frame
@@ -63,7 +63,7 @@ func _run() -> void:
 	check("expanded map retains existing chunk/triangle budget",play.world.chunk_count<=200 and play.world.triangle_count<650000)
 	for lane in range(baseline.routes.size(),world.routes.size()):
 		# Twin Glacier has its own mandatory-transfer integration suite.
-		if world.routes[lane].course_id=="twin-glacier": continue
+		if world.routes[lane].course_id in ["twin-glacier","forked-glacier"]: continue
 		# Switch to the actual numbered route input, just as in free roam.
 		var key := InputEventKey.new()
 		key.keycode=KEY_0 if lane==9 else KEY_1+lane
