@@ -21,6 +21,7 @@ const TERRAIN_SHOWCASES := [
 	["emperor-chutes",Vector2i(152,0),["ice_gully","high_wall","stepped_descent","steep_chute","avalanche_run","needle_right","baby_halfpipe"]],
 	["ice-tunnel",Vector2i(196,0),["ice_tunnel","gentle_glide"]],
 	["twin-glacier",Vector2i(196,180),["gentle_glide","glacier_transfer","gentle_glide","glacier_transfer","gentle_glide"]],
+	["forked-glacier",Vector2i(-180,180),["glacier_fork"]],
 ]
 const SAVE_PATH := "user://peak_builder_world_v3.tres"
 const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
@@ -62,6 +63,7 @@ static func builder_templates() -> Array[ParametricCourseModule]:
 	var result := templates()
 	result.append(ParametricCourseModule.transfer_template())
 	result.append(IceTunnelModule.template())
+	result.append(PeakJunctionProfile.template())
 	for module in CourseModuleCatalog.all():
 		if module.id in EXTRA_TEMPLATE_IDS:
 			result.append(module)
@@ -278,6 +280,10 @@ func validate() -> String:
 				if m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
 					return "Glacier Transfer uses fixed 82m launch and landing geometry."
 				continue
+			if m.id==PeakJunctionProfile.ID:
+				if not route.is_junction() or not PeakJunctionProfile.matches(m):
+					return "Glacier Fork uses one fixed split-and-merge module."
+				continue
 			if m.id==IceTunnelModule.ID:
 				if not IceTunnelModule.matches(m):
 					return "Ice Tunnel uses fixed clearance and geometry."
@@ -322,8 +328,8 @@ func validate() -> String:
 				return "Course terrain overlaps an existing course. Pick an unused location."
 		footprints.append(area)
 	for lane in range(routes.size()):
-		if not routes[lane].is_transfer() and not routes[lane].transfer_starts().is_empty() and not _finish_above_reset(lane):
-			return "Composite Glacier Transfer finish is below the recovery boundary."
+		if (routes[lane].is_junction() or (not routes[lane].is_transfer() and not routes[lane].transfer_starts().is_empty())) and not _finish_above_reset(lane):
+			return "Fixed technical route finish is below the recovery boundary."
 	return ""
 
 func fingerprint() -> String:

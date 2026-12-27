@@ -43,6 +43,8 @@ func is_transfer() -> bool:
 	return id == TRANSFER_ID
 
 func sample(t: float, across: float) -> Vector3:
+	if id==PeakJunctionProfile.ID:
+		return PeakJunctionProfile.sample(clampf(t,0.0,1.0)*PeakJunctionProfile.LENGTH,across)
 	if is_transfer():
 		return _transfer_sample(clampf(t,0.0,1.0)*TRANSFER_LENGTH,across)
 	t = clampf(t, 0.0, 1.0)
@@ -75,4 +77,5 @@ func _transfer_sample(z: float, across: float) -> Vector3:
 	return Vector3(x+across*width,y+across*width*bank+edge,z)
 
 func drop() -> float:
+	if id==PeakJunctionProfile.ID: return PeakJunctionProfile.DROP
 	return 24.0 if is_transfer() else length_m * 0.16 + extra_drop

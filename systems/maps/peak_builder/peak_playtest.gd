@@ -17,6 +17,10 @@ var start_time := -1.0
 var elapsed := 0.0
 var previous_z := 0.0
 var finished := false
+var junction_graph: PeakRouteGraph
+var junction_path := ""
+var junction_index := 0
+var junction_failure := ""
 var transfer_air_seen := false
 var transfer_crossed := false
 var transfer_index := 0
@@ -174,6 +178,7 @@ func _reset(index: int) -> void:
 	ghost_sample_clock=0.0
 	if is_instance_valid(ghost):
 		ghost.visible=false
+	_reset_junction()
 	transfer_air_seen = false
 	transfer_crossed = false
 	transfer_index = 0
@@ -281,6 +286,7 @@ func _physics_process(delta: float) -> void:
 			start_time=0.0
 			elapsed=0.0
 			finished=false
+			_reset_junction()
 			transfer_air_seen=false
 			transfer_crossed=false
 			transfer_index=0
@@ -303,12 +309,16 @@ func _physics_process(delta: float) -> void:
 				_validate_wave_gap(p)
 				if start_time>=0:
 					_validate_wave_bank(p)
+			elif route.is_junction():
+				_validate_junction(route,p)
 			elif not transfer_starts.is_empty():
 				_validate_transfer(p)
 			if start_time>=0.0:
 				elapsed+=delta
 				if p.z>=route.anchor.y+route.length_m()-4.0:
 					finished=(wave_gap_index==FrozenWavesProfile.GAPS.size() and wave_bank_index==FrozenWavesProfile.BANK_GATES.size()) if route.is_frozen_waves() else (transfer_index==transfer_starts.size())
+					if route.is_junction():
+						finished=junction_index==5 and not junction_path.is_empty()
 					if not finished:
 						start_time=-1.0
 	previous_z=p.z
@@ -320,12 +330,68 @@ func _physics_process(delta: float) -> void:
 				result+="  ·  Next bank %.0fm" % maxf(0.0,FrozenWavesProfile.bank_gate_z(wave_bank_index)-p.z)
 		elif not wave_failure.is_empty():
 			result+="  ·  "+wave_failure
+	elif route.is_junction():
+		if start_time>=0:
+			result+="  ·  "+("Choose left or right" if junction_path.is_empty() else junction_path.capitalize()+" line · %d/5 gates" % junction_index)
+		elif not junction_failure.is_empty():
+			result+="  ·  "+junction_failure
 	elif not transfer_starts.is_empty():
 		if start_time>=0:
 			result+="  ·  Transfers %d/%d" % [transfer_index,transfer_starts.size()]
 		elif not transfer_failure.is_empty():
 			result+="  ·  "+transfer_failure
 	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 / 0 course starts · [ / ] previous / next route · Esc map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
+
+func _reset_junction() -> void:
+	junction_path=""
+	junction_index=0
+	junction_failure=""
+	junction_graph=PeakJunctionProfile.graph(data,lane) if data.routes[lane].is_junction() else null
+
+func _validate_junction(route: PeakRoute,p: Vector3) -> void:
+	var start := float(route.anchor.y)+12.0
+	var gates := [start+PeakJunctionProfile.SHARED_GATE,start+PeakJunctionProfile.CHOICE_GATE,start+PeakJunctionProfile.BRANCH_GATE,start+PeakJunctionProfile.MERGE_GATE,float(route.anchor.y)+route.length_m()-4.0]
+	if junction_index>=gates.size():
+		return
+	var z: float=gates[junction_index]
+	if p.z<z:
+		return
+	if previous_z>=z:
+		junction_failure="Missed junction gate · R retry"
+		start_time=-1.0
+		return
+	var segment := ""
+	var race := junction_path
+	match junction_index:
+		0:
+			segment="shared"
+			race="left" # Identical shared segment in both paths.
+		1:
+			var side := -1.0 if p.x<route.anchor.x else 1.0
+			race="left" if side<0 else "right"
+			if absf(p.x-data.route_point(lane,z,side*PeakJunctionProfile.BRANCH_U).x)>PeakJunctionProfile.GATE_RADIUS:
+				junction_failure="Missed branch gate · R retry"
+				start_time=-1.0
+				return
+			junction_path=race
+			segment=race
+		2:
+			var side := -1.0 if race=="left" else 1.0
+			if absf(p.x-data.route_point(lane,z,side*PeakJunctionProfile.BRANCH_U).x)>PeakJunctionProfile.GATE_RADIUS:
+				junction_failure="Wrong branch gate · R retry"
+				start_time=-1.0
+				return
+			segment=race+"_exit"
+		3:
+			segment=race+"_merge"
+		4:
+			segment="finish"
+	var advanced := junction_graph.advance(race,junction_index,segment)
+	if advanced<0:
+		start_time=-1.0
+		junction_failure="Invalid junction path · R retry"
+	else:
+		junction_index=advanced
 
 func _validate_wave_bank(p: Vector3) -> void:
 	if wave_bank_index>=FrozenWavesProfile.BANK_GATES.size():

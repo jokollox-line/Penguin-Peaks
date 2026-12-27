@@ -28,11 +28,14 @@ func transfer_starts() -> PackedFloat32Array:
 		cursor+=module.length_m
 	return starts
 
+func is_junction() -> bool:
+	return modules.size()==1 and modules[0]!=null and modules[0].id==PeakJunctionProfile.ID
+
 func is_frozen_waves() -> bool:
 	return modules.size()==1 and modules[0]!=null and modules[0].id==FrozenWavesProfile.MODULE_ID
 
 func is_terrain_showcase() -> bool:
-	return course_id in ["crown-carves","crystal-bowl","ridge-needles","emperor-chutes","ice-tunnel","twin-glacier"]
+	return course_id in ["crown-carves","crystal-bowl","ridge-needles","emperor-chutes","ice-tunnel","twin-glacier","forked-glacier"]
 
 func display_name() -> String:
 	if is_frozen_waves():
