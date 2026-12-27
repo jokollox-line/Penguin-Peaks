@@ -19,6 +19,7 @@ checks = [
     ("Surf Lab 2.0", ["--fixed-fps", "60", "--script", "tests/surf_lab_v2.gd"], "SURF LAB V2 failures=0"),
     ("Course navigation", ["--fixed-fps", "60", "--script", "tests/course_navigation.gd"], "COURSE NAVIGATION failures=0"),
     ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
+    ("Terrain module traversal", ["--fixed-fps", "60", "--script", "tests/terrain_module_traversal.gd"], "TERRAIN MODULE TRAVERSAL failures=0"),
     ("Peak Route Graph", ["--script", "tests/peak_route_graph.gd"], "PEAK ROUTE GRAPH failures=0"),
     ("Peak Loading", ["--fixed-fps", "60", "--script", "tests/peak_loading.gd"], "PEAK LOADING failures=0"),
     ("Summit Descent", ["--fixed-fps", "60", "--script", "tests/summit_descent.gd"], "SUMMIT DESCENT failures=0"),
