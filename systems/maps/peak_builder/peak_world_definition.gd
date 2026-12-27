@@ -332,6 +332,16 @@ func validate() -> String:
 			return "Fixed technical route finish is below the recovery boundary."
 	return ""
 
+## Geometry revision independent of registry order, other courses and seed
+## labels. Include the canonical terrain and the actual local anchor height.
+## Bump the profile/terrain revision when authored sampling rules change.
+func route_geometry_revision(lane: int) -> String:
+	var route:=routes[lane]
+	var items:Array=[MOUNTAIN_ID,TERRAIN_SEED,TERRAIN_REVISION,"course-profile-v1",route.anchor.x,route.anchor.y,terrain_height(route.anchor.x,route.anchor.y)]
+	for m in route.modules:
+		items.append([m.id,m.length_m,m.extra_drop,m.bank_delta,m.width_delta,m.lateral,m.bias,m.double_curve])
+	return JSON.stringify(items).sha256_text()
+
 func fingerprint() -> String:
 	var data: Array = [version,MOUNTAIN_ID,TERRAIN_SEED,TERRAIN_REVISION,seed]
 	for route in routes:

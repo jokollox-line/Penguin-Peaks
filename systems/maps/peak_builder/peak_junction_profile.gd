@@ -44,8 +44,9 @@ static func graph(data: PeakWorldDefinition,lane: int) -> PeakRouteGraph:
 	var start := float(route.anchor.y)+12.0
 	for entry in [["start",float(route.anchor.y)+3.0,0.0],["fork",start+SHARED_GATE,0.0],["left",start+CHOICE_GATE,-BRANCH_U],["right",start+CHOICE_GATE,BRANCH_U],["left_exit",start+BRANCH_GATE,-BRANCH_U],["right_exit",start+BRANCH_GATE,BRANCH_U],["merge",start+MERGE_GATE,0.0],["finish",float(route.anchor.y)+route.length_m()-4.0,0.0]]:
 		result.add_node(entry[0],data.route_point(lane,entry[1],entry[2]))
+	var revision:=data.route_geometry_revision(lane)
 	for edge in [["shared","start","fork"],["left","fork","left"],["right","fork","right"],["left_exit","left","left_exit"],["right_exit","right","right_exit"],["left_merge","left_exit","merge"],["right_merge","right_exit","merge"],["finish","merge","finish"]]:
-		result.add_segment(edge[0],edge[1],edge[2],route.course_id+"/"+edge[0])
+		result.add_segment(edge[0],edge[1],edge[2],route.course_id+"/"+edge[0],revision)
 	var left: Array[String] = ["shared","left","left_exit","left_merge","finish"]
 	var right: Array[String] = ["shared","right","right_exit","right_merge","finish"]
 	result.register_race("left",left)

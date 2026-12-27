@@ -17,6 +17,17 @@ var start_time := -1.0
 var elapsed := 0.0
 var previous_z := 0.0
 var finished := false
+# Separate local mountain-record state from the existing Great Descent record.
+static var race_record_directory := PeakRaceRecords.DEFAULT_DIRECTORY
+var race_record_key := ""
+var race_best: Dictionary = {}
+var race_samples := PackedVector3Array()
+var race_splits: Array[float] = []
+var race_peak_speed := 0.0
+var race_sample_clock := 0.0
+var race_attempt_active := false
+var race_new_best := false
+var race_split_delta := 0.0
 var junction_graph: PeakRouteGraph
 var junction_path := ""
 var junction_index := 0
@@ -132,7 +143,7 @@ func _ready() -> void:
 	if summit_descent:
 		_load_descent_record()
 		_load_freestyle_record()
-		_create_descent_ghost()
+	_create_descent_ghost()
 	_reset(lane)
 	if responsive:
 		# Keep movement and timer stopped until collision has entered the physics world.
@@ -179,6 +190,7 @@ func _reset(index: int) -> void:
 	if is_instance_valid(ghost):
 		ghost.visible=false
 	_reset_junction()
+	_reset_race_record()
 	transfer_air_seen = false
 	transfer_crossed = false
 	transfer_index = 0
@@ -287,6 +299,10 @@ func _physics_process(delta: float) -> void:
 			elapsed=0.0
 			finished=false
 			_reset_junction()
+			_reset_race_record()
+			if not summit_descent:
+				race_attempt_active=true
+				race_samples.append(p)
 			transfer_air_seen=false
 			transfer_crossed=false
 			transfer_index=0
@@ -315,12 +331,18 @@ func _physics_process(delta: float) -> void:
 				_validate_transfer(p)
 			if start_time>=0.0:
 				elapsed+=delta
+				_capture_race(p)
 				if p.z>=route.anchor.y+route.length_m()-4.0:
 					finished=(wave_gap_index==FrozenWavesProfile.GAPS.size() and wave_bank_index==FrozenWavesProfile.BANK_GATES.size()) if route.is_frozen_waves() else (transfer_index==transfer_starts.size())
 					if route.is_junction():
 						finished=junction_index==5 and not junction_path.is_empty()
 					if not finished:
 						start_time=-1.0
+					else:
+						_finish_race_record()
+	if start_time<0 or finished:
+		race_attempt_active=false
+		if is_instance_valid(ghost): ghost.hide()
 	previous_z=p.z
 	var result := "Free roam" if start_time<0 else ("Finish %.2fs" % elapsed if finished else "Run %.2fs" % elapsed)
 	if route.is_frozen_waves():
@@ -340,7 +362,63 @@ func _physics_process(delta: float) -> void:
 			result+="  ·  Transfers %d/%d" % [transfer_index,transfer_starts.size()]
 		elif not transfer_failure.is_empty():
 			result+="  ·  "+transfer_failure
+	if not race_best.is_empty():
+		result+="  ·  PB %.2fs" % float(race_best.time)
+		if race_new_best:
+			result+="  ·  NEW PB!"
+		elif not race_splits.is_empty():
+			result+="  ·  Split %+.2fs" % race_split_delta
 	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 / 0 course starts · [ / ] previous / next route · Esc map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
+
+func _reset_race_record() -> void:
+	race_record_key=""
+	race_best={}
+	race_samples.clear()
+	race_splits.clear()
+	race_peak_speed=0.0
+	race_sample_clock=0.0
+	race_attempt_active=false
+	race_new_best=false
+	race_split_delta=0.0
+	if not summit_descent and not data.routes[lane].is_junction():
+		_select_race_record("main")
+
+func _select_race_record(path_id: String) -> void:
+	var revision:=data.route_geometry_revision(lane)
+	if data.routes[lane].is_junction():
+		revision=junction_graph.race_revision(path_id)
+	race_record_key=PeakRaceRecords.key(data.routes[lane].course_id,path_id,revision)
+	race_best=PeakRaceRecords.load_record(race_record_directory,race_record_key)
+	if not race_splits.is_empty() and not race_best.is_empty():
+		race_split_delta=race_splits.back()-float(race_best.splits[race_splits.size()-1])
+
+func _capture_race(p: Vector3) -> void:
+	if not race_attempt_active: return
+	race_peak_speed=maxf(race_peak_speed,penguin.velocity.length())
+	while race_samples.size()<PeakRaceRecords.MAX_SAMPLES and race_sample_clock+PeakRaceRecords.INTERVAL<=elapsed:
+		race_sample_clock+=PeakRaceRecords.INTERVAL
+		race_samples.append(p)
+	var route:=data.routes[lane]
+	while race_splits.size()<PeakRaceRecords.SPLIT_FRACTIONS.size():
+		var gate:=lerpf(route.anchor.y+3.0,route.anchor.y+route.length_m()-4.0,PeakRaceRecords.SPLIT_FRACTIONS[race_splits.size()])
+		if p.z<gate: break
+		race_splits.append(elapsed)
+		if not race_best.is_empty():
+			race_split_delta=elapsed-float(race_best.splits[race_splits.size()-1])
+	if not is_instance_valid(ghost): return
+	# Fork replays begin only after choosing the matching path; no wrong-line ghost.
+	var samples: PackedVector3Array=race_best.get("samples",PackedVector3Array())
+	var frame:=elapsed/PeakRaceRecords.INTERVAL
+	var index:=floori(frame)
+	ghost.visible=index>=0 and index+1<samples.size()
+	if ghost.visible:
+		ghost.position=samples[index].lerp(samples[index+1],frame-float(index))+Vector3.UP*0.45
+
+func _finish_race_record() -> void:
+	if not race_attempt_active or race_record_key.is_empty(): return
+	var record: Dictionary={"time":elapsed,"peak":race_peak_speed,"splits":race_splits.duplicate(),"samples":race_samples.duplicate()}
+	race_new_best=PeakRaceRecords.save_if_better(race_record_directory,race_record_key,record)
+	race_best=PeakRaceRecords.load_record(race_record_directory,race_record_key)
 
 func _reset_junction() -> void:
 	junction_path=""
@@ -374,6 +452,7 @@ func _validate_junction(route: PeakRoute,p: Vector3) -> void:
 				start_time=-1.0
 				return
 			junction_path=race
+			_select_race_record(race)
 			segment=race
 		2:
 			var side := -1.0 if race=="left" else 1.0
