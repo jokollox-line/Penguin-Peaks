@@ -5,6 +5,14 @@ const MOUNTAIN_ID := "penguin-peaks"
 const TERRAIN_SEED := 2412
 const TEMPLATE_IDS := ["gentle_glide","wide_meadow","left_sweep","right_sweep",
 	"baby_halfpipe","deep_halfpipe","little_dip","blue_chute","easy_slalom_left","crossbank_right"]
+# Separate the hand-selected library from the frozen V1 seed pool. Existing
+# seeds must produce exactly the same geometry after expanding the builder.
+const EXTRA_TEMPLATE_IDS := ["fast_lane","left_carve","right_carve","open_halfpipe",
+	"wide_bowl","long_drop","easy_slalom_right","crossbank_left"]
+const TERRAIN_SHOWCASES := [
+	["crown-carves",Vector2i(-108,0),["fast_lane","left_carve","right_carve","crossbank_left"]],
+	["crystal-bowl",Vector2i(108,0),["open_halfpipe","wide_bowl","long_drop","easy_slalom_right"]],
+]
 const SAVE_PATH := "user://peak_builder_world_v3.tres"
 const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
 const LEGACY_SAVE_PATH := "user://peak_builder_world_v1.tres"
@@ -44,6 +52,9 @@ static func templates() -> Array[ParametricCourseModule]:
 static func builder_templates() -> Array[ParametricCourseModule]:
 	var result := templates()
 	result.append(ParametricCourseModule.transfer_template())
+	for module in CourseModuleCatalog.all():
+		if module.id in EXTRA_TEMPLATE_IDS:
+			result.append(module)
 	return result
 
 static func generate(value: int) -> PeakWorldDefinition:
@@ -186,6 +197,31 @@ func _with_default_waves() -> PeakWorldDefinition:
 	var next := with_frozen_waves()
 	return next if next!=null else self
 
+## Add named local lines to the same mountain, preserving occupied and edited
+## routes. Stable IDs make this idempotent on a saved world.
+func with_terrain_showcases() -> PeakWorldDefinition:
+	var result := self
+	for entry in TERRAIN_SHOWCASES:
+		var id: String = entry[0]
+		if result.routes.size()>=MAX_COURSES or result.routes.any(func(route): return route.course_id==id):
+			continue
+		var route := PeakRoute.new()
+		route.course_id = id
+		route.course_seed = TERRAIN_SEED
+		route.anchor = entry[1]
+		for module_id in entry[2]:
+			for module in builder_templates():
+				if module.id==module_id:
+					route.modules.append(module)
+					break
+		if route.modules.size()!=entry[2].size():
+			continue
+		var next := result.copy_world()
+		next.routes.append(route)
+		if next.validate().is_empty() and next._finish_above_reset(next.routes.size()-1):
+			result = next
+	return result
+
 func copy_world() -> PeakWorldDefinition:
 	var copy := PeakWorldDefinition.new()
 	copy.version = version
@@ -223,7 +259,7 @@ func validate() -> String:
 				if route.modules.size()!=1 or m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
 					return "Glacier Transfer must remain a standalone fixed 82m module while its trajectory is validated."
 				continue
-			if not m.id in TEMPLATE_IDS:
+			if not m.id in TEMPLATE_IDS and not m.id in EXTRA_TEMPLATE_IDS:
 				return "Unknown module template."
 			if not is_finite(m.length_m) or not is_finite(m.extra_drop) or not is_finite(m.bank_delta) or not is_finite(m.width_delta) or not is_finite(m.lateral) or not is_finite(m.bias):
 				return "All parameters must be finite."
@@ -286,10 +322,10 @@ static func current_world() -> PeakWorldDefinition:
 		return working.copy_world()
 	var saved := load_world()
 	if saved != null:
-		return saved._with_default_waves()
+		return saved._with_default_waves().with_terrain_showcases()
 	var fresh := generate(TERRAIN_SEED)
 	var showcase := fresh.with_showcase()
-	return (showcase if showcase != null else fresh)._with_default_waves()
+	return (showcase if showcase != null else fresh)._with_default_waves().with_terrain_showcases()
 
 ## Mountain-first heightfield. Shared summit shoulder and valley provide traversable connections.
 func terrain_height(x: float,z: float) -> float:

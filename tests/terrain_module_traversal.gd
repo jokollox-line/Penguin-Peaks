@@ -59,29 +59,7 @@ func _run() -> void:
 		quit(1)
 		return
 	for lane in range(templates.size()):
-		play._reset(lane)
-		for i in range(30):
-			await physics_frame
-		var route := play.data.routes[lane]
-		var module := route.modules[0]
-		var space := play.get_world_3d().direct_space_state
-		var max_error := 0.0
-		var missing := 0
-		var bank_normals := 0
-		# Sample the actual grid and both sides of each pad seam, plus interior.
-		for local_z in [11.0,12.0,13.0,12.0+floorf(module.length_m/2),11.0+module.length_m,12.0+module.length_m,13.0+module.length_m]:
-			for u in [-0.8,-0.4,0.0,0.4,0.8]:
-				var point := play.data.route_point(lane,route.anchor.y+local_z,u)
-				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP*2,point-Vector3.UP*2,2))
-				if hit.is_empty():
-					missing += 1
-				else:
-					max_error = maxf(max_error,absf(hit.position.y-point.y))
-					if local_z > 12.0 and local_z < 12.0+module.length_m and hit.normal.y < 0.85:
-						bank_normals += 1
-		print("COLLISION ", module.id," max_error=", max_error," missing=", missing," interior_bank_normals=",bank_normals)
-		check(module.id + " collision and both seams", missing == 0 and max_error < 0.15 and bank_normals > 0)
-		check(module.id + " starts grounded", play.penguin.grounded)
+		await check_single_module_collision(play,lane)
 		await ride(play,lane,0.0)
 		await ride(play,lane,0.8)
 		await ride(play,lane,-0.8)
@@ -102,6 +80,31 @@ func _run() -> void:
 	check("movement audio mixer drains before exit",await FeedbackAudioLifetime.shutdown(self))
 	print("TERRAIN MODULE TRAVERSAL failures=",failures)
 	quit(failures)
+
+func check_single_module_collision(play: PeakWorldPlaytest,lane: int) -> void:
+	play._reset(lane)
+	for i in range(30):
+		await physics_frame
+	var route := play.data.routes[lane]
+	var module := route.modules[0]
+	var space := play.get_world_3d().direct_space_state
+	var max_error := 0.0
+	var missing := 0
+	var bank_normals := 0
+	# Sample the actual grid and both sides of each pad seam, plus interior.
+	for local_z in [11.0,12.0,13.0,12.0+floorf(module.length_m/2),11.0+module.length_m,12.0+module.length_m,13.0+module.length_m]:
+		for u in [-0.8,-0.4,0.0,0.4,0.8]:
+			var point := play.data.route_point(lane,route.anchor.y+local_z,u)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP*2,point-Vector3.UP*2,2))
+			if hit.is_empty():
+				missing += 1
+			else:
+				max_error = maxf(max_error,absf(hit.position.y-point.y))
+				if local_z > 12.0 and local_z < 12.0+module.length_m and hit.normal.y < 0.85:
+					bank_normals += 1
+	print("COLLISION ", module.id," max_error=", max_error," missing=", missing," interior_bank_normals=",bank_normals)
+	check(module.id + " collision and both seams", missing == 0 and max_error < 0.15 and bank_normals > 0)
+	check(module.id + " starts grounded", play.penguin.grounded)
 
 func ride(play: PeakWorldPlaytest,lane: int,across: float) -> void:
 	var route := play.data.routes[lane]

@@ -1,0 +1,74 @@
+extends "res://tests/terrain_module_traversal.gd"
+## Test actual installed world lines, not merely the catalog or test fixtures.
+
+func _run() -> void:
+	var baseline := PeakWorldDefinition.generate(2412).with_showcase().with_frozen_waves()
+	var original := baseline.fingerprint()
+	var world := baseline.with_terrain_showcases()
+	check("two named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+2 and baseline.fingerprint()==original and world.validate().is_empty())
+	if world.routes.size()!=baseline.routes.size()+2:
+		quit(1)
+		return
+	check("default installation is idempotent",world.with_terrain_showcases().fingerprint()==world.fingerprint())
+	var copied := world.copy_world()
+	copied.routes.resize(baseline.routes.size())
+	check("existing route revisions unchanged",copied.fingerprint()==original and PeakWorldDefinition.templates().size()==10)
+	var occupied := baseline.create_course(12345,Vector2(-108,0))
+	check("occupied user site can be preserved",occupied!=null)
+	if occupied!=null:
+		var extended := occupied.with_terrain_showcases()
+		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+1 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and extended.routes.back().course_id=="crystal-bowl")
+	var path := "user://qa_terrain_showcase.tres"
+	check("expanded registry can save",world.save_world(path)==OK)
+	var loaded := PeakWorldDefinition.load_world(path)
+	check("expanded registry reload is exact",loaded!=null and loaded.fingerprint()==world.fingerprint())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var ids := {}
+	for lane in range(baseline.routes.size(),world.routes.size()):
+		for module in world.routes[lane].modules:
+			ids[module.id]=true
+	check("all eight extra variants installed on map lines",ids.size()==8 and PeakWorldDefinition.EXTRA_TEMPLATE_IDS.all(func(id): return ids.has(id)))
+	# Enter through the same fresh-world default path as a new player.
+	PeakWorldDefinition.working = null
+	PeakWorldDefinition.play_route = 0
+	PeakWorldDefinition.summit_descent = false
+	PeakWorldDefinition.roam_spawn = Vector3.INF
+	check("fresh world exposes both lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
+	change_scene_to_file("res://scenes/maps/peak_builder/playtest.tscn")
+	await process_frame
+	await process_frame
+	var play := current_scene as PeakWorldPlaytest
+	if play==null or play.data.fingerprint()!=world.fingerprint():
+		check("actual fresh map launch uses expanded registry",false)
+		quit(1)
+		return
+	print("SHOWCASE MESH chunks=",play.world.chunk_count," triangles=",play.world.triangle_count," build_ms=",play.world.build_ms)
+	check("expanded map retains existing chunk/triangle budget",play.world.chunk_count<=200 and play.world.triangle_count<650000)
+	for lane in range(baseline.routes.size(),world.routes.size()):
+		# Switch to the actual numbered route input, just as in free roam.
+		var key := InputEventKey.new()
+		key.keycode=KEY_1+lane
+		key.pressed=true
+		play._input(key)
+		for tick in range(30): await physics_frame
+		var route := play.data.routes[lane]
+		check(route.display_name()+" selectable and grounded",play.lane==lane and play.penguin.grounded)
+		var cursor := float(route.anchor.y)+12.0
+		var missing := 0
+		var max_error := 0.0
+		for module in route.modules:
+			for z in [cursor-1.0,cursor,cursor+1.0,cursor+floorf(module.length_m/2),cursor+module.length_m]:
+				for u in [-0.8,-0.4,0.0,0.4,0.8]:
+					var point := play.data.route_point(lane,z,u)
+					var hit := play.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP*2,point-Vector3.UP*2,2))
+					if hit.is_empty(): missing+=1
+					else: max_error=maxf(max_error,absf(hit.position.y-point.y))
+			cursor+=module.length_m
+		print("SHOWCASE COLLISION ",route.course_id," missing=",missing," error=",max_error)
+		check(route.display_name()+" connected terrain collision",missing==0 and max_error<0.15)
+		await ride(play,lane,0.0)
+		await ride(play,lane,0.8)
+		await ride(play,lane,-0.8)
+	check("movement audio mixer drains before exit",await FeedbackAudioLifetime.shutdown(self))
+	print("DEFAULT TERRAIN SHOWCASES failures=",failures)
+	quit(failures)
