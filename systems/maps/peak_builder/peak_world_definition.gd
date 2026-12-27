@@ -122,7 +122,7 @@ static func _generate_route(value: int) -> Array:
 ## Explicit single-creator replacement of one selected test route.
 ## A new document is returned so the caller can validate, undo and save atomically.
 func regenerate_route(lane: int,value: int) -> PeakWorldDefinition:
-	if lane < 0 or lane >= routes.size() or value < 1 or value > DeterministicCourseGenerator.MAX_SEED or routes[lane].is_frozen_waves():
+	if lane < 0 or lane >= routes.size() or value < 1 or value > DeterministicCourseGenerator.MAX_SEED or routes[lane].is_frozen_waves() or routes[lane].is_junction():
 		return null
 	var next := copy_world()
 	var old := next.routes[lane]
@@ -243,6 +243,14 @@ func with_terrain_showcases() -> PeakWorldDefinition:
 			result = next
 	return result
 
+## Explicit, non-destructive edit. No arbitrary topology or footprint changes.
+func sculpt_junction(lane: int,offsets: Vector3) -> PeakWorldDefinition:
+	if lane<0 or lane>=routes.size() or not routes[lane].is_junction() or not PeakJunctionProfile.valid_sculpt(offsets):
+		return null
+	var next := copy_world()
+	next.routes[lane].junction_sculpt=offsets
+	return next if next.validate().is_empty() else null
+
 func copy_world() -> PeakWorldDefinition:
 	var copy := PeakWorldDefinition.new()
 	copy.version = version
@@ -252,6 +260,7 @@ func copy_world() -> PeakWorldDefinition:
 		duplicate_route.course_seed = route.course_seed
 		duplicate_route.course_id = route.course_id
 		duplicate_route.anchor = route.anchor
+		duplicate_route.junction_sculpt = route.junction_sculpt
 		for module in route.modules:
 			duplicate_route.modules.append(module.duplicate() as ParametricCourseModule)
 		copy.routes.append(duplicate_route)
@@ -267,6 +276,8 @@ func validate() -> String:
 			return "Each route needs 1–7 modules."
 		if route.course_seed < 0 or route.course_seed > DeterministicCourseGenerator.MAX_SEED:
 			return "Invalid course seed."
+		if not PeakJunctionProfile.valid_sculpt(route.junction_sculpt) or (not route.is_junction() and route.junction_sculpt!=Vector3.ZERO):
+			return "Only bounded quarter-metre fork sculpting is supported."
 		if route.course_id==FrozenWavesProfile.ID and not route.is_frozen_waves():
 			return "Frozen Waves is an authored signature line, not a replaceable test module."
 		for m in route.modules:
@@ -335,11 +346,13 @@ func validate() -> String:
 ## Geometry revision independent of registry order, other courses and seed
 ## labels. Include the canonical terrain and the actual local anchor height.
 ## Bump the profile/terrain revision when authored sampling rules change.
-func route_geometry_revision(lane: int) -> String:
+func route_geometry_revision(lane: int,include_sculpt: bool = true) -> String:
 	var route:=routes[lane]
 	var items:Array=[MOUNTAIN_ID,TERRAIN_SEED,TERRAIN_REVISION,"course-profile-v1",route.anchor.x,route.anchor.y,terrain_height(route.anchor.x,route.anchor.y)]
 	for m in route.modules:
 		items.append([m.id,m.length_m,m.extra_drop,m.bank_delta,m.width_delta,m.lateral,m.bias,m.double_curve])
+	if include_sculpt and route.junction_sculpt!=Vector3.ZERO:
+		items.append(["bounded-sculpt-v1",route.junction_sculpt.x,route.junction_sculpt.y,route.junction_sculpt.z])
 	return JSON.stringify(items).sha256_text()
 
 func fingerprint() -> String:
@@ -348,6 +361,8 @@ func fingerprint() -> String:
 		var items: Array = [route.course_id,route.course_seed,route.anchor.x,route.anchor.y]
 		for m in route.modules:
 			items.append([m.id,m.family,m.length_m,m.extra_drop,m.bank_delta,m.width_delta,m.lateral,m.bias,m.difficulty,m.double_curve])
+		if route.junction_sculpt!=Vector3.ZERO:
+			items.append(["bounded-sculpt-v1",route.junction_sculpt.x,route.junction_sculpt.y,route.junction_sculpt.z])
 		data.append(items)
 	return JSON.stringify(data).sha256_text()
 

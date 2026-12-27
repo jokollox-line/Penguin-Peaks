@@ -30,12 +30,45 @@ func _run()->void:
 	var shared_left:=graph.race_revision("left")
 	var shared_right:=graph.race_revision("right")
 	check("left-only segment change preserves right",graph.revise_segment("left","edit-3") and graph.race_revision("left")!=shared_left and graph.race_revision("right")==shared_right)
+	var left_edit:=data.sculpt_junction(lane,Vector3(0,0.5,0))
+	var right_edit:=data.sculpt_junction(lane,Vector3(0,0,-0.5))
+	var shared_edit:=data.sculpt_junction(lane,Vector3(0.5,0,0))
+	check("bounded physical edits accepted",left_edit!=null and right_edit!=null and shared_edit!=null)
+	if left_edit==null or right_edit==null or shared_edit==null:
+		quit(1)
+		return
+	var left_graph:=PeakJunctionProfile.graph(left_edit,lane)
+	var right_graph:=PeakJunctionProfile.graph(right_edit,lane)
+	var shared_graph:=PeakJunctionProfile.graph(shared_edit,lane)
+	check("actual left geometry revision changes only left key",left_graph.race_revision("left")!=left and left_graph.race_revision("right")==right)
+	check("actual right geometry revision changes only right key",right_graph.race_revision("left")==left and right_graph.race_revision("right")!=right)
+	check("actual shared geometry revision changes both keys",shared_graph.race_revision("left")!=left and shared_graph.race_revision("right")!=right)
+	var start:=float(data.routes[lane].anchor.y)+12.0
+	var unchanged:=true
+	for z in range(113):
+		for u in [0.0,0.25,0.5,0.75,1.0]:
+			unchanged=unchanged and data.route_point(lane,start+z,u)==left_edit.route_point(lane,start+z,u)
+	check("opposite channel and divider geometry exactly unchanged",unchanged)
+	check("edited left channel rises half metre",is_equal_approx(left_edit.route_point(lane,start+60,-0.5).y-data.route_point(lane,start+60,-0.5).y,0.5))
+	check("shared approach rises half metre",is_equal_approx(shared_edit.route_point(lane,start+11,0).y-data.route_point(lane,start+11,0).y,0.5))
+	check("route footprint unchanged and fingerprint changes",left_edit.routes[lane].footprint()==data.routes[lane].footprint() and left_edit.fingerprint()!=data.fingerprint())
+	check("invalid sculpt and nonfork edits refused",data.sculpt_junction(lane,Vector3(0.6,0,0))==null and data.sculpt_junction(lane,Vector3(0.1,0,0))==null and data.sculpt_junction(lane,Vector3.INF)==null and data.sculpt_junction(0,Vector3(0.5,0,0))==null)
+	check("fork cannot be regenerated over protected geometry",data.regenerate_route(lane,999)==null)
+	check("clearing edit restores original record keys",left_edit.sculpt_junction(lane,Vector3.ZERO).fingerprint()==data.fingerprint())
+	var sculpt_path:="user://qa_sculpt.tres"
+	check("sculpt saves",left_edit.save_world(sculpt_path)==OK)
+	var reloaded:=PeakWorldDefinition.load_world(sculpt_path)
+	check("sculpt survives exact save reload",reloaded!=null and reloaded.fingerprint()==left_edit.fingerprint() and PeakJunctionProfile.graph(reloaded,lane).race_revision("left")==left_graph.race_revision("left"))
+	DirAccess.remove_absolute(sculpt_path)
 	var directory:="user://qa_race_records_"+str(Time.get_ticks_usec())
 	var fast:Dictionary={"time":1.0,"peak":10.0,"splits":[0.25,0.5,0.75],"samples":PackedVector3Array()}
 	for i in range(11): fast.samples.append(Vector3(0,0,i))
 	check("valid record writes atomically",PeakRaceRecords.save_if_better(directory,left_key,fast))
 	check("exact record loads",PeakRaceRecords.load_record(directory,left_key)==fast)
 	check("different branch has no fabricated record",PeakRaceRecords.load_record(directory,right_key).is_empty())
+	var unaffected_key:=PeakRaceRecords.key(id,"left",right_graph.race_revision("left"))
+	var edited_key:=PeakRaceRecords.key(id,"left",left_graph.race_revision("left"))
+	check("right-only edit keeps left PB, left edit is unranked",PeakRaceRecords.load_record(directory,unaffected_key)==fast and PeakRaceRecords.load_record(directory,edited_key).is_empty())
 	var slow:=fast.duplicate(true)
 	slow.time=1.1
 	slow.samples.append(Vector3(0,0,11))

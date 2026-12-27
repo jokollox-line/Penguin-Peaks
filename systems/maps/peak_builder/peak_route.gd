@@ -14,6 +14,8 @@ func footprint() -> Rect2i:
 	var half := FrozenWavesProfile.HALF_FOOTPRINT if is_frozen_waves() else HALF_FOOTPRINT
 	return Rect2i(anchor.x-half,anchor.y-APPROACH,half*2,int(length_m())+APPROACH+EXIT_BLEND)
 @export var modules: Array[ParametricCourseModule] = []
+# Metres of bounded sculpting on the shared approach, left and right channel.
+@export var junction_sculpt := Vector3.ZERO
 
 func is_transfer() -> bool:
 	return modules.size()==1 and modules[0].is_transfer()
@@ -65,6 +67,9 @@ func sample(z: float, across: float) -> Vector3:
 		return Vector3(across*6.0,bank,z)
 	for module in modules:
 		if z <= cursor.z+module.length_m:
-			return cursor + module.sample((z-cursor.z)/module.length_m,across)
+			var point := cursor + module.sample((z-cursor.z)/module.length_m,across)
+			if is_junction() and junction_sculpt!=Vector3.ZERO:
+				point.y += PeakJunctionProfile.sculpt_height(z-cursor.z,across,junction_sculpt)
+			return point
 		cursor += Vector3(0,-module.drop(),module.length_m)
 	return Vector3(across*6.0,cursor.y+bank,z)
