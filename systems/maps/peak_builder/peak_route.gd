@@ -18,11 +18,21 @@ func footprint() -> Rect2i:
 func is_transfer() -> bool:
 	return modules.size()==1 and modules[0].is_transfer()
 
+# Absolute module offsets, shared by timing, signage and tests.
+func transfer_starts() -> PackedFloat32Array:
+	var starts := PackedFloat32Array()
+	var cursor := float(anchor.y)+12.0
+	for module in modules:
+		if module.is_transfer():
+			starts.append(cursor)
+		cursor+=module.length_m
+	return starts
+
 func is_frozen_waves() -> bool:
 	return modules.size()==1 and modules[0]!=null and modules[0].id==FrozenWavesProfile.MODULE_ID
 
 func is_terrain_showcase() -> bool:
-	return course_id in ["crown-carves","crystal-bowl","ridge-needles","emperor-chutes","ice-tunnel"]
+	return course_id in ["crown-carves","crystal-bowl","ridge-needles","emperor-chutes","ice-tunnel","twin-glacier"]
 
 func display_name() -> String:
 	if is_frozen_waves():

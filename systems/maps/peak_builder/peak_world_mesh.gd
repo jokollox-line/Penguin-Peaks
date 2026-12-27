@@ -178,6 +178,10 @@ func _build(data: PeakWorldDefinition, collision: bool, selected_lane: int, sele
 				_gate(lane,FrozenWavesProfile.gap_launch_z(i)-28.0,"TRANSFER %d/%d" % [i+1,FrozenWavesProfile.GAPS.size()])
 			for i in range(FrozenWavesProfile.BANK_GATES.size()):
 				_wave_bank_gate(lane,i)
+		if not preview:
+			var starts := route.transfer_starts()
+			for i in range(starts.size()):
+				_gate(lane,starts[i]+ParametricCourseModule.GAP_START-12.0,"TRANSFER %d/%d" % [i+1,starts.size()])
 		await _checkpoint()
 	_report(0.97,"Preparing the starting area")
 

@@ -20,6 +20,7 @@ const TERRAIN_SHOWCASES := [
 	["ridge-needles",Vector2i(-224,0),["snow_shelf","narrow_shelf","ridge_spine","left_hook","right_hook","needle_left","right_sweep"]],
 	["emperor-chutes",Vector2i(152,0),["ice_gully","high_wall","stepped_descent","steep_chute","avalanche_run","needle_right","baby_halfpipe"]],
 	["ice-tunnel",Vector2i(196,0),["ice_tunnel","gentle_glide"]],
+	["twin-glacier",Vector2i(196,180),["gentle_glide","glacier_transfer","gentle_glide","glacier_transfer","gentle_glide"]],
 ]
 const SAVE_PATH := "user://peak_builder_world_v3.tres"
 const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
@@ -274,8 +275,8 @@ func validate() -> String:
 					return "Frozen Waves uses a fixed, tested mountain profile."
 				continue
 			if m.is_transfer():
-				if route.modules.size()!=1 or m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
-					return "Glacier Transfer must remain a standalone fixed 82m module while its trajectory is validated."
+				if m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
+					return "Glacier Transfer uses fixed 82m launch and landing geometry."
 				continue
 			if m.id==IceTunnelModule.ID:
 				if not IceTunnelModule.matches(m):
@@ -291,6 +292,21 @@ func validate() -> String:
 				return "All parameters must be finite."
 			if m.length_m < 16 or m.length_m > 36 or m.length_m != floorf(m.length_m) or m.extra_drop < 0 or m.extra_drop > 5 or m.bank_delta < -1.5 or m.bank_delta > 2.5 or m.width_delta < -2 or m.width_delta > 2 or absf(m.lateral) > 5 or absf(m.bias) > 1.5:
 				return "Module parameters exceed V1 safety bounds."
+		# Only the proven level connector is admitted to composite transfers.
+		# Do not silently allow arbitrary edited approaches to a mandatory jump.
+		if route.transfer_starts().size()>0 and not route.is_transfer():
+			if route.transfer_starts().size()>2:
+				return "Combined routes currently support at most two Glacier Transfers."
+			var previous_transfer := false
+			for module in route.modules:
+				if module.is_transfer():
+					if previous_transfer:
+						return "Separate transfers with a canonical Gentle Glide connector."
+					previous_transfer=true
+				elif module.id!="gentle_glide" or not fixed_template_matches(module):
+					return "Composite Glacier Transfer routes currently use exact Gentle Glide connectors."
+				else:
+					previous_transfer=false
 		if route.course_id.is_empty() or ids.has(route.course_id):
 			return "Course identities must be unique."
 		ids[route.course_id]=true
@@ -305,6 +321,9 @@ func validate() -> String:
 			if area.intersects(other):
 				return "Course terrain overlaps an existing course. Pick an unused location."
 		footprints.append(area)
+	for lane in range(routes.size()):
+		if not routes[lane].is_transfer() and not routes[lane].transfer_starts().is_empty() and not _finish_above_reset(lane):
+			return "Composite Glacier Transfer finish is below the recovery boundary."
 	return ""
 
 func fingerprint() -> String:

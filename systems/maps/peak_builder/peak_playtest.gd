@@ -19,6 +19,9 @@ var previous_z := 0.0
 var finished := false
 var transfer_air_seen := false
 var transfer_crossed := false
+var transfer_index := 0
+var transfer_failure := ""
+var transfer_starts := PackedFloat32Array()
 var wave_gap_index := 0
 var wave_air_seen := false
 var wave_bank_index := 0
@@ -173,6 +176,9 @@ func _reset(index: int) -> void:
 		ghost.visible=false
 	transfer_air_seen = false
 	transfer_crossed = false
+	transfer_index = 0
+	transfer_failure = ""
+	transfer_starts = data.routes[lane].transfer_starts()
 	wave_gap_index=0
 	wave_air_seen=false
 	wave_bank_index=0
@@ -193,12 +199,17 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if summit_descent and not river_reached and event.physical_keycode in [KEY_Q,KEY_E,KEY_T,KEY_Y]:
 			_start_trick(event.physical_keycode)
+		elif event.keycode in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
+			_select_practice_route(posmod(lane+(-1 if event.keycode==KEY_BRACKETLEFT else 1),data.routes.size()))
 		elif ((event.keycode>=KEY_1 and event.keycode<=KEY_9) or event.keycode==KEY_0) and (9 if event.keycode==KEY_0 else event.keycode-KEY_1)<data.routes.size():
-			summit_descent=false
-			PeakWorldDefinition.summit_descent=false
-			roam_spawn = Vector3.INF
-			PeakWorldDefinition.roam_spawn = Vector3.INF
-			_reset(9 if event.keycode==KEY_0 else event.keycode-KEY_1)
+			_select_practice_route(9 if event.keycode==KEY_0 else event.keycode-KEY_1)
+
+func _select_practice_route(index: int) -> void:
+	summit_descent=false
+	PeakWorldDefinition.summit_descent=false
+	roam_spawn=Vector3.INF
+	PeakWorldDefinition.roam_spawn=Vector3.INF
+	_reset(index)
 
 func _physics_process(delta: float) -> void:
 	if loading or penguin == null:
@@ -272,6 +283,9 @@ func _physics_process(delta: float) -> void:
 			finished=false
 			transfer_air_seen=false
 			transfer_crossed=false
+			transfer_index=0
+			transfer_failure=""
+			transfer_starts=data.routes[lane].transfer_starts()
 			wave_gap_index=0
 			wave_air_seen=false
 			wave_bank_index=0
@@ -289,12 +303,12 @@ func _physics_process(delta: float) -> void:
 				_validate_wave_gap(p)
 				if start_time>=0:
 					_validate_wave_bank(p)
-			elif route.is_transfer():
-				_validate_transfer(route,p)
+			elif not transfer_starts.is_empty():
+				_validate_transfer(p)
 			if start_time>=0.0:
 				elapsed+=delta
 				if p.z>=route.anchor.y+route.length_m()-4.0:
-					finished=(wave_gap_index==FrozenWavesProfile.GAPS.size() and wave_bank_index==FrozenWavesProfile.BANK_GATES.size()) if route.is_frozen_waves() else (not route.is_transfer() or transfer_crossed)
+					finished=(wave_gap_index==FrozenWavesProfile.GAPS.size() and wave_bank_index==FrozenWavesProfile.BANK_GATES.size()) if route.is_frozen_waves() else (transfer_index==transfer_starts.size())
 					if not finished:
 						start_time=-1.0
 	previous_z=p.z
@@ -306,7 +320,12 @@ func _physics_process(delta: float) -> void:
 				result+="  ·  Next bank %.0fm" % maxf(0.0,FrozenWavesProfile.bank_gate_z(wave_bank_index)-p.z)
 		elif not wave_failure.is_empty():
 			result+="  ·  "+wave_failure
-	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 / 0 course starts · Esc return to mountain map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
+	elif not transfer_starts.is_empty():
+		if start_time>=0:
+			result+="  ·  Transfers %d/%d" % [transfer_index,transfer_starts.size()]
+		elif not transfer_failure.is_empty():
+			result+="  ·  "+transfer_failure
+	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 / 0 course starts · [ / ] previous / next route · Esc map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
 
 func _validate_wave_bank(p: Vector3) -> void:
 	if wave_bank_index>=FrozenWavesProfile.BANK_GATES.size():
@@ -339,19 +358,28 @@ func _validate_wave_gap(p: Vector3) -> void:
 			wave_gap_index+=1
 			wave_air_seen=false
 
-func _validate_transfer(route: PeakRoute,p: Vector3) -> void:
-	var launch := route.anchor.y+12.0+ParametricCourseModule.GAP_START
-	var catch := route.anchor.y+12.0+ParametricCourseModule.GAP_END
+func _validate_transfer(p: Vector3) -> void:
+	if transfer_index>=transfer_starts.size():
+		return
+	var launch := transfer_starts[transfer_index]+ParametricCourseModule.GAP_START
+	var catch := transfer_starts[transfer_index]+ParametricCourseModule.GAP_END
 	var lip_y := data.route_point(lane,launch,0.0).y
+	if p.z<=launch:
+		transfer_air_seen=false
 	if p.z>launch+0.6 and p.z<catch-0.6:
 		if p.y<lip_y-3.0 or penguin.grounded:
+			transfer_failure="Missed transfer %d · R retry" % (transfer_index+1)
 			start_time=-1.0
 		else:
 			transfer_air_seen=true
 	if previous_z<catch and p.z>=catch:
-		transfer_crossed=transfer_air_seen and p.y>=lip_y-3.0
-		if not transfer_crossed:
+		if not transfer_air_seen or p.y<lip_y-3.0:
+			transfer_failure="Missed transfer %d · R retry" % (transfer_index+1)
 			start_time=-1.0
+		else:
+			transfer_index+=1
+			transfer_air_seen=false
+			transfer_crossed=transfer_index==transfer_starts.size()
 
 func _inside_route(index: int,point: Vector3) -> bool:
 	if point.z<data.routes[index].anchor.y or point.z>data.routes[index].anchor.y+data.routes[index].length_m()+1.0:
