@@ -9,9 +9,16 @@ const TEMPLATE_IDS := ["gentle_glide","wide_meadow","left_sweep","right_sweep",
 # seeds must produce exactly the same geometry after expanding the builder.
 const EXTRA_TEMPLATE_IDS := ["fast_lane","left_carve","right_carve","open_halfpipe",
 	"wide_bowl","long_drop","easy_slalom_right","crossbank_left"]
+# These six exceed the generic editor's validated parameter envelope. Keep
+# their exact catalogue geometry until arbitrary edits have traversal evidence.
+const FIXED_TEMPLATE_IDS := ["snow_shelf","high_wall","steep_chute","avalanche_run","needle_left","needle_right"]
+const ADVANCED_TEMPLATE_IDS := ["snow_shelf","narrow_shelf","ridge_spine","left_hook","right_hook",
+	"ice_gully","high_wall","stepped_descent","steep_chute","avalanche_run","needle_left","needle_right"]
 const TERRAIN_SHOWCASES := [
 	["crown-carves",Vector2i(-108,0),["fast_lane","left_carve","right_carve","crossbank_left"]],
 	["crystal-bowl",Vector2i(108,0),["open_halfpipe","wide_bowl","long_drop","easy_slalom_right"]],
+	["ridge-needles",Vector2i(-224,0),["snow_shelf","narrow_shelf","ridge_spine","left_hook","right_hook","needle_left","right_sweep"]],
+	["emperor-chutes",Vector2i(152,0),["ice_gully","high_wall","stepped_descent","steep_chute","avalanche_run","needle_right","baby_halfpipe"]],
 ]
 const SAVE_PATH := "user://peak_builder_world_v3.tres"
 const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
@@ -55,7 +62,16 @@ static func builder_templates() -> Array[ParametricCourseModule]:
 	for module in CourseModuleCatalog.all():
 		if module.id in EXTRA_TEMPLATE_IDS:
 			result.append(module)
+	for module in CourseModuleCatalog.all():
+		if module.id in ADVANCED_TEMPLATE_IDS:
+			result.append(module)
 	return result
+
+static func fixed_template_matches(module: ParametricCourseModule) -> bool:
+	for original in CourseModuleCatalog.all():
+		if original.id==module.id:
+			return module.length_m==original.length_m and module.extra_drop==original.extra_drop and module.bank_delta==original.bank_delta and module.width_delta==original.width_delta and module.lateral==original.lateral and module.bias==original.bias and module.double_curve==original.double_curve
+	return false
 
 static func generate(value: int) -> PeakWorldDefinition:
 	var data := PeakWorldDefinition.new()
@@ -259,7 +275,11 @@ func validate() -> String:
 				if route.modules.size()!=1 or m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
 					return "Glacier Transfer must remain a standalone fixed 82m module while its trajectory is validated."
 				continue
-			if not m.id in TEMPLATE_IDS and not m.id in EXTRA_TEMPLATE_IDS:
+			if m.id in FIXED_TEMPLATE_IDS:
+				if not fixed_template_matches(m):
+					return "Advanced module uses fixed, traversal-tested geometry."
+				continue
+			if not m.id in TEMPLATE_IDS and not m.id in EXTRA_TEMPLATE_IDS and not m.id in ADVANCED_TEMPLATE_IDS:
 				return "Unknown module template."
 			if not is_finite(m.length_m) or not is_finite(m.extra_drop) or not is_finite(m.bank_delta) or not is_finite(m.width_delta) or not is_finite(m.lateral) or not is_finite(m.bias):
 				return "All parameters must be finite."

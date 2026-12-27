@@ -5,8 +5,8 @@ func _run() -> void:
 	var baseline := PeakWorldDefinition.generate(2412).with_showcase().with_frozen_waves()
 	var original := baseline.fingerprint()
 	var world := baseline.with_terrain_showcases()
-	check("two named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+2 and baseline.fingerprint()==original and world.validate().is_empty())
-	if world.routes.size()!=baseline.routes.size()+2:
+	check("four named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+4 and baseline.fingerprint()==original and world.validate().is_empty())
+	if world.routes.size()!=baseline.routes.size()+4:
 		quit(1)
 		return
 	check("default installation is idempotent",world.with_terrain_showcases().fingerprint()==world.fingerprint())
@@ -17,7 +17,12 @@ func _run() -> void:
 	check("occupied user site can be preserved",occupied!=null)
 	if occupied!=null:
 		var extended := occupied.with_terrain_showcases()
-		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+1 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and extended.routes.back().course_id=="crystal-bowl")
+		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+3 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and not extended.routes.any(func(route): return route.course_id=="crown-carves"))
+	var modified := world.copy_world()
+	var locked: ParametricCourseModule = modified.routes[7].modules[0]
+	check("exact advanced profile accepted",locked.id=="snow_shelf" and PeakWorldDefinition.fixed_template_matches(locked))
+	locked.extra_drop = 0.1
+	check("reject edited fixed geometry, even within normal bounds",not modified.validate().is_empty())
 	var path := "user://qa_terrain_showcase.tres"
 	check("expanded registry can save",world.save_world(path)==OK)
 	var loaded := PeakWorldDefinition.load_world(path)
@@ -27,13 +32,18 @@ func _run() -> void:
 	for lane in range(baseline.routes.size(),world.routes.size()):
 		for module in world.routes[lane].modules:
 			ids[module.id]=true
-	check("all eight extra variants installed on map lines",ids.size()==8 and PeakWorldDefinition.EXTRA_TEMPLATE_IDS.all(func(id): return ids.has(id)))
+	check("all twenty extra variants installed on map lines",(PeakWorldDefinition.EXTRA_TEMPLATE_IDS+PeakWorldDefinition.ADVANCED_TEMPLATE_IDS).all(func(id): return ids.has(id)))
+	var all_ids := {}
+	for route in world.routes:
+		for module in route.modules:
+			all_ids[module.id]=true
+	check("every catalogue profile appears in the actual default mountain",CourseModuleCatalog.all().all(func(module): return all_ids.has(module.id)))
 	# Enter through the same fresh-world default path as a new player.
 	PeakWorldDefinition.working = null
 	PeakWorldDefinition.play_route = 0
 	PeakWorldDefinition.summit_descent = false
 	PeakWorldDefinition.roam_spawn = Vector3.INF
-	check("fresh world exposes both lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
+	check("fresh world exposes all four lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
 	change_scene_to_file("res://scenes/maps/peak_builder/playtest.tscn")
 	await process_frame
 	await process_frame
