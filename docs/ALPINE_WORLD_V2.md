@@ -6,7 +6,7 @@ Refs #22, #23, #24, #25, #26, #27, #29. This is the first integrated mountain fe
 
 - **Explore Mountain** now opens a read-only 3D mountain map. Click a terrain point and select Explore pin; the penguin spawns on exactly the preview collision. Orbit, pan and zoom use the existing controls.
 - **Race → Glacier Transfer** is present on a fresh world. For an existing saved registry, open **Peak Builder → Add showcase** to append it at Crown Peak. If the area is occupied, the editor rejects the addition; it never replaces your prior line.
-- Choose another unused pin and **Glacier transfer at pin** to register the same fixed transfer feature there. The course is saved like any other route; undo/redo and normal save/load work. Keep it standalone until trajectory validation supports arbitrary combinations. Hold W for the introductory route; A/D/mouse let you steer independently. An 8 m ravine is recessed into the terrain, not a painted gap or a hidden platform. Falling into the gully invalidates the timed attempt.
+- Choose another unused pin and **Glacier transfer at pin** to register the same fixed transfer feature there. The course is saved like any other route; undo/redo and normal save/load work. The fixed profile can also be connected using exact Gentle Glide modules, with up to two transfers; arbitrary approaches remain gated. Twin Glacier is the installed example. Hold W for the introductory route; A/D/mouse let you steer independently. An 8 m ravine is recessed into the terrain, not a painted gap or a hidden platform. Falling into the gully invalidates the timed attempt.
 
 ## Geography and compatibility
 

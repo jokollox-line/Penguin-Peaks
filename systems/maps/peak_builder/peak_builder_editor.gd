@@ -216,7 +216,7 @@ func _refresh(rebuild: bool = true) -> void:
 
 func _update_inspector() -> void:
 	var module := data.routes[lane].modules[module_index]
-	var fixed := module.id==IceTunnelModule.ID or module.is_transfer() or data.routes[lane].is_frozen_waves() or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS
+	var fixed := not data.routes[lane].transfer_starts().is_empty() or module.id==IceTunnelModule.ID or module.is_transfer() or data.routes[lane].is_frozen_waves() or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS
 	var bounds := {"length_m":Vector2(16,36),"extra_drop":Vector2(0,5),"bank_delta":Vector2(-1.5,2.5),
 		"width_delta":Vector2(-2,2),"lateral":Vector2(-5,5),"bias":Vector2(-1.5,1.5)}
 	for key in inputs:
@@ -463,7 +463,10 @@ func _apply() -> void:
 		_status("This advanced module has fixed, tested geometry. Replace it to change profile.")
 		return
 	if module.is_transfer():
-		_status("Glacier Transfer has fixed, tested geometry. Reposition by registering a new pin.")
+		_status("Glacier Transfer has fixed geometry. Use exact Gentle Glide connectors in a combined route.")
+		return
+	if not data.routes[lane].transfer_starts().is_empty():
+		_status("Gentle Glide connectors use exact geometry in composite transfer routes.")
 		return
 	for key in inputs:
 		module.set(key,(inputs[key] as SpinBox).value)

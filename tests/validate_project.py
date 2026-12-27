@@ -23,6 +23,7 @@ checks = [
     ("Extra terrain modules", ["--fixed-fps", "60", "--script", "tests/extra_module_traversal.gd"], "EXTRA MODULE TRAVERSAL failures=0"),
     ("Advanced terrain modules", ["--fixed-fps", "60", "--script", "tests/extra_module_traversal.gd", "--", "advanced"], "EXTRA MODULE TRAVERSAL failures=0"),
     ("Default terrain showcases", ["--fixed-fps", "60", "--script", "tests/default_terrain_showcases.gd"], "DEFAULT TERRAIN SHOWCASES failures=0"),
+    ("Composite Glacier Transfer", ["--fixed-fps", "60", "--script", "tests/composite_glacier_transfer.gd"], "COMPOSITE TRANSFER failures=0"),
     ("Peak Route Graph", ["--script", "tests/peak_route_graph.gd"], "PEAK ROUTE GRAPH failures=0"),
     ("Peak Loading", ["--fixed-fps", "60", "--script", "tests/peak_loading.gd"], "PEAK LOADING failures=0"),
     ("Summit Descent", ["--fixed-fps", "60", "--script", "tests/summit_descent.gd"], "SUMMIT DESCENT failures=0"),
