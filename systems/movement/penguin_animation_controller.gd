@@ -27,8 +27,9 @@ var impact_severity: int = 0
 
 func _ready() -> void:
 	movement_controller.jumped.connect(trigger_jump)
-	_create_snow()
-	_create_feedback()
+	# Defer the allocation itself so a scene destroyed before ready settles cannot orphan nodes.
+	_create_snow.call_deferred()
+	_create_feedback.call_deferred()
 	movement_controller.landing_evaluated.connect(_landing_feedback)
 	movement_controller.impact_detected.connect(_impact_feedback)
 	_play("idle")
@@ -127,6 +128,8 @@ func preview_animation(name: String) -> void:
 	_play(name)
 
 func _create_snow() -> void:
+	if not is_inside_tree():
+		return
 	snow = GPUParticles3D.new()
 	snow.name = "SlideSnow"
 	snow.amount = 64
@@ -152,7 +155,7 @@ func _create_snow() -> void:
 	material.albedo_color = Color(0.9, 0.96, 1.0)
 	mesh.material = material
 	snow.draw_pass_1 = mesh
-	movement_controller.add_child.call_deferred(snow)
+	movement_controller.add_child(snow)
 
 func _update_presentation(delta: float, speed: float, sliding: bool, on_ground: bool) -> void:
 	var pitch_target: float = 0.0
@@ -202,16 +205,16 @@ func _noise_loop(seed_value: int, smoothing: float) -> AudioStreamWAV:
 	return stream
 
 func _create_feedback() -> void:
+	if not is_inside_tree():
+		return
 	wind = AudioStreamPlayer3D.new()
 	scrape = AudioStreamPlayer3D.new()
 	for audio in [wind, scrape]:
 		audio.volume_db = -60.0
 		audio.max_distance = 20.0
-		movement_controller.add_child.call_deferred(audio)
+		movement_controller.add_child(audio)
 	wind.stream = _noise_loop(71, 0.08)
 	scrape.stream = _noise_loop(91, 0.55)
-	wind.call_deferred("play")
-	scrape.call_deferred("play")
 	trail_mesh = BoxMesh.new()
 	trail_mesh.size = Vector3(0.25, 0.012, 0.65)
 	trail_material = StandardMaterial3D.new()
@@ -221,14 +224,14 @@ func _create_feedback() -> void:
 func _update_feedback(delta: float, speed: float, sliding: bool) -> void:
 	var blend: float = 1.0 - exp(-8.0 * delta)
 	if is_instance_valid(wind):
-		wind.volume_db = lerpf(wind.volume_db, -60.0 + clampf(speed / 40.0, 0.0, 1.0) * 42.0, blend)
+		_update_loop(wind, -60.0 + clampf(speed / 40.0, 0.0, 1.0) * 42.0, blend)
 	if is_instance_valid(scrape):
 		var target_db: float = -60.0
 		if sliding and speed > 1.0:
 			target_db = -42.0 + clampf(speed / 30.0, 0.0, 1.0) * 20.0
-		scrape.volume_db = lerpf(scrape.volume_db, target_db, blend)
+		_update_loop(scrape, target_db, blend)
 		scrape.pitch_scale = 0.7 if movement_controller.surface_type == "powder" else (1.4 if movement_controller.surface_type == "rock" else 1.0)
-	if not sliding or speed < 2.0 or movement_controller.surface_type == "rock":
+	if trail_mesh == null or not sliding or speed < 2.0 or movement_controller.surface_type == "rock":
 		mark_valid = false
 		return
 	var point: Vector3 = movement_controller.global_position - movement_controller.floor_normal * 0.43
@@ -236,14 +239,14 @@ func _update_feedback(delta: float, speed: float, sliding: bool) -> void:
 		return
 	last_mark = point
 	mark_valid = true
-	var mark := MeshInstance3D.new()
-	mark.mesh = trail_mesh
-	mark.material_override = trail_material
 	var normal: Vector3 = movement_controller.floor_normal
 	var forward: Vector3 = movement_controller.velocity.slide(normal).normalized()
 	if forward.is_zero_approx():
 		return
 	var right: Vector3 = forward.cross(normal).normalized()
+	var mark := MeshInstance3D.new()
+	mark.mesh = trail_mesh
+	mark.material_override = trail_material
 	movement_controller.get_parent().add_child(mark)
 	mark.global_transform = Transform3D(Basis(right, normal, -forward), point + normal * 0.015)
 	trail_marks.append(mark)
@@ -252,12 +255,24 @@ func _update_feedback(delta: float, speed: float, sliding: bool) -> void:
 		if is_instance_valid(old):
 			old.queue_free()
 
+## Start only audible movement loops; release their playback once faded out.
+func _update_loop(audio: AudioStreamPlayer3D, target_db: float, blend: float) -> void:
+	audio.volume_db = lerpf(audio.volume_db, target_db, blend)
+	if target_db > -59.0 and not audio.playing and audio.is_inside_tree():
+		audio.play()
+	elif audio.playing and target_db <= -59.0 and audio.volume_db <= -59.0:
+		audio.stop()
+
 func _landing_feedback(quality: float) -> void:
 	if quality < 0.65 and is_instance_valid(snow):
 		snow.restart()
 		snow.emitting = true
 
 func _exit_tree() -> void:
+	for audio in [wind, scrape]:
+		if is_instance_valid(audio):
+			audio.stop()
+			audio.stream = null
 	for mark in trail_marks:
 		if is_instance_valid(mark):
 			mark.queue_free()
