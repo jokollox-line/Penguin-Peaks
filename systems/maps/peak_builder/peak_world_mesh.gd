@@ -469,7 +469,7 @@ func _gate(lane: int,z: float,label_text: String) -> void:
 		add_child(pole)
 		pole.position = definition.route_point(lane,z,side)+Vector3.UP*2.0
 	var label := Label3D.new()
-	label.text = ("%s  ·  %s" % [definition.routes[lane].display_name().to_upper(),label_text]) if definition.routes[lane].is_frozen_waves() else ("ROUTE %d  ·  %s" % [lane+1,label_text])
+	label.text = ("%s  ·  %s" % [definition.routes[lane].display_name().to_upper(),label_text]) if definition.routes[lane].is_frozen_waves() or definition.routes[lane].is_terrain_showcase() else ("ROUTE %d  ·  %s" % [lane+1,label_text])
 	label.font_size = 100
 	label.pixel_size = 0.018
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

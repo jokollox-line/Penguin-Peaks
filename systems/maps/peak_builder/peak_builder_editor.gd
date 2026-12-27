@@ -200,7 +200,7 @@ func _refresh(rebuild: bool = true) -> void:
 	route_picker.clear()
 	for i in range(data.routes.size()):
 		var route := data.routes[i]
-		route_picker.add_item("%d · %s (%d,%d)" % [i+1,"Frozen Waves" if route.is_frozen_waves() else ("Transfer" if route.is_transfer() else ("Summit" if i<3 else "Line")),route.anchor.x,route.anchor.y],i)
+		route_picker.add_item("%d · %s (%d,%d)" % [i+1,route.display_name() if route.is_terrain_showcase() else ("Frozen Waves" if route.is_frozen_waves() else ("Transfer" if route.is_transfer() else ("Summit" if i<3 else "Line"))),route.anchor.x,route.anchor.y],i)
 	seed_field.text = str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else ""
 	route_picker.select(lane)
 	module_list.clear()

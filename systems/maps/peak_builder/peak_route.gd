@@ -21,10 +21,17 @@ func is_transfer() -> bool:
 func is_frozen_waves() -> bool:
 	return modules.size()==1 and modules[0]!=null and modules[0].id==FrozenWavesProfile.MODULE_ID
 
+func is_terrain_showcase() -> bool:
+	return course_id in ["crown-carves","crystal-bowl"]
+
 func display_name() -> String:
 	if is_frozen_waves():
 		return "Frozen Waves"
-	return "Glacier Transfer" if is_transfer() else course_id
+	if is_transfer():
+		return "Glacier Transfer"
+	if is_terrain_showcase():
+		return course_id.replace("-"," ").capitalize()
+	return course_id
 
 func length_m() -> float:
 	var length := 12.0
