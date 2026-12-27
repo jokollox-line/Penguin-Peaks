@@ -274,7 +274,11 @@ func _physics_process(delta: float) -> void:
 		# clean floor contact; never restore momentum through a wall/corner.
 		var clean_floor_contact := true
 		for i in range(collision_count):
-			if get_slide_collision(i).get_normal().dot(floor_normal) < 0.95:
+			var contact_normal := get_slide_collision(i).get_normal()
+			# A near-vertical bank and an adjacent wall can have almost parallel
+			# normals. Explicitly exclude wall contacts even if their dot product
+			# with the floor is high; otherwise we restore velocity into the wall.
+			if contact_normal.dot(Vector3.UP) <= 0.17 or contact_normal.dot(floor_normal) < 0.95:
 				clean_floor_contact = false
 		if on_floor and clean_floor_contact and not launch:
 			velocity = _project_onto_plane(incoming, floor_normal)
@@ -282,7 +286,7 @@ func _physics_process(delta: float) -> void:
 			var tangent: Vector3 = _project_onto_plane(incoming, floor_normal)
 			landing_quality = clampf(tangent.length() / maxf(incoming.length(), 0.001), 0.0, 1.0)
 			# Recover only collision-lost tangent, never normal impact energy.
-			if collision_count == 1 and tangent.length() > velocity.length() and incoming.dot(floor_normal) < 0.0:
+			if clean_floor_contact and collision_count == 1 and tangent.length() > velocity.length() and incoming.dot(floor_normal) < 0.0:
 				velocity = tangent * clampf(landing_retention, 0.0, 1.0)
 			landing_evaluated.emit(landing_quality)
 		if movement_state == MovementState.SURF or Vector2(velocity.x, velocity.z).length() >= slide_entry_speed:

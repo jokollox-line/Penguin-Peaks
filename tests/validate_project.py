@@ -15,6 +15,7 @@ checks = [
     ("Playground integration", ["--script", "tests/playground_smoke.gd"], "PLAYGROUND SMOKE failures=0"),
     ("Restart lifecycle", ["--fixed-fps", "60", "--script", "tests/restart_lifecycle.gd"], "RESTART LIFECYCLE failures=0"),
     ("Window-close feedback", ["--fixed-fps", "60", "--script", "tests/window_close_feedback.gd"], "MOVEMENT AUDIO SHUTDOWN drained"),
+    ("Directional bank physics", ["--fixed-fps", "60", "--script", "tests/directional_bank_physics.gd"], "DIRECTIONAL BANK PHYSICS failures=0"),
     ("Surf Lab 2.0", ["--fixed-fps", "60", "--script", "tests/surf_lab_v2.gd"], "SURF LAB V2 failures=0"),
     ("Course navigation", ["--fixed-fps", "60", "--script", "tests/course_navigation.gd"], "COURSE NAVIGATION failures=0"),
     ("Procedural Ridge", ["--fixed-fps", "60", "--script", "tests/procedural_course.gd"], "PROCEDURAL COURSE failures=0"),
