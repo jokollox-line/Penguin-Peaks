@@ -193,12 +193,12 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if summit_descent and not river_reached and event.physical_keycode in [KEY_Q,KEY_E,KEY_T,KEY_Y]:
 			_start_trick(event.physical_keycode)
-		elif event.keycode>=KEY_1 and event.keycode<=KEY_9 and event.keycode-KEY_1<data.routes.size():
+		elif ((event.keycode>=KEY_1 and event.keycode<=KEY_9) or event.keycode==KEY_0) and (9 if event.keycode==KEY_0 else event.keycode-KEY_1)<data.routes.size():
 			summit_descent=false
 			PeakWorldDefinition.summit_descent=false
 			roam_spawn = Vector3.INF
 			PeakWorldDefinition.roam_spawn = Vector3.INF
-			_reset(event.keycode-KEY_1)
+			_reset(9 if event.keycode==KEY_0 else event.keycode-KEY_1)
 
 func _physics_process(delta: float) -> void:
 	if loading or penguin == null:
@@ -306,7 +306,7 @@ func _physics_process(delta: float) -> void:
 				result+="  ·  Next bank %.0fm" % maxf(0.0,FrozenWavesProfile.bank_gate_z(wave_bank_index)-p.z)
 		elif not wave_failure.is_empty():
 			result+="  ·  "+wave_failure
-	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 course starts · Esc return to mountain map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
+	hud.text = "%s  ·  Route seed %s  ·  %s\n%.1f km/h  |  WASD move · Mouse look · Space jump · R reset spawn\n1–9 / 0 course starts · Esc return to mountain map" % [data.routes[lane].display_name(),str(data.routes[lane].course_seed) if data.routes[lane].course_seed > 0 else "legacy",result,penguin.velocity.length()*3.6]
 
 func _validate_wave_bank(p: Vector3) -> void:
 	if wave_bank_index>=FrozenWavesProfile.BANK_GATES.size():

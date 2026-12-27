@@ -19,6 +19,7 @@ const TERRAIN_SHOWCASES := [
 	["crystal-bowl",Vector2i(108,0),["open_halfpipe","wide_bowl","long_drop","easy_slalom_right"]],
 	["ridge-needles",Vector2i(-224,0),["snow_shelf","narrow_shelf","ridge_spine","left_hook","right_hook","needle_left","right_sweep"]],
 	["emperor-chutes",Vector2i(152,0),["ice_gully","high_wall","stepped_descent","steep_chute","avalanche_run","needle_right","baby_halfpipe"]],
+	["ice-tunnel",Vector2i(196,0),["ice_tunnel","gentle_glide"]],
 ]
 const SAVE_PATH := "user://peak_builder_world_v3.tres"
 const V2_SAVE_PATH := "user://peak_builder_world_v2.tres"
@@ -59,6 +60,7 @@ static func templates() -> Array[ParametricCourseModule]:
 static func builder_templates() -> Array[ParametricCourseModule]:
 	var result := templates()
 	result.append(ParametricCourseModule.transfer_template())
+	result.append(IceTunnelModule.template())
 	for module in CourseModuleCatalog.all():
 		if module.id in EXTRA_TEMPLATE_IDS:
 			result.append(module)
@@ -274,6 +276,10 @@ func validate() -> String:
 			if m.is_transfer():
 				if route.modules.size()!=1 or m.length_m!=ParametricCourseModule.TRANSFER_LENGTH or m.extra_drop!=0.0 or m.bank_delta!=0.0 or m.width_delta!=0.0 or m.lateral!=0.0 or m.bias!=0.0 or m.double_curve:
 					return "Glacier Transfer must remain a standalone fixed 82m module while its trajectory is validated."
+				continue
+			if m.id==IceTunnelModule.ID:
+				if not IceTunnelModule.matches(m):
+					return "Ice Tunnel uses fixed clearance and geometry."
 				continue
 			if m.id in FIXED_TEMPLATE_IDS:
 				if not fixed_template_matches(m):

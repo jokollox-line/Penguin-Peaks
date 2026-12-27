@@ -133,6 +133,19 @@ func _build(data: PeakWorldDefinition, collision: bool, selected_lane: int, sele
 		if route.is_frozen_waves():
 			_build_frozen_formations(material,collision,preview)
 			break
+	for lane in range(data.routes.size()):
+		var cursor := float(data.routes[lane].anchor.y)+12.0
+		for i in range(data.routes[lane].modules.size()):
+			var module := data.routes[lane].modules[i]
+			if module.id==IceTunnelModule.ID:
+				var mesh := IceTunnelModule.shell_mesh(data,lane,cursor)
+				var shape := mesh.create_trimesh_shape() if collision else null
+				if shape!=null:
+					shape.backface_collision=true
+				_attach(mesh,shape,material,collision,"IceTunnel_%d_%d" % [lane,i])
+				_formation_label("ICE TUNNEL",data.route_point(lane,cursor+1.0,0.0),preview)
+				await _checkpoint()
+			cursor+=module.length_m
 	build_ms = Time.get_ticks_msec()-started
 	_report(0.85,"Setting the horizon")
 	_decorate()

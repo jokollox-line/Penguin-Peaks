@@ -106,7 +106,7 @@ func check_single_module_collision(play: PeakWorldPlaytest,lane: int) -> void:
 	check(module.id + " collision and both seams", missing == 0 and max_error < 0.15 and bank_normals > 0)
 	check(module.id + " starts grounded", play.penguin.grounded)
 
-func ride(play: PeakWorldPlaytest,lane: int,across: float) -> void:
+func ride(play: PeakWorldPlaytest,lane: int,across: float,minimum_ticks: int = 1200) -> void:
 	var route := play.data.routes[lane]
 	var module := route.modules[0]
 	play._reset(lane)
@@ -120,7 +120,7 @@ func ride(play: PeakWorldPlaytest,lane: int,across: float) -> void:
 	var slide_frames := 0
 	var camera_ok := true
 	Input.action_press("move_forward")
-	for tick in range(maxi(1200,ceili(route.length_m()*12.0))):
+	for tick in range(maxi(minimum_ticks,ceili(route.length_m()*12.0))):
 		var p := play.penguin
 		# Earn downhill momentum on the center approach before attempting a carve.
 		# Release toward the fall line after bank contact; holding uphill for
