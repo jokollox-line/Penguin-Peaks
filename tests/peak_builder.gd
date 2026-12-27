@@ -135,10 +135,12 @@ func _run() -> void:
 	check("editor controls fit 1280x720 viewport",visible_controls)
 	var initial := editor.data.fingerprint()
 	var locked_index := -1
+	var tunnel_index := -1
 	var library := PeakWorldDefinition.builder_templates()
 	for i in range(library.size()):
 		if library[i].id=="snow_shelf": locked_index=i
-	check("all thirty catalog templates plus transfer are exposed",editor.template_picker.item_count==31 and locked_index>=0)
+		if library[i].id==IceTunnelModule.ID: tunnel_index=i
+	check("all thirty catalog templates plus transfer and tunnel are exposed",editor.template_picker.item_count==32 and locked_index>=0 and tunnel_index>=0)
 	if locked_index>=0:
 		editor.template_picker.select(locked_index)
 		editor._replace()
@@ -149,6 +151,15 @@ func _run() -> void:
 		check("apply cannot modify exact fixed template",editor.data.fingerprint()==fixed_fingerprint)
 		editor._undo()
 		check("undo restores normal editable bounds",editor.data.fingerprint()==initial and descent.editable and is_equal_approx(descent.min_value,0.0))
+		editor.template_picker.select(0)
+	if tunnel_index>=0:
+		editor.template_picker.select(tunnel_index)
+		editor._add()
+		for i in range(3): await physics_frame
+		var tunnel_body := editor.mountain.get_node_or_null("IceTunnel_0_1")
+		check("editor inserts tunnel with actual preview shell collision",editor.data.routes[0].modules[1].id==IceTunnelModule.ID and tunnel_body is StaticBody3D and tunnel_body.get_node_or_null("CollisionShape3D")!=null and not (editor.inputs["length_m"] as SpinBox).editable)
+		editor._undo()
+		check("undo removes tunnel shell and restores original world",editor.data.fingerprint()==initial and editor.mountain.get_node_or_null("IceTunnel_0_1")==null)
 		editor.template_picker.select(0)
 	editor.seed_field.text = "756312"
 	editor._generate()

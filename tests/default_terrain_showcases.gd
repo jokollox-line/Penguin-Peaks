@@ -5,8 +5,8 @@ func _run() -> void:
 	var baseline := PeakWorldDefinition.generate(2412).with_showcase().with_frozen_waves()
 	var original := baseline.fingerprint()
 	var world := baseline.with_terrain_showcases()
-	check("four named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+4 and baseline.fingerprint()==original and world.validate().is_empty())
-	if world.routes.size()!=baseline.routes.size()+4:
+	check("five named default lines appended; original unchanged", world.routes.size()==baseline.routes.size()+5 and baseline.fingerprint()==original and world.validate().is_empty())
+	if world.routes.size()!=baseline.routes.size()+5:
 		quit(1)
 		return
 	check("default installation is idempotent",world.with_terrain_showcases().fingerprint()==world.fingerprint())
@@ -17,12 +17,19 @@ func _run() -> void:
 	check("occupied user site can be preserved",occupied!=null)
 	if occupied!=null:
 		var extended := occupied.with_terrain_showcases()
-		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+3 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and not extended.routes.any(func(route): return route.course_id=="crown-carves"))
+		check("occupied site is skipped without replacing user route",extended.routes.size()==occupied.routes.size()+4 and extended.routes[occupied.routes.size()-1].course_id==occupied.routes.back().course_id and not extended.routes.any(func(route): return route.course_id=="crown-carves"))
 	var modified := world.copy_world()
 	var locked: ParametricCourseModule = modified.routes[7].modules[0]
 	check("exact advanced profile accepted",locked.id=="snow_shelf" and PeakWorldDefinition.fixed_template_matches(locked))
 	locked.extra_drop = 0.1
 	check("reject edited fixed geometry, even within normal bounds",not modified.validate().is_empty())
+	var alternate := baseline.copy_world()
+	alternate.routes[0].modules[1]=IceTunnelModule.template()
+	var offset := float(alternate.routes[0].anchor.y)+12.0+alternate.routes[0].modules[0].length_m
+	var other_shell := IceTunnelModule.shell_mesh(alternate,0,offset)
+	check("tunnel reusable after an ordinary module",alternate.validate().is_empty() and absf(other_shell.get_aabb().position.z-offset-IceTunnelModule.PORTAL_INSET)<0.01 and absf(other_shell.get_aabb().get_center().x-alternate.routes[0].anchor.x)<0.01)
+	alternate.routes[0].modules[1].length_m+=1.0
+	check("unsafe tunnel geometry edits rejected",not alternate.validate().is_empty())
 	var path := "user://qa_terrain_showcase.tres"
 	check("expanded registry can save",world.save_world(path)==OK)
 	var loaded := PeakWorldDefinition.load_world(path)
@@ -43,7 +50,7 @@ func _run() -> void:
 	PeakWorldDefinition.play_route = 0
 	PeakWorldDefinition.summit_descent = false
 	PeakWorldDefinition.roam_spawn = Vector3.INF
-	check("fresh world exposes all four lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
+	check("fresh world exposes all five lines",PeakWorldDefinition.current_world().fingerprint()==world.fingerprint())
 	change_scene_to_file("res://scenes/maps/peak_builder/playtest.tscn")
 	await process_frame
 	await process_frame
@@ -57,7 +64,7 @@ func _run() -> void:
 	for lane in range(baseline.routes.size(),world.routes.size()):
 		# Switch to the actual numbered route input, just as in free roam.
 		var key := InputEventKey.new()
-		key.keycode=KEY_1+lane
+		key.keycode=KEY_0 if lane==9 else KEY_1+lane
 		key.pressed=true
 		play._input(key)
 		for tick in range(30): await physics_frame
@@ -76,7 +83,16 @@ func _run() -> void:
 			cursor+=module.length_m
 		print("SHOWCASE COLLISION ",route.course_id," missing=",missing," error=",max_error)
 		check(route.display_name()+" connected terrain collision",missing==0 and max_error<0.15)
-		await ride(play,lane,0.0)
+		if route.course_id=="ice-tunnel":
+			var space := play.get_world_3d().direct_space_state
+			var center := play.data.route_point(lane,route.anchor.y+12.0+IceTunnelModule.LENGTH/2.0,0.0)
+			var ceiling := space.intersect_ray(PhysicsRayQueryParameters3D.create(center+Vector3.UP*2,center+Vector3.UP*30,2))
+			var roof := space.intersect_ray(PhysicsRayQueryParameters3D.create(center+Vector3.UP*30,center+Vector3.UP*2,2))
+			check("hollow tunnel has real underside and outer roof collision",not ceiling.is_empty() and not roof.is_empty() and ceiling.collider.name=="IceTunnel_9_0" and roof.collider==ceiling.collider and ceiling.position.y-center.y>8.0 and roof.position.y-ceiling.position.y>0.8)
+			print("TUNNEL collision ceiling=",ceiling.get("position")," roof=",roof.get("position"))
+
+		# The unbanked tunnel floor is intentionally walkable, slower than carving.
+		await ride(play,lane,0.0,2100 if route.course_id=="ice-tunnel" else 1200)
 		await ride(play,lane,0.8)
 		await ride(play,lane,-0.8)
 	check("movement audio mixer drains before exit",await FeedbackAudioLifetime.shutdown(self))

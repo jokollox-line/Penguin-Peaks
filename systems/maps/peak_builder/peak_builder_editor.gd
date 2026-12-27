@@ -216,7 +216,7 @@ func _refresh(rebuild: bool = true) -> void:
 
 func _update_inspector() -> void:
 	var module := data.routes[lane].modules[module_index]
-	var fixed := module.is_transfer() or data.routes[lane].is_frozen_waves() or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS
+	var fixed := module.id==IceTunnelModule.ID or module.is_transfer() or data.routes[lane].is_frozen_waves() or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS
 	var bounds := {"length_m":Vector2(16,36),"extra_drop":Vector2(0,5),"bank_delta":Vector2(-1.5,2.5),
 		"width_delta":Vector2(-2,2),"lateral":Vector2(-5,5),"bias":Vector2(-1.5,1.5)}
 	for key in inputs:
@@ -459,7 +459,7 @@ func _apply() -> void:
 		return
 	var next := data.copy_world()
 	var module := next.routes[lane].modules[module_index]
-	if module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS:
+	if module.id==IceTunnelModule.ID or module.id in PeakWorldDefinition.FIXED_TEMPLATE_IDS:
 		_status("This advanced module has fixed, tested geometry. Replace it to change profile.")
 		return
 	if module.is_transfer():
