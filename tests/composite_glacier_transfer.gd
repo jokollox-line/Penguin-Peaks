@@ -116,8 +116,8 @@ func _run() -> void:
 	Input.action_release("move_right")
 	print("COMPOSITE time=",play.elapsed," peak=",peak," air=",air," transfers=",play.transfer_index," finished=",play.finished," resets=",play.reset_count-resets," failure=",play.transfer_failure)
 	check("actual two-gap route finishes",play.finished and play.transfer_index==2 and play.transfer_crossed and play.reset_count==resets and camera_ok and air[0]>=10 and air[1]>=10)
-	var key:=play.race_record_key
-	var best:=PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,key)
+	var record_key:=play.race_record_key
+	var best:=PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,record_key)
 	check("valid transfer finish writes local PB",play.race_new_best and not best.is_empty() and absf(float(best.time)-play.elapsed)<0.001)
 	# Diagnostic state setup (not a playtest): failed second gap may not reuse
 	# first gap's airborne flag or receive a valid finish.
@@ -143,8 +143,8 @@ func _run() -> void:
 	check("skipping last gap cannot finish",not play.finished and play.start_time<0)
 	play._reset(lane)
 	check("restart clears both gap checkpoints",play.transfer_index==0 and not play.transfer_air_seen and not play.transfer_crossed and play.transfer_failure.is_empty())
-	check("invalid transfer attempts preserve original PB",PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,key)==best)
-	DirAccess.remove_absolute(PeakRaceRecords.filename(PeakWorldPlaytest.race_record_directory,key))
+	check("invalid transfer attempts preserve original PB",PeakRaceRecords.load_record(PeakWorldPlaytest.race_record_directory,record_key)==best)
+	DirAccess.remove_absolute(PeakRaceRecords.filename(PeakWorldPlaytest.race_record_directory,record_key))
 	DirAccess.remove_absolute(PeakWorldPlaytest.race_record_directory)
 	PeakWorldPlaytest.race_record_directory=PeakRaceRecords.DEFAULT_DIRECTORY
 	check("audio drains",await FeedbackAudioLifetime.shutdown(self))
