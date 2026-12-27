@@ -102,5 +102,6 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check("restart creates fresh course", current_scene != course)
+	_check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("MOUNTAIN PASS INTEGRATION failures=", failures)
 	quit(failures)

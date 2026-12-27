@@ -213,6 +213,7 @@ func _create_feedback() -> void:
 		audio.volume_db = -60.0
 		audio.max_distance = 20.0
 		movement_controller.add_child(audio)
+		audio.add_to_group(FeedbackAudioLifetime.GROUP)
 	wind.stream = _noise_loop(71, 0.08)
 	scrape.stream = _noise_loop(91, 0.55)
 	trail_mesh = BoxMesh.new()
@@ -260,6 +261,7 @@ func _update_loop(audio: AudioStreamPlayer3D, target_db: float, blend: float) ->
 	audio.volume_db = lerpf(audio.volume_db, target_db, blend)
 	if target_db > -59.0 and not audio.playing and audio.is_inside_tree():
 		audio.play()
+		FeedbackAudioLifetime.track(audio)
 	elif audio.playing and target_db <= -59.0 and audio.volume_db <= -59.0:
 		audio.stop()
 

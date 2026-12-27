@@ -201,6 +201,7 @@ func _run() -> void:
 	root.push_input(back, true)
 	await _frames()
 	_check("character preview returns to hub", current_scene is Main)
+	_check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("COURSE NAVIGATION failures=", failures)
 	quit(failures)
 

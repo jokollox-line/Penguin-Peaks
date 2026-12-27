@@ -94,5 +94,6 @@ func _run() -> void:
 	await process_frame
 	course = current_scene as CoursePlay
 	check("fixed course identity restored after practice", course.runner.course_def.course_id == "course_07" and (course.get_node("RookieRidgeRange") as RookieRidgeWorld).route.identity() == route.identity())
+	check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("PROCEDURAL COURSE failures=", failures)
 	quit(failures)

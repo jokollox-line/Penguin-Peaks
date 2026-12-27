@@ -81,5 +81,6 @@ func _run() -> void:
 	play._reset(play.lane)
 	check("restart returns to summit and clears goal",play.penguin.position.distance_to(summit)<2.0 and not play.river_reached)
 	check("retry clears telemetry but retains session best",play.descent_splits.is_empty() and play.descent_peak_speed==0.0 and play.descent_elapsed==0.0 and is_equal_approx(play.descent_best,completed_time))
+	check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("SUMMIT DESCENT failures=",failures)
 	quit(failures)

@@ -234,5 +234,6 @@ func _run() -> void:
 		check("real rider contacts and surfs the solid curled face",curl_frames>=5 and curl_surf>=3 and play.penguin.position.z>curl_face.position.z+5.0 and play.reset_count==0)
 	else:
 		check("real rider contacts and surfs the solid curled face",false)
+	check("movement audio mixer drains before exit", await FeedbackAudioLifetime.shutdown(self))
 	print("FROZEN WAVES failures=",failures)
 	quit(failures)
